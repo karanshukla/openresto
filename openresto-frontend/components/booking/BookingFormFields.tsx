@@ -5,6 +5,7 @@ import Select, { type SelectOption } from "../common/Select";
 import Stepper from "../common/Stepper";
 import DatePicker from "../common/DatePicker";
 import TimePicker from "../common/TimePicker";
+import { Icon } from "@/components/common/Icon";
 import { ThemedText } from "../themed-text";
 import { styles } from "./BookingForm.styles";
 
@@ -120,17 +121,40 @@ export function TimeField({
   time,
   minTime,
   maxTime,
+  hideBeforeMinutes,
+  nextDayHint,
+  mutedColor,
   onChange,
 }: {
   label: string;
   time: string;
   minTime: string;
   maxTime: string;
+  hideBeforeMinutes?: number;
+  nextDayHint?: string;
+  mutedColor?: string;
   onChange: (time: string) => void;
 }) {
   return (
     <Field label={label}>
-      <TimePicker selectedTime={time} onSelect={onChange} minTime={minTime} maxTime={maxTime} />
+      <TimePicker
+        selectedTime={time}
+        onSelect={onChange}
+        minTime={minTime}
+        maxTime={maxTime}
+        hideBeforeMinutes={hideBeforeMinutes}
+      />
+      {nextDayHint ? (
+        <View style={styles.nextDayHintRow}>
+          <Icon name="moon-outline" size="xs" color={mutedColor} />
+          <ThemedText
+            testID="next-day-hint"
+            style={[styles.nextDayHint, mutedColor ? { color: mutedColor } : undefined]}
+          >
+            {nextDayHint}
+          </ThemedText>
+        </View>
+      ) : null}
     </Field>
   );
 }

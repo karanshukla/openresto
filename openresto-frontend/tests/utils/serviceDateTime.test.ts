@@ -1,0 +1,127 @@
+import { ServiceDateTime } from "@/utils/serviceDateTime";
+
+const overnight = { openTime: "15:00", closeTime: "02:00" };
+const daytime = { openTime: "09:00", closeTime: "22:00" };
+const allDay = { openTime: "00:00", closeTime: "00:00" };
+
+describe("ServiceDateTime", () => {
+  describe("fromService", () => {
+    it("keeps pre-midnight times on the service opening date", () => {
+      const sdt = ServiceDateTime.fromService("2026-11-27", "23:30", overnight);
+      expect(sdt.serviceDate).toBe("2026-11-27");
+      expect(sdt.calendarDate).toBe("2026-11-27");
+      expect(sdt.time).toBe("23:30");
+      expect(sdt.isNextDay).toBe(false);
+      expect(sdt.toNaiveIso()).toBe("2026-11-27T23:30:00");
+    });
+
+    it("rolls after-midnight times of an overnight service onto the next calendar day", () => {
+      const sdt = ServiceDateTime.fromService("2026-12-31", "01:30", overnight);
+      expect(sdt.serviceDate).toBe("2026-12-31");
+      expect(sdt.calendarDate).toBe("2027-01-01");
+      expect(sdt.time).toBe("01:30");
+      expect(sdt.isNextDay).toBe(true);
+      expect(sdt.toNaiveIso()).toBe("2027-01-01T01:30:00");
+    });
+
+    it("leaves same-day and 24-hour services on the chosen date", () => {
+      expect(ServiceDateTime.fromService("2026-11-27", "12:00", daytime).isNextDay).toBe(false);
+      expect(ServiceDateTime.fromService("2026-11-27", "00:30", allDay).isNextDay).toBe(false);
+    });
+  });
+
+  describe("fromCalendar", () => {
+    it("maps an after-midnight sitting back to the opening day and round-trips", () => {
+      const loaded = ServiceDateTime.fromCalendar("2026-11-28", "00:30", overnight);
+      expect(loaded.serviceDate).toBe("2026-11-27");
+      expect(loaded.calendarDate).toBe("2026-11-28");
+      expect(loaded.isNextDay).toBe(true);
+
+      const roundTripped = ServiceDateTime.fromService(loaded.serviceDate, loaded.time, overnight);
+      expect(roundTripped.calendarDate).toBe("2026-11-28");
+      expect(roundTripped.toNaiveIso()).toBe("2026-11-28T00:30:00");
+    });
+
+    it("maps Saturday 00:30 back to Friday even when Saturday runs daytime hours", () => {
+      const mixed = {
+        openTime: "11:00",
+        closeTime: "22:00",
+        openHours: [
+          { day: 5, open: "15:00", close: "02:00" },
+          { day: 6, open: "11:00", close: "22:00" },
+        ],
+      };
+      const loaded = ServiceDateTime.fromCalendar("2026-11-28", "00:30", mixed);
+      expect(loaded.serviceDate).toBe("2026-11-27");
+      expect(loaded.isNextDay).toBe(true);
+    });
+
+    it("keeps same-day, 24-hour, and out-of-window sittings on their own calendar date", () => {
+      expect(ServiceDateTime.fromCalendar("2026-11-28", "19:00", overnight).serviceDate).toBe(
+        "2026-11-28"
+      );
+      expect(ServiceDateTime.fromCalendar("2026-11-28", "00:30", allDay).serviceDate).toBe(
+        "2026-11-28"
+      );
+      expect(ServiceDateTime.fromCalendar("2026-11-28", "09:00", overnight).serviceDate).toBe(
+        "2026-11-28"
+      );
+    });
+  });
+
+  describe("fromDate, toDate, and toUtcIso", () => {
+    it("round-trips a local Date for an after-midnight sitting and returns a defensive copy", () => {
+      const localInstant = new Date(2026, 10, 28, 0, 30, 0);
+      const sdt = ServiceDateTime.fromDate(localInstant, overnight);
+      expect(sdt.serviceDate).toBe("2026-11-27");
+      expect(sdt.calendarDate).toBe("2026-11-28");
+      expect(sdt.time).toBe("00:30");
+      expect(sdt.isNextDay).toBe(true);
+      expect(sdt.toUtcIso()).toBe(localInstant.toISOString());
+
+      const copy = sdt.toDate();
+      copy.setFullYear(2030);
+      expect(sdt.toUtcIso()).toBe(localInstant.toISOString());
+    });
+
+    it("resolves and serializes in an explicit IANA timezone", () => {
+      // 2026-11-28T05:30:00Z is Saturday 00:30 in America/New_York -> Friday 2026-11-27's service.
+      const sdt = ServiceDateTime.fromDate(
+        "2026-11-28T05:30:00.000Z",
+        overnight,
+        "America/New_York"
+      );
+      expect(sdt.serviceDate).toBe("2026-11-27");
+      expect(sdt.calendarDate).toBe("2026-11-28");
+      expect(sdt.time).toBe("00:30");
+      expect(sdt.isNextDay).toBe(true);
+      expect(sdt.toUtcIso()).toBe("2026-11-28T05:30:00.000Z");
+
+      const fromPicker = ServiceDateTime.fromService(
+        "2026-11-27",
+        "00:30",
+        overnight,
+        "America/New_York"
+      );
+      expect(fromPicker.toUtcIso()).toBe("2026-11-28T05:30:00.000Z");
+    });
+  });
+
+  describe("immutable updaters", () => {
+    it("recomputes calendarDate and isNextDay without re-passing hours", () => {
+      const evening = ServiceDateTime.fromService("2026-11-27", "23:30", overnight);
+      const afterMidnight = evening.withTime("00:30");
+      expect(afterMidnight.calendarDate).toBe("2026-11-28");
+      expect(afterMidnight.isNextDay).toBe(true);
+
+      const movedNight = afterMidnight.withServiceDate("2026-11-28");
+      expect(movedNight.calendarDate).toBe("2026-11-29");
+      expect(movedNight.isNextDay).toBe(true);
+
+      const underDaytime = afterMidnight.withHours(daytime);
+      expect(underDaytime.toUtcIso()).toBe(afterMidnight.toUtcIso());
+      expect(underDaytime.serviceDate).toBe("2026-11-28");
+      expect(underDaytime.isNextDay).toBe(false);
+    });
+  });
+});

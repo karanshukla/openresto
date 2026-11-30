@@ -51,6 +51,8 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
     setEditSeats,
     setEditDate,
     setEditTime,
+    editDate,
+    editTime,
   }: {
     handleRestaurantChange: (v: string | number) => void;
     handleSectionChange: (v: string | number) => void;
@@ -58,11 +60,15 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
     setEditSeats: (s: string) => void;
     setEditDate: (d: string) => void;
     setEditTime: (t: string) => void;
+    editDate: string;
+    editTime: string;
   }) => {
     const { View, Text, Pressable } = require("react-native");
     return (
       <View testID="edit-booking-form">
         <Text>EditBookingForm</Text>
+        <Text testID="edit-date-value">{editDate}</Text>
+        <Text testID="edit-time-value">{editTime}</Text>
         <Pressable testID="change-restaurant-btn" onPress={() => handleRestaurantChange(2)}>
           <Text>Change Restaurant</Text>
         </Pressable>
@@ -1302,6 +1308,96 @@ describe("BookingDetailPopup", () => {
 
       await waitFor(() => expect(screen.getByTestId("alert-message")).toBeTruthy());
       expect(screen.queryByTestId("move-notice-ready")).toBeNull();
+    });
+  });
+
+  describe("overnight service date round-trip", () => {
+    it("maps an after-midnight sitting to its service opening date and saves back the exact instant", async () => {
+      const afterMidnight = new Date(2026, 10, 28, 0, 30, 0);
+      const overnightBooking = {
+        id: 55,
+        bookingRef: "LATE-1",
+        restaurantId: 1,
+        restaurantName: "Late Bistro",
+        sectionId: 10,
+        sectionName: "Main",
+        tableId: 100,
+        tableName: "T1",
+        date: afterMidnight.toISOString(),
+        seats: 2,
+        customerEmail: "late@example.com",
+        customerName: "Night Owl",
+        specialRequests: null,
+        isCancelled: false,
+        status: "Booked" as const,
+        timezone: "UTC",
+      };
+      (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(overnightBooking);
+      (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+        {
+          id: 1,
+          name: "Late Bistro",
+          openTime: "15:00",
+          closeTime: "02:00",
+          sections: [{ id: 10, name: "Main", tables: [{ id: 100, name: "T1", seats: 4 }] }],
+        },
+      ]);
+      (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue(overnightBooking);
+
+      render(<BookingDetailPopup bookingId={55} onClose={jest.fn()} />);
+      await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
+      fireEvent.press(screen.getByText("Edit"));
+
+      await waitFor(() =>
+        expect(screen.getByTestId("edit-date-value").props.children).toBe("2026-11-27")
+      );
+      expect(screen.getByTestId("edit-time-value").props.children).toBe("00:30");
+
+      await act(async () => {
+        fireEvent.press(screen.getByText("Save Changes"));
+      });
+
+      await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
+      expect((adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1].date).toBe(
+        afterMidnight.toISOString()
+      );
+    });
+
+    it("blocks saving while restaurant hours are still loading", async () => {
+      const afterMidnight = new Date(2026, 10, 28, 0, 30, 0);
+      (adminApi.getAdminBooking as jest.Mock).mockResolvedValue({
+        id: 56,
+        bookingRef: "LATE-2",
+        restaurantId: 1,
+        restaurantName: "Late Bistro",
+        sectionId: 10,
+        sectionName: "Main",
+        tableId: 100,
+        tableName: "T1",
+        date: afterMidnight.toISOString(),
+        seats: 2,
+        customerEmail: "late@example.com",
+        customerName: "Night Owl",
+        specialRequests: null,
+        isCancelled: false,
+        status: "Booked" as const,
+        timezone: "UTC",
+      });
+      (restaurantsApi.fetchRestaurants as jest.Mock).mockImplementation(
+        () => new Promise(() => {})
+      );
+
+      render(<BookingDetailPopup bookingId={56} onClose={jest.fn()} />);
+      await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
+      fireEvent.press(screen.getByText("Edit"));
+      await waitFor(() => expect(screen.getByText("Save Changes")).toBeTruthy());
+
+      const saveButton = screen.getByLabelText("Save changes");
+      expect(saveButton.props.accessibilityState).toEqual(
+        expect.objectContaining({ disabled: true })
+      );
+      fireEvent.press(saveButton, { stopPropagation: jest.fn() });
+      expect(adminApi.adminUpdateBookingFull).not.toHaveBeenCalled();
     });
   });
 });

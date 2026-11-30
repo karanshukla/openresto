@@ -1,10 +1,8 @@
 import type { BookingDetailDto, SectionWithTables } from "@/api/admin";
 import type { TableGroupDto } from "@/api/restaurants";
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@/utils/clockTime";
 import { minutesInTimezone } from "@/utils/date";
 import { groupDisplayName } from "@/utils/tableGroups";
-
-const MINUTES_PER_DAY = 24 * 60;
-const MINUTES_PER_HOUR = 60;
 
 /** 12-hour clock labels, indexed by 24-hour hour. Midnight reads 12a, not 0a. */
 const HOUR_LABELS = Array.from({ length: 24 }, (_, h) =>

@@ -348,7 +348,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Heure",
-      "placeholder": "Sélectionner une heure"
+      "placeholder": "Sélectionner une heure",
+      "nextDayHint": "Après minuit — cette réservation est pour le {{date}} à {{time}}."
     },
     "tabs": {
       "home": "Accueil"

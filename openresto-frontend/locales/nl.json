@@ -348,7 +348,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Tijd",
-      "placeholder": "Kies een tijd"
+      "placeholder": "Kies een tijd",
+      "nextDayHint": "Na middernacht — deze reservering is voor {{date}} om {{time}}."
     },
     "tabs": {
       "home": "Start"

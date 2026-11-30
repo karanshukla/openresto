@@ -14,7 +14,14 @@ import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import DatePicker from "@/components/common/DatePicker";
 import TimePicker from "@/components/common/TimePicker";
-import { getHoursForDate } from "@/utils/openingHours";
+import { MINUTES_PER_DAY, MS_PER_DAY } from "@/utils/clockTime";
+import {
+  bookingTimePickerBounds,
+  getHoursForDate,
+  isWithinServiceWindow,
+} from "@/utils/openingHours";
+import { ServiceDateTime } from "@/utils/serviceDateTime";
+import { fmtDateString, isoDate } from "@/utils/formatters";
 import Button from "@/components/common/Button";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { fetchRestaurants, RestaurantDto, SectionDto } from "@/api/restaurants";
@@ -26,19 +33,38 @@ import { styles } from "./NewBookingModal.styles";
 import { Icon } from "@/components/common/Icon";
 
 function todayDate() {
-  return new Date().toISOString().split("T")[0];
+  return isoDate(new Date());
 }
 
-function nextSlotTime(openTime = "09:00", closeTime = "22:00") {
-  const now = new Date();
-  let h = now.getHours();
-  const min = now.getMinutes();
+/** Rounds `date` up to the next 15-minute boundary as "HH:mm". */
+function roundUpToQuarterHour(date: Date): string {
+  let h = date.getHours();
+  const min = date.getMinutes();
   const m = min < 15 ? 15 : min < 30 ? 30 : min < 45 ? 45 : 0;
-  if (m === 0) h += 1;
-  const [openH] = openTime.split(":").map(Number);
-  const [closeH] = closeTime.split(":").map(Number);
-  if (h < openH || h >= closeH) return `${(openH + 1).toString().padStart(2, "0")}:00`;
+  if (m === 0) h = (h + 1) % 24;
   return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+}
+
+/** Next bookable quarter-hour from `now` within `openTime`–`closeTime`, or one hour after opening. */
+function nextSlotFrom(now: Date, openTime = "09:00", closeTime = "22:00"): string {
+  const open = openTime || "09:00";
+  const close = closeTime || "22:00";
+  const candidate = roundUpToQuarterHour(now);
+  if (!isWithinServiceWindow(open, close, candidate)) {
+    const [openH] = open.split(":").map(Number);
+    return `${((openH + 1) % 24).toString().padStart(2, "0")}:00`;
+  }
+  return candidate;
+}
+
+function pastTimeCutoffMinutes(serviceDate: string, now: Date): number | undefined {
+  const [y, m, d] = serviceDate.split("-").map(Number);
+  if (!y || !m || !d) return undefined;
+  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const serviceUtc = Date.UTC(y, m - 1, d);
+  const dayDiff = Math.round((todayUtc - serviceUtc) / MS_PER_DAY);
+  const cutoff = dayDiff * MINUTES_PER_DAY + now.getHours() * 60 + now.getMinutes();
+  return cutoff > 0 ? cutoff : undefined;
 }
 
 interface NewBookingModalProps {
@@ -65,7 +91,7 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
   const [sectionId, setSectionId] = useState<number | undefined>();
   const [tableId, setTableId] = useState<number | undefined>();
   const [date, setDate] = useState(todayDate());
-  const [time, setTime] = useState(() => nextSlotTime());
+  const [time, setTime] = useState(() => nextSlotFrom(new Date()));
   const [seats, setSeats] = useState(2);
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
@@ -79,8 +105,18 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
       if (data.length > 0) {
         const r = data[0];
         setRestaurantId(r.id);
-        const todayHours = getHoursForDate(r, todayDate());
-        setTime(nextSlotTime(todayHours.open, todayHours.close));
+        const now = new Date();
+        const today = isoDate(now);
+        const candidate = roundUpToQuarterHour(now);
+        const currentSlot = ServiceDateTime.fromCalendar(today, candidate, r);
+        if (currentSlot.isNextDay) {
+          setDate(currentSlot.serviceDate);
+          setTime(currentSlot.time);
+        } else {
+          const todayHours = getHoursForDate(r, today);
+          setDate(today);
+          setTime(nextSlotFrom(now, todayHours.open, todayHours.close));
+        }
         const firstSection = r.sections[0];
         if (firstSection) {
           setSectionId(firstSection.id);
@@ -141,12 +177,12 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
     setSubmitting(true);
     setError(null);
     try {
-      const isoDate = new Date(`${date}T${time}:00`).toISOString();
+      const slotDateTime = ServiceDateTime.fromService(date, time, selectedRestaurant ?? {});
       const result = await adminCreateBooking({
         restaurantId: restaurantId!,
         sectionId: sectionId!,
         tableId: tableId!,
-        date: isoDate,
+        date: slotDateTime.toUtcIso(),
         customerEmail: email,
         customerName: guestName.trim() || undefined,
         seats,
@@ -191,6 +227,14 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
     label: t("booking.form.partySize", { count: i + 1 }),
     value: i + 1,
   }));
+  const selectedDayHours = getHoursForDate(selectedRestaurant ?? {}, date);
+  const timePickerBounds = bookingTimePickerBounds({
+    ...selectedDayHours,
+    lastBooking: null,
+  });
+  const mutedBeforeMinutes = pastTimeCutoffMinutes(date, new Date());
+  const slotDateTime =
+    date && time ? ServiceDateTime.fromService(date, time, selectedRestaurant ?? {}) : null;
 
   return (
     <>
@@ -286,11 +330,27 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
                     <TimePicker
                       selectedTime={time}
                       onSelect={setTime}
-                      minTime={getHoursForDate(selectedRestaurant ?? {}, date).open}
-                      maxTime={getHoursForDate(selectedRestaurant ?? {}, date).close}
+                      minTime={timePickerBounds.min}
+                      maxTime={timePickerBounds.max}
+                      mutedBeforeMinutes={mutedBeforeMinutes}
                     />
                   </View>
                 </View>
+
+                {slotDateTime?.isNextDay && (
+                  <View style={styles.nextDayHintRow}>
+                    <Icon name="moon-outline" size="xs" color={mutedColor} />
+                    <ThemedText
+                      testID="next-day-hint"
+                      style={[styles.nextDayHint, { color: mutedColor }]}
+                    >
+                      {t("common.timePicker.nextDayHint", {
+                        date: fmtDateString(slotDateTime.calendarDate),
+                        time: slotDateTime.time,
+                      })}
+                    </ThemedText>
+                  </View>
+                )}
 
                 <View style={styles.fieldRow}>
                   <View style={[styles.fieldHalf, styles.field]}>

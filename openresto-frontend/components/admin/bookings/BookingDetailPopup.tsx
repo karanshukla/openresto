@@ -37,6 +37,7 @@ import { ExtendBookingActions } from "./ExtendBookingActions";
 import { BookingStatusActions } from "./BookingStatusActions";
 import { EmailGuestForm } from "./EmailGuestForm";
 import { composeBookingMoveNotice } from "@/utils/bookingMoveNotice";
+import { ServiceDateTime } from "@/utils/serviceDateTime";
 import { BookingActionButtons } from "./BookingActionButtons";
 import { isPast } from "./StatusBadge";
 import Button from "@/components/common/Button";
@@ -78,7 +79,7 @@ export function BookingDetailPopup({
   const [uncancelling, setUncancelling] = useState(false);
   const [showUncancelConfirm, setShowUncancelConfirm] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [restaurants, setRestaurants] = useState<RestaurantDto[]>([]);
+  const [restaurants, setRestaurants] = useState<RestaurantDto[] | null>(null);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const [editSeats, setEditSeats] = useState("1");
   const [editEmail, setEditEmail] = useState("");
@@ -98,6 +99,13 @@ export function BookingDetailPopup({
   const scrollRef = useRef<ScrollViewInstance>(null);
   const extendSectionRef = useRef<ViewInstance>(null);
   const emailSectionRef = useRef<ViewInstance>(null);
+
+  const syncEditDateTime = (b: BookingDetailDto, list: RestaurantDto[]) => {
+    const restaurant = list.find((r) => r.id === b.restaurantId) ?? {};
+    const slotDateTime = ServiceDateTime.fromDate(b.date, restaurant);
+    setEditDate(slotDateTime.serviceDate);
+    setEditTime(slotDateTime.time);
+  };
 
   // A form that silently fills itself in reads as a glitch. Bringing it into view is what turns
   // the prefill into an offer the admin can act on or ignore.
@@ -157,13 +165,9 @@ export function BookingDetailPopup({
         setEditTableId(b.tableId);
         setEditSectionId(b.sectionId);
         setEditRestaurantId(b.restaurantId);
-
-        const d = new Date(b.date);
-        const year = d.getFullYear();
-        const month = String(d.getMonth() + 1).padStart(2, "0");
-        const day = String(d.getDate()).padStart(2, "0");
-        setEditDate(`${year}-${month}-${day}`);
-        setEditTime(d.toTimeString().slice(0, 5));
+        const slotDateTime = ServiceDateTime.fromDate(b.date, {});
+        setEditDate(slotDateTime.serviceDate);
+        setEditTime(slotDateTime.time);
       }
       setLoading(false);
     });
@@ -173,13 +177,15 @@ export function BookingDetailPopup({
   }, [bookingId]);
 
   useEffect(() => {
-    if (!editing || restaurants.length > 0) return;
+    if (!editing || restaurants !== null) return;
     let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoadingRestaurants(true);
     fetchRestaurants()
       .then((data) => {
-        if (!cancelled) setRestaurants(data);
+        if (cancelled) return;
+        setRestaurants(data);
+        if (booking) syncEditDateTime(booking, data);
       })
       .finally(() => {
         if (!cancelled) setLoadingRestaurants(false);
@@ -187,9 +193,10 @@ export function BookingDetailPopup({
     return () => {
       cancelled = true;
     };
-  }, [editing, restaurants.length]);
+  }, [editing, restaurants, booking]);
 
-  const selectedRestaurant = restaurants.find((r) => r.id === editRestaurantId) ?? null;
+  const restaurantList = restaurants ?? [];
+  const selectedRestaurant = restaurantList.find((r) => r.id === editRestaurantId) ?? null;
   const sections: SectionDto[] = selectedRestaurant?.sections ?? [];
   const selectedSection = sections.find((s) => s.id === editSectionId);
   const tables = selectedSection?.tables ?? [];
@@ -197,7 +204,7 @@ export function BookingDetailPopup({
   const handleRestaurantChange = (value: string | number) => {
     const nextId = Number(value);
     setEditRestaurantId(nextId);
-    const restaurant = restaurants.find((r) => r.id === nextId);
+    const restaurant = restaurantList.find((r) => r.id === nextId);
     const firstSection = restaurant?.sections[0];
     setEditSectionId(firstSection?.id ?? null);
     setEditTableId(firstSection?.tables[0]?.id ?? null);
@@ -269,7 +276,7 @@ export function BookingDetailPopup({
   };
 
   const handleSaveEdit = async () => {
-    if (!booking) return;
+    if (!booking || loadingRestaurants) return;
     const seats = parseInt(editSeats, 10);
     if (isNaN(seats) || seats < 1) {
       setErrorMessage(t("admin.bookings.detail.invalidSeats"));
@@ -281,7 +288,7 @@ export function BookingDetailPopup({
     }
     setEditLoading(true);
     try {
-      const currentRestaurant = restaurants.find((r) => r.id === editRestaurantId);
+      const currentRestaurant = restaurantList.find((r) => r.id === editRestaurantId);
       const currentTable = currentRestaurant?.sections
         .flatMap((s) => s.tables)
         .find((t) => t.id === editTableId);
@@ -299,12 +306,12 @@ export function BookingDetailPopup({
         }
       }
 
-      const dateTime = new Date(`${editDate}T${editTime}`);
+      const slotDateTime = ServiceDateTime.fromService(editDate, editTime, currentRestaurant ?? {});
       const updateData: AdminUpdateBookingRequest = {
         restaurantId: editRestaurantId ?? undefined,
         sectionId: editSectionId ?? undefined,
         tableId: editTableId ?? undefined,
-        date: dateTime.toISOString(),
+        date: slotDateTime.toUtcIso(),
         seats,
         customerEmail: editEmail.trim() || undefined,
         customerName: editCustomerName.trim() || undefined,
@@ -344,6 +351,13 @@ export function BookingDetailPopup({
     setEditLoading(false);
   };
 
+  const handleStartEdit = () => {
+    if (booking && restaurants !== null) {
+      syncEditDateTime(booking, restaurants);
+    }
+    setEditing(true);
+  };
+
   const handleCancelEdit = () => {
     setEditing(false);
     if (booking) {
@@ -354,9 +368,7 @@ export function BookingDetailPopup({
       setEditTableId(booking.tableId);
       setEditSectionId(booking.sectionId);
       setEditRestaurantId(booking.restaurantId);
-      const bookingDate = new Date(booking.date);
-      setEditDate(bookingDate.toISOString().split("T")[0]);
-      setEditTime(bookingDate.toTimeString().slice(0, 5));
+      syncEditDateTime(booking, restaurantList);
     }
   };
 
@@ -375,7 +387,7 @@ export function BookingDetailPopup({
     }
   };
 
-  const restaurantOptions = restaurants.map((r) => ({ label: r.name, value: r.id }));
+  const restaurantOptions = restaurantList.map((r) => ({ label: r.name, value: r.id }));
   const sectionOptions = sections.map((s) => ({ label: s.name, value: s.id }));
   const tableOptions = tables.map((tbl) => ({
     label: t("admin.bookings.form.tableOptionLabel", {
@@ -450,7 +462,7 @@ export function BookingDetailPopup({
                   <Button
                     size="md"
                     onPress={handleSaveEdit}
-                    disabled={editLoading}
+                    disabled={editLoading || loadingRestaurants}
                     loading={editLoading}
                     accessibilityLabel={t("admin.bookings.detail.saveChangesLabel")}
                   >
@@ -466,7 +478,7 @@ export function BookingDetailPopup({
                     variant="secondary"
                     size="md"
                     icon="create-outline"
-                    onPress={() => setEditing(true)}
+                    onPress={handleStartEdit}
                     accessibilityLabel={t("admin.bookings.detail.editLabel")}
                   >
                     {t("admin.bookings.detail.edit")}

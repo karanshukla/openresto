@@ -12,6 +12,7 @@ import {
   isoDayShortName,
   lastBookingOptions,
   parseOpenDays,
+  bookingSlotToServiceDayMinutes,
   summarizeHours,
 } from "@/utils/openingHours";
 
@@ -257,20 +258,46 @@ describe("bookingTimePickerBounds", () => {
     });
   });
 
-  it("runs to the end of the day for an overnight service", () => {
-    expect(bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: null })).toEqual({
-      min: "18:00",
-      max: "23:45",
+  it("preserves an after-midnight close time for an overnight service", () => {
+    expect(bookingTimePickerBounds({ open: "15:00", close: "02:00", lastBooking: null })).toEqual({
+      min: "15:00",
+      max: "02:00",
     });
   });
 
-  it("caps an overnight picker at a last booking before midnight, not one after it", () => {
+  it("caps an overnight picker at a last booking before or after midnight, ignoring out-of-window cutoffs", () => {
     expect(
-      bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: "23:00" }).max
-    ).toBe("23:00");
+      bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: "23:00" })
+    ).toEqual({ min: "18:00", max: "23:00" });
     expect(
-      bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: "00:30" }).max
-    ).toBe("23:45");
+      bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: "00:30" })
+    ).toEqual({ min: "18:00", max: "00:30" });
+    expect(
+      bookingTimePickerBounds({ open: "18:00", close: "02:00", lastBooking: "12:00" })
+    ).toEqual({ min: "18:00", max: "02:00" });
+  });
+
+  it("expands a 24-hour service (open === close) across all 96 quarter-hours", () => {
+    expect(bookingTimePickerBounds({ open: "00:00", close: "00:00", lastBooking: null })).toEqual({
+      min: "00:00",
+      max: "23:45",
+    });
+    expect(bookingTimePickerBounds({ open: "15:00", close: "15:00", lastBooking: null })).toEqual({
+      min: "15:00",
+      max: "14:45",
+    });
+  });
+});
+
+describe("bookingSlotToServiceDayMinutes", () => {
+  it("keeps times at or after the service opening on the same day", () => {
+    expect(bookingSlotToServiceDayMinutes("15:00", "15:00")).toBe(15 * 60);
+    expect(bookingSlotToServiceDayMinutes("23:45", "15:00")).toBe(23 * 60 + 45);
+  });
+
+  it("offsets times before the service opening past midnight", () => {
+    expect(bookingSlotToServiceDayMinutes("00:00", "15:00")).toBe(24 * 60);
+    expect(bookingSlotToServiceDayMinutes("01:30", "15:00")).toBe(25 * 60 + 30);
   });
 });
 

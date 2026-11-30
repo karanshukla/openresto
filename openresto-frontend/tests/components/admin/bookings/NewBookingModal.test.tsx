@@ -97,9 +97,23 @@ jest.mock("@/components/common/TimePicker", () => {
   const { View, Text } = require("react-native");
   return {
     __esModule: true,
-    default: ({ selectedTime }: { selectedTime?: string }) => (
+    default: ({
+      selectedTime,
+      minTime,
+      maxTime,
+      mutedBeforeMinutes,
+    }: {
+      selectedTime?: string;
+      minTime?: string;
+      maxTime?: string;
+      mutedBeforeMinutes?: number;
+    }) => (
       <View>
         <Text testID="time-picker">{selectedTime ?? "no time"}</Text>
+        <Text testID="time-picker-bounds">{`${minTime ?? ""}-${maxTime ?? ""}`}</Text>
+        <Text testID="time-picker-muted-before">
+          {mutedBeforeMinutes === undefined ? "none" : String(mutedBeforeMinutes)}
+        </Text>
       </View>
     ),
   };
@@ -140,7 +154,7 @@ jest.mock("@/components/common/Button", () => {
   };
 });
 
-// Mirrors NewBookingModal.nextSlotTime's local-time rounding so the next-slot
+// Mirrors NewBookingModal.nextSlotFrom's local-time rounding so the next-slot
 // assertions are deterministic regardless of the host machine's timezone.
 // The component displays wall-clock (local) time, so the expected value must
 // be derived from the same local-time interpretation of the setSystemTime instant.
@@ -527,5 +541,68 @@ describe("NewBookingModal", () => {
     await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
     const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
     expect(payload.customerName).toBe("Jane Doe");
+  });
+
+  it("preserves overnight bounds (15:00-02:00) and computes next slot inside an overnight service", async () => {
+    jest.useFakeTimers();
+    const evening = new Date(2026, 0, 5, 18, 20, 0);
+    jest.setSystemTime(evening);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00" },
+    ]);
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() =>
+        expect(screen.getByTestId("time-picker-bounds").props.children).toBe("15:00-02:00")
+      );
+      expect(screen.getByTestId("time-picker").props.children).toBe("18:30");
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe(
+        String(18 * 60 + 20)
+      );
+
+      fireEvent.press(screen.getByTestId("date-picker-future"));
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe("none");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("pre-selects yesterday's service date and next slot when opened after midnight, and submits today's timestamp", async () => {
+    jest.useFakeTimers();
+    const lateNight = new Date(2026, 0, 5, 0, 20, 0);
+    jest.setSystemTime(lateNight);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00" },
+    ]);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 101 });
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("00:30"));
+      expect(screen.getByTestId("date-picker").props.children).toBe("2026-01-04");
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe(
+        String(24 * 60 + 20)
+      );
+      expect(screen.getByTestId("next-day-hint")).toBeTruthy();
+
+      fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "late@example.com");
+      await act(async () => {
+        fireEvent.press(screen.getByText("Create Booking"));
+      });
+      await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+      const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+      expect(payload.date).toBe(new Date("2026-01-05T00:30:00").toISOString());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("expands 24-hour bounds (00:00-00:00) to 00:00-23:45", async () => {
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "00:00", closeTime: "00:00" },
+    ]);
+    render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() =>
+      expect(screen.getByTestId("time-picker-bounds").props.children).toBe("00:00-23:45")
+    );
   });
 });

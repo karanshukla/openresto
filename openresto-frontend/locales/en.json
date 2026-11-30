@@ -348,7 +348,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Time",
-      "placeholder": "Select a time"
+      "placeholder": "Select a time",
+      "nextDayHint": "After midnight — this booking is for {{date}} at {{time}}."
     },
     "tabs": {
       "home": "Home"
