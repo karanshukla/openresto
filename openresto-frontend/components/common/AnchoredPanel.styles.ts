@@ -16,11 +16,11 @@ export const styles = StyleSheet.create({
     padding: 16,
   },
   // Web: hung off the trigger. Position and size come from utils/anchoredPanel at open time.
+  // Clipping lives one level in (`clipPanel`) so iOS never masks the drop shadow.
   panel: {
     position: "absolute",
     borderRadius: 12,
     borderWidth: 1,
-    overflow: "hidden",
     ...theme.shadows.popup,
   },
   // Native, and any web trigger that couldn't be measured: a centred sheet.
@@ -30,6 +30,16 @@ export const styles = StyleSheet.create({
     maxHeight: 360,
     width: "100%",
     maxWidth: 360,
+    ...theme.shadows.popup,
+  },
+  clipPanel: {
+    flexShrink: 1,
+    borderRadius: 11,
+    overflow: "hidden",
+  },
+  clipSheet: {
+    flexShrink: 1,
+    borderRadius: 13,
     overflow: "hidden",
   },
 });
@@ -47,6 +57,9 @@ export const styles = StyleSheet.create({
  */
 export const backdropStyleFor = (anchored: boolean): StyleProp<ViewStyle> =>
   anchored ? styles.backdropAnchored : styles.backdrop;
+
+export const clipStyleFor = (anchored: boolean): StyleProp<ViewStyle> =>
+  anchored ? styles.clipPanel : styles.clipSheet;
 
 export const panelStyleFor = (
   panel: AnchoredPanel | null,

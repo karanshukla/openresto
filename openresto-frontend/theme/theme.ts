@@ -318,6 +318,13 @@ export const theme = {
       shadowRadius: 24,
       elevation: 10,
     },
+    sheet: {
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: -6 },
+      shadowOpacity: 0.24,
+      shadowRadius: 20,
+      elevation: 16,
+    },
   },
 } as const;
 

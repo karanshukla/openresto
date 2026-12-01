@@ -45,6 +45,7 @@ export const styles = StyleSheet.create({
     borderTopLeftRadius: theme.borderRadius.modal,
     borderTopRightRadius: theme.borderRadius.modal,
     overflow: "hidden",
+    ...theme.shadows.sheet,
   },
   grabberArea: {
     paddingTop: theme.spacing.md,

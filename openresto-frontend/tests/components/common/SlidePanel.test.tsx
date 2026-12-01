@@ -81,13 +81,18 @@ describe("SlidePanel", () => {
       (Platform as unknown as { OS: string }).OS = originalOS;
     });
 
-    it("renders inside the sheet shell with a grabber and backdrop", () => {
+    it("renders inside the sheet shell with a grabber, shadow, and backdrop", () => {
       renderWithProviders(
         <SlidePanel variant="sheet" onDismiss={jest.fn()} accessibilityLabel="Booking result">
           <Text>Panel content</Text>
         </SlidePanel>
       );
-      expect(screen.getByTestId("result-panel")).toBeTruthy();
+      const sheet = screen.getByTestId("result-panel");
+      expect(sheet).toBeTruthy();
+      const flat = StyleSheet.flatten(sheet.props.style);
+      expect(flat.shadowOpacity).toBeGreaterThan(0);
+      expect(flat.shadowOffset?.height).toBeLessThan(0);
+      expect(flat.elevation).toBeGreaterThan(0);
       expect(screen.getByText("Panel content")).toBeTruthy();
       expect(
         screen.getByTestId("result-panel-grabber", { includeHiddenElements: true })

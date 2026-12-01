@@ -39,6 +39,13 @@ describe("BookingDrawer styles on web", () => {
   it("stops the form's scroll chaining out to the page at its top", () => {
     expect(flat(styles.scroll).overscrollBehavior).toBe("contain");
   });
+
+  it("raises the sheet with an upward shadow", () => {
+    const sheet = flat(styles.sheet);
+    expect(sheet.shadowOpacity).toBeGreaterThan(0);
+    expect((sheet.shadowOffset as { height: number }).height).toBeLessThan(0);
+    expect(sheet.elevation).toBeGreaterThan(0);
+  });
 });
 
 describe("BookingDrawer styles on native", () => {
