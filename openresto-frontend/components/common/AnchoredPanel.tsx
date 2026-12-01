@@ -4,7 +4,7 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { webProps, type WebKeyEvent } from "@/utils/webProps";
 import type { AnchoredPanel as PanelPosition } from "@/utils/anchoredPanel";
-import { backdropStyleFor, clipStyleFor, panelStyleFor } from "./AnchoredPanel.styles";
+import { backdropStyleFor, panelStyleFor, styles } from "./AnchoredPanel.styles";
 
 export interface AnchoredPanelProps {
   visible: boolean;
@@ -103,7 +103,7 @@ export function AnchoredPanel({
           style={[panelStyleFor(position, borderColor), { backgroundColor: colors.card }]}
           {...webProps({ onKeyDown, "aria-activedescendant": activeDescendantId })}
         >
-          <View style={clipStyleFor(position !== null)}>{children}</View>
+          {position !== null ? children : <View style={styles.clipSheet}>{children}</View>}
         </Pressable>
       </Pressable>
     </Modal>
