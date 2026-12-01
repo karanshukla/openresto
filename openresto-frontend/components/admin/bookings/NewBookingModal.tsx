@@ -45,9 +45,23 @@ interface NewBookingModalProps {
   visible: boolean;
   onClose: () => void;
   onCreated: (bookingId: number) => void;
+  /**
+   * Location to pre-select when the modal opens. Falls back to the first location when omitted or
+   * absent from the fetched list.
+   *
+   * @see [NewBookingModal.test.tsx](../../../tests/components/admin/bookings/NewBookingModal.test.tsx)
+   * — pins that a matching initialRestaurantId pre-selects that location, its hours, and its first
+   * section/table, and falls back to the first location otherwise.
+   */
+  initialRestaurantId?: number | null;
 }
 
-export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModalProps) {
+export function NewBookingModal({
+  visible,
+  onClose,
+  onCreated,
+  initialRestaurantId,
+}: NewBookingModalProps) {
   const { t } = useTranslation();
   const { colors, primaryColor: PRIMARY } = useAppTheme();
   const dialogRef = useRef<ViewInstance>(null);
@@ -70,25 +84,35 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
 
+  const initialRestaurantIdRef = useRef(initialRestaurantId);
+  useEffect(() => {
+    initialRestaurantIdRef.current = initialRestaurantId;
+  }, [initialRestaurantId]);
+
   useEffect(() => {
     if (!visible) return;
+    let cancelled = false;
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLoading(true);
     fetchRestaurants().then((data) => {
+      if (cancelled) return;
       setRestaurants(data);
       if (data.length > 0) {
-        const r = data[0];
+        const preferredId = initialRestaurantIdRef.current;
+        const r =
+          (preferredId != null ? data.find((x) => x.id === preferredId) : undefined) ?? data[0];
         setRestaurantId(r.id);
         const todayHours = getHoursForDate(r, todayDate());
         setTime(nextSlotTime(todayHours.open, todayHours.close));
         const firstSection = r.sections[0];
-        if (firstSection) {
-          setSectionId(firstSection.id);
-          setTableId(firstSection.tables[0]?.id);
-        }
+        setSectionId(firstSection?.id);
+        setTableId(firstSection?.tables[0]?.id);
       }
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [visible]);
 
   useEffect(() => {
