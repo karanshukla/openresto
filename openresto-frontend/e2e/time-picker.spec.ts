@@ -18,7 +18,10 @@ async function openBookingPanel(page: Page): Promise<{ trigger: Locator; list: L
     timeout: 20_000,
   });
   await page.getByTestId(`location-book-now-${PASTA_PLACE_ID}`).click();
-  await expect(page.getByTestId("booking-drawer")).toBeVisible({ timeout: 10_000 });
+  const drawer = page.getByTestId("booking-drawer");
+  await expect(drawer).toBeVisible({ timeout: 10_000 });
+  // The time dropdown lives under the "Other" tab once Lunch or Dinner slots are active.
+  await drawer.getByRole("tab", { name: "Other" }).click();
 
   return { trigger: page.getByLabel(/^Time, /), list: page.getByTestId("select-list") };
 }
