@@ -528,4 +528,101 @@ describe("NewBookingModal", () => {
     const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
     expect(payload.customerName).toBe("Jane Doe");
   });
+
+  it("pre-selects the location matching initialRestaurantId along with its section and table", async () => {
+    const twoRestaurants = [
+      mockRestaurants[0],
+      {
+        ...mockRestaurants[0],
+        id: 2,
+        name: "Harbour Branch",
+        sections: [
+          {
+            id: 20,
+            name: "Terrace",
+            tables: [{ id: 200, name: "Terrace 1", seats: 6 }],
+          },
+        ],
+      },
+    ];
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 77 });
+
+    render(
+      <NewBookingModal visible initialRestaurantId={2} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Terrace")).toBeTruthy());
+    expect(screen.getByText("Terrace 1 (6 seats)")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({
+        restaurantId: 2,
+        sectionId: 20,
+        tableId: 200,
+      })
+    );
+  });
+
+  it("falls back to the first location when initialRestaurantId is not in the fetched list", async () => {
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 78 });
+
+    render(
+      <NewBookingModal visible initialRestaurantId={999} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Main")).toBeTruthy());
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({
+        restaurantId: 1,
+        sectionId: 10,
+        tableId: 100,
+      })
+    );
+  });
+
+  it("clears previous section and table when reopened on a location with no sections", async () => {
+    const twoRestaurants = [
+      mockRestaurants[0],
+      {
+        ...mockRestaurants[0],
+        id: 2,
+        name: "Empty Branch",
+        sections: [],
+      },
+    ];
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
+
+    const { rerender } = render(
+      <NewBookingModal visible initialRestaurantId={1} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Main")).toBeTruthy());
+
+    rerender(
+      <NewBookingModal
+        visible={false}
+        initialRestaurantId={2}
+        onClose={onClose}
+        onCreated={onCreated}
+      />
+    );
+    rerender(
+      <NewBookingModal visible initialRestaurantId={2} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    fireEvent.press(screen.getByText("Create Booking"));
+    expect(adminApi.adminCreateBooking).not.toHaveBeenCalled();
+  });
 });

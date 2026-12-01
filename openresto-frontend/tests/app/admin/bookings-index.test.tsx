@@ -84,10 +84,11 @@ jest.mock("@/components/admin/bookings/BookingDetailPopup", () => ({
 }));
 
 jest.mock("@/components/admin/bookings/NewBookingModal", () => ({
-  NewBookingModal: ({ onClose, onCreated }: any) => {
+  NewBookingModal: ({ onClose, onCreated, initialRestaurantId }: any) => {
     const { Pressable, Text } = require("react-native");
     return (
       <>
+        <Text testID="newmodal-restaurant-id">{String(initialRestaurantId ?? "")}</Text>
         <Pressable testID="newmodal-close" onPress={onClose}>
           <Text>CloseNewModal</Text>
         </Pressable>
@@ -910,6 +911,24 @@ describe("AdminBookingsScreen filter persistence", () => {
     await waitFor(() => {
       expect(JSON.parse(localStorage.getItem("bookings:restaurantId") as string)).toBe(2);
     });
+  });
+
+  it("passes the selected location to NewBookingModal", async () => {
+    const twoRestaurants = [
+      { id: 1, name: "Resto 1" },
+      { id: 2, name: "Resto 2" },
+    ];
+    const { fetchRestaurants } = require("@/api/restaurants");
+    (fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
+    render(<AdminBookingsScreen />);
+    await waitFor(() =>
+      expect(screen.getByTestId("newmodal-restaurant-id").props.children).toBe("1")
+    );
+
+    fireEvent.press(screen.getByText("Resto 2"));
+    await waitFor(() =>
+      expect(screen.getByTestId("newmodal-restaurant-id").props.children).toBe("2")
+    );
   });
 });
 

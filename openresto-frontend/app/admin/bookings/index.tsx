@@ -614,6 +614,12 @@ export default function AdminBookingsScreen() {
 
       <NewBookingModal
         visible={showNewModal}
+        initialRestaurantId={
+          selectedRestaurantId ??
+          (restaurantIdParam && !Number.isNaN(parseInt(restaurantIdParam, 10))
+            ? parseInt(restaurantIdParam, 10)
+            : persistedRestaurantId)
+        }
         onClose={() => setShowNewModal(false)}
         onCreated={(id) => {
           setShowNewModal(false);
