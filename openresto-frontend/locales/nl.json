@@ -125,7 +125,8 @@
       "availableTimesA11y": "Beschikbare tijden",
       "earlierA11y": "Toon eerdere tijden",
       "empty": "Geen beschikbare tijden in deze periode.",
-      "laterA11y": "Toon latere tijden"
+      "laterA11y": "Toon latere tijden",
+      "other": "Anders"
     },
     "result": {
       "cancelActionLabel": "Annuleer deze reservering",
@@ -401,7 +402,8 @@
       "beyond_horizon": "Online reserveren kan maximaal {{days}} dagen vooruit.",
       "too_soon": "Online reserveren moet minimaal {{minutes}} minuten van tevoren.",
       "party_below_online_min": "Online reserveren kan vanaf {{min}} gasten.",
-      "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op."
+      "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op.",
+      "off_slot_interval": "Reserveringen op deze locatie beginnen elke {{minutes}} minuten. Kies een beschikbaar tijdslot."
     },
     "brand": {
       "accent_color_invalid": "Ongeldige hexadecimale accentkleur.",

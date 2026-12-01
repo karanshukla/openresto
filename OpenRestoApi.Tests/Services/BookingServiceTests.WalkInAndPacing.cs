@@ -22,7 +22,7 @@ public partial class BookingServiceTests
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() => CreateService(db).CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, SectionId = 1, TableId = 1, CustomerEmail = "guest@example.com",
-            Seats = 2, Date = DateTime.UtcNow.AddDays(3),
+            Seats = 2, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         }));
 
         Assert.Equal(ErrorCodes.TableWalkInOnly, ex.Code);
@@ -40,7 +40,7 @@ public partial class BookingServiceTests
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() => CreateService(db).CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, TableGroupId = 1, CustomerEmail = "guest@example.com",
-            Seats = 6, Date = DateTime.UtcNow.AddDays(3),
+            Seats = 6, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         }));
 
         Assert.Equal(ErrorCodes.TableWalkInOnly, ex.Code);
@@ -57,7 +57,7 @@ public partial class BookingServiceTests
         // T1 is the only 2-top, so a party of 2 would land there. Held back, it gets a 4-top.
         BookingDto result = await CreateService(db).CreateBookingAsync(new BookingDto
         {
-            RestaurantId = 1, CustomerEmail = "guest@example.com", Seats = 2, Date = DateTime.UtcNow.AddDays(3),
+            RestaurantId = 1, CustomerEmail = "guest@example.com", Seats = 2, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         });
 
         Assert.NotEqual(1, result.TableId);
@@ -125,16 +125,16 @@ public partial class BookingServiceTests
     }
 
     [Fact]
-    public async Task CreateBookingAsync_CountsAnOffGridTimeAgainstItsSlot()
+    public async Task CreateBookingAsync_RejectsAnOffGridTimeBeforeCoverPacing()
     {
-        using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_CountsAnOffGridTimeAgainstItsSlot));
+        using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_RejectsAnOffGridTimeBeforeCoverPacing));
         DateTime slot = SeedPacedRestaurant(db);
 
-        // 19:10 is not a slot the page offers, but it is still inside the 19:00 slot.
+        // 19:10 is off the 30-minute interval, so online booking rejects it before cover pacing.
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(
             () => CreateService(db).CreateBookingAsync(PartyAt(slot.AddMinutes(10), seats: 3, tableId: 2)));
 
-        Assert.Equal(ErrorCodes.BookingPacingFull, ex.Code);
+        Assert.Equal(ErrorCodes.BookingOffSlotInterval, ex.Code);
     }
 
     [Fact]
@@ -145,7 +145,7 @@ public partial class BookingServiceTests
 
         // The 19:15 party is already seated by 19:30, so the whole cap is free again.
         await CreateService(db).CreateBookingAsync(PartyAt(slot.AddMinutes(30), seats: 4, tableId: 2));
-        await CreateService(db).CreateBookingAsync(PartyAt(slot.AddMinutes(45), seats: 2, tableId: 3));
+        await CreateService(db).CreateBookingAsync(PartyAt(slot.AddMinutes(30), seats: 2, tableId: 3));
 
         Assert.Equal(3, db.Bookings.Count());
     }

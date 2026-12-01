@@ -125,7 +125,8 @@
       "availableTimesA11y": "Horaires disponibles",
       "earlierA11y": "Afficher les horaires plus tôt",
       "empty": "Aucun créneau disponible pour cette période.",
-      "laterA11y": "Afficher les horaires plus tard"
+      "laterA11y": "Afficher les horaires plus tard",
+      "other": "Autre"
     },
     "result": {
       "cancelActionLabel": "Annuler cette réservation",
@@ -401,7 +402,8 @@
       "beyond_horizon": "Les réservations en ligne sont possibles jusqu'à {{days}} jours à l'avance.",
       "too_soon": "Les réservations en ligne demandent au moins {{minutes}} minutes de préavis.",
       "party_below_online_min": "Les réservations en ligne concernent les groupes de {{min}} personnes ou plus.",
-      "party_above_online_max": "Les réservations en ligne concernent les groupes jusqu'à {{max}} personnes. Contactez-nous pour un groupe plus important."
+      "party_above_online_max": "Les réservations en ligne concernent les groupes jusqu'à {{max}} personnes. Contactez-nous pour un groupe plus important.",
+      "off_slot_interval": "Les réservations dans cet établissement commencent toutes les {{minutes}} minutes. Veuillez choisir un créneau disponible."
     },
     "brand": {
       "accent_color_invalid": "Code hexadécimal de couleur d'accentuation invalide.",

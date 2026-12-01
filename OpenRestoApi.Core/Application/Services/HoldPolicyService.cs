@@ -73,6 +73,8 @@ public sealed class HoldPolicyService(
     /// <seealso>HoldPolicyServiceTests.ValidateAsync_ReturnsRejected_ForAPartyOverTheOnlineMaximum</seealso>
     /// <seealso>HoldPolicyServiceTests.ValidateAsync_ReturnsRejected_OnAClosedDate</seealso>
     /// <seealso>HoldPolicyServiceTests.ValidateAsync_ReturnsRejected_OnAWalkInOnlyDate</seealso>
+    /// <seealso>HoldPolicyServiceTests.ValidateAsync_ReturnsRejected_OffTheBookingSlotInterval</seealso>
+    /// <seealso>HoldPolicyServiceTests.ValidateAsync_ReturnsEligible_OnTheBookingSlotInterval</seealso>
     private async Task<HoldPolicyResult> ValidateRestaurantPolicyAsync(int restaurantId, DateTime requestedDate, int seats)
     {
         // 1. Fetch restaurant first to get its timezone.
@@ -125,6 +127,13 @@ public sealed class HoldPolicyService(
         {
             LastBookingHelper.Rejection cutoff = LastBookingHelper.RejectionFor(restaurant, bookingDate);
             return HoldPolicyResult.Rejected(cutoff.Message, cutoff.Code, cutoff.Args);
+        }
+
+        // 9. Booking start-time interval — aligns online holds with the availability grid.
+        if (!restaurant.IsOnBookingSlotInterval(bookingDate))
+        {
+            SlotIntervalHelper.Rejection interval = SlotIntervalHelper.RejectionFor(restaurant);
+            return HoldPolicyResult.Rejected(interval.Message, interval.Code, interval.Args);
         }
 
         return HoldPolicyResult.Eligible(restaurant, bookingDate);

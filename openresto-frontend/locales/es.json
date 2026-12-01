@@ -125,7 +125,8 @@
       "availableTimesA11y": "Horarios disponibles",
       "earlierA11y": "Mostrar horarios más tempranos",
       "empty": "No hay horarios disponibles para este periodo.",
-      "laterA11y": "Mostrar horarios más tardíos"
+      "laterA11y": "Mostrar horarios más tardíos",
+      "other": "Otro"
     },
     "result": {
       "cancelActionLabel": "Cancelar esta reserva",
@@ -401,7 +402,8 @@
       "beyond_horizon": "Las reservas en línea pueden hacerse hasta con {{days}} días de antelación.",
       "too_soon": "Las reservas en línea necesitan al menos {{minutes}} minutos de antelación.",
       "party_below_online_min": "Las reservas en línea son para grupos de {{min}} o más personas.",
-      "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor."
+      "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor.",
+      "off_slot_interval": "Las reservas en este local comienzan cada {{minutes}} minutos. Elija un horario disponible."
     },
     "brand": {
       "accent_color_invalid": "Código hexadecimal de color de acento no válido.",
