@@ -149,6 +149,34 @@ public static class ServiceWindowHelper
     }
 
     /// <summary>
+    /// Whether <paramref name="utc"/> lands on a start time the availability grid offers — an
+    /// exact multiple of <see cref="Restaurant.EffectiveSlotIntervalMinutes"/> from the opening
+    /// of the service covering it, with no sub-minute remainder. Checks both the service opening
+    /// on <paramref name="utc"/>'s local date and the previous day's overnight tail.
+    /// </summary>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_AcceptsSlotsOnTheConfiguredInterval</seealso>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_RejectsOffIntervalAndSubMinuteTimes</seealso>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_MeasuresAnAfterMidnightSittingFromTheOpeningDay</seealso>
+    public static bool IsOnBookingSlotInterval(Restaurant restaurant, DateTime utc)
+    {
+        DateTime local = TimeZoneHelper.ConvertUtcToLocal(utc, restaurant.Timezone);
+        DateTime dayBefore = local.Date.AddDays(-1);
+        long intervalTicks = TimeSpan.FromMinutes(restaurant.EffectiveSlotIntervalMinutes()).Ticks;
+
+        return (OpensOntoTimeOfDay(restaurant, local.Date, local.TimeOfDay)
+                && IsAlignedToServiceStart(restaurant, local.Date, local, intervalTicks))
+            || (SpillsPastMidnightOnto(restaurant, dayBefore, local.TimeOfDay)
+                && IsAlignedToServiceStart(restaurant, dayBefore, local, intervalTicks));
+    }
+
+    private static bool IsAlignedToServiceStart(Restaurant restaurant, DateTime serviceDate, DateTime local, long intervalTicks)
+    {
+        DateTime start = LocalWindowFor(restaurant, serviceDate).Start;
+        long elapsedTicks = (local - start).Ticks;
+        return elapsedTicks >= 0 && elapsedTicks % intervalTicks == 0;
+    }
+
+    /// <summary>
     /// Local instant after which the service opening on <paramref name="localDate"/> takes no
     /// new booking, anchored the way <see cref="LocalWindowFor"/> anchors the window: a cutoff
     /// that reads earlier than the opening belongs to the next morning. Null when the date has

@@ -125,7 +125,8 @@
       "availableTimesA11y": "Verfügbare Zeiten",
       "earlierA11y": "Frühere Zeiten anzeigen",
       "empty": "Für diesen Zeitraum sind keine Zeiten verfügbar.",
-      "laterA11y": "Spätere Zeiten anzeigen"
+      "laterA11y": "Spätere Zeiten anzeigen",
+      "other": "Andere"
     },
     "result": {
       "cancelActionLabel": "Diese Reservierung stornieren",
@@ -401,7 +402,8 @@
       "beyond_horizon": "Online-Buchungen sind bis zu {{days}} Tage im Voraus möglich.",
       "too_soon": "Online-Buchungen brauchen mindestens {{minutes}} Minuten Vorlauf.",
       "party_below_online_min": "Online-Buchungen sind für Gruppen ab {{min}} Personen.",
-      "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe."
+      "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe.",
+      "off_slot_interval": "Buchungen an diesem Standort beginnen alle {{minutes}} Minuten. Bitte wählen Sie ein verfügbares Zeitfenster."
     },
     "brand": {
       "accent_color_invalid": "Ungültiger Hexcode für die Akzentfarbe.",

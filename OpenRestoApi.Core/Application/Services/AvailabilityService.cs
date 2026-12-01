@@ -135,7 +135,7 @@ public sealed class AvailabilityService(
     /// the column to 15/30/60, so this only ever catches a stale or hand-edited row.
     /// </summary>
     internal static int SlotInterval(Restaurant restaurant)
-        => restaurant.BookingSlotIntervalMinutes > 0 ? restaurant.BookingSlotIntervalMinutes : 30;
+        => restaurant.EffectiveSlotIntervalMinutes();
 
     /// <summary>Whether this party still fits under the cover cap in the slot starting at <paramref name="slotUtc"/>.</summary>
     /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_ClosesASlot_ThePartyWouldTakeOverTheCoverCap</seealso>

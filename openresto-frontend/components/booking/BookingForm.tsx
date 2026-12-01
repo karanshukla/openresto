@@ -45,7 +45,6 @@ import {
   RequestsField,
   SectionField,
   TableField,
-  TimeField,
 } from "./BookingFormFields";
 import {
   BookingFormDrawerLayout,
@@ -413,16 +412,6 @@ export default function BookingForm({
     />
   );
 
-  const timePickerField = (label = t("booking.form.timeLabel")) => (
-    <TimeField
-      label={label}
-      time={time}
-      minTime={minPickerTime}
-      maxTime={maxPickerTime}
-      onChange={setTime}
-    />
-  );
-
   const sectionField = (
     <SectionField
       sectionId={sectionId}
@@ -502,6 +491,11 @@ export default function BookingForm({
     />
   );
 
+  const slotIntervalMinutes =
+    restaurant.bookingSlotIntervalMinutes && restaurant.bookingSlotIntervalMinutes > 0
+      ? restaurant.bookingSlotIntervalMinutes
+      : 30;
+
   const timesContent = isClosedDay ? (
     <ThemedText style={[styles.closedDayNotice, { color: colors.error }]}>
       {t("booking.form.closedDayNotice")}
@@ -526,6 +520,9 @@ export default function BookingForm({
       onSelectTime={setTime}
       selectedDate={date}
       timezone={timezone}
+      minTime={minPickerTime}
+      maxTime={maxPickerTime}
+      intervalMinutes={slotIntervalMinutes}
       wrap={isDrawer}
     />
   );
@@ -549,7 +546,6 @@ export default function BookingForm({
   const parts: BookingFormParts = {
     guestsField,
     dateField,
-    timePickerField,
     sectionField,
     tableField,
     nameField,

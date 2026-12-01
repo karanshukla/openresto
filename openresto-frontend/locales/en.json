@@ -125,7 +125,8 @@
       "availableTimesA11y": "Available times",
       "earlierA11y": "Show earlier times",
       "empty": "No slots available for this period.",
-      "laterA11y": "Show later times"
+      "laterA11y": "Show later times",
+      "other": "Other"
     },
     "result": {
       "cancelActionLabel": "Cancel this booking",
@@ -401,7 +402,8 @@
       "beyond_horizon": "Online bookings can be made up to {{days}} days ahead.",
       "too_soon": "Online bookings need at least {{minutes}} minutes' notice.",
       "party_below_online_min": "Online bookings are for parties of {{min}} or more.",
-      "party_above_online_max": "Online bookings are for parties of up to {{max}}. Please contact us for a larger group."
+      "party_above_online_max": "Online bookings are for parties of up to {{max}}. Please contact us for a larger group.",
+      "off_slot_interval": "Bookings at this location start every {{minutes}} minutes. Please choose an available time slot."
     },
     "brand": {
       "accent_color_invalid": "Invalid accent color hex code.",

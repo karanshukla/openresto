@@ -2203,4 +2203,26 @@ public partial class AdminServiceTests : IDisposable
 
         Assert.Equal(ErrorCodes.RestaurantPauseRequestInvalid, ex.Code);
     }
+
+    [Fact]
+    public async Task CreateBookingAsync_AllowsOffSlotIntervalTime_BecauseAdminBookingsAreExempt()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        _db.Restaurants.Find(1)!.BookingSlotIntervalMinutes = 60;
+        await _db.SaveChangesAsync();
+
+        DateTime offInterval = DateTime.UtcNow.Date.AddDays(2).AddHours(12).AddMinutes(15);
+        BookingDetailDto created = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1,
+            SectionId = 1,
+            TableId = 1,
+            Date = offInterval,
+            CustomerEmail = "walkin@example.com",
+            Seats = 2
+        });
+
+        Assert.Equal(offInterval, created.Date);
+    }
 }

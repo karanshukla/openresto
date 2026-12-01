@@ -5,7 +5,8 @@ import { generateTimeOptions } from "@/utils/timeOptions";
 export { generateTimeOptions };
 
 /**
- * Time-of-day picker: a `Select` over the 15-minute slots between two bounds.
+ * Time-of-day picker: a `Select` over the slots between two bounds (15-minute steps by default,
+ * or the location's configured booking interval on the guest booking form).
  *
  * It used to be two hand-rolled files — a centred `Modal` on native and a second, differently
  * styled one on web — each with its own trigger, its own option rows and the same wrong
@@ -13,23 +14,25 @@ export { generateTimeOptions };
  * below the option list, so there is nothing left here but the options.
  *
  * @see [TimePicker.test.tsx](../../tests/components/TimePicker.test.tsx) — pins that the
- * bounds reach the option list and that a pick comes back as an "HH:mm" string.
+ * bounds and interval reach the option list and that a pick comes back as an "HH:mm" string.
  */
 export default function TimePicker({
   selectedTime,
   onSelect,
   minTime = "09:00",
   maxTime = "22:00",
+  intervalMinutes = 15,
 }: {
   selectedTime?: string;
   onSelect: (time: string) => void;
   minTime?: string;
   maxTime?: string;
+  intervalMinutes?: number;
 }) {
   const { t } = useTranslation();
   return (
     <Select
-      options={generateTimeOptions(minTime, maxTime)}
+      options={generateTimeOptions(minTime, maxTime, intervalMinutes)}
       selectedValue={selectedTime}
       onSelect={(value) => onSelect(String(value))}
       placeholder={t("common.timePicker.placeholder")}
