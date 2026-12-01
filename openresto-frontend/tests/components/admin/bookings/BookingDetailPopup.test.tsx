@@ -228,6 +228,8 @@ jest.mock("@/components/common/AlertModal", () => {
   };
 });
 
+const FUTURE_BOOKING_DATE = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString();
+
 const mockBooking: adminApi.BookingDetailDto = {
   id: 1,
   restaurantId: 1,
@@ -236,7 +238,7 @@ const mockBooking: adminApi.BookingDetailDto = {
   sectionName: "Indoor",
   tableId: 100,
   tableName: "Table 1",
-  date: "2026-12-01T18:00:00Z",
+  date: FUTURE_BOOKING_DATE,
   customerEmail: "guest@example.com",
   seats: 2,
   specialRequests: "Window seat",
@@ -1224,7 +1226,7 @@ describe("BookingDetailPopup", () => {
   describe("notifying the guest when a sitting moves", () => {
     const moved = {
       ...mockBooking,
-      date: "2026-12-02T20:30:00Z",
+      date: new Date(Date.now() + 366 * 24 * 60 * 60 * 1000).toISOString(),
       timezone: "America/New_York",
       customerName: "Ada Lovelace",
     };
