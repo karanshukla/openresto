@@ -1,10 +1,10 @@
 import { useRef, type ReactNode } from "react";
-import { Modal, Pressable, type Role, type ViewInstance } from "react-native";
+import { Modal, Pressable, View, type Role, type ViewInstance } from "react-native";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { webProps, type WebKeyEvent } from "@/utils/webProps";
 import type { AnchoredPanel as PanelPosition } from "@/utils/anchoredPanel";
-import { backdropStyleFor, panelStyleFor } from "./AnchoredPanel.styles";
+import { backdropStyleFor, clipStyleFor, panelStyleFor } from "./AnchoredPanel.styles";
 
 export interface AnchoredPanelProps {
   visible: boolean;
@@ -64,9 +64,10 @@ export function AnchoredPanel({
   testID,
   children,
 }: AnchoredPanelProps) {
-  const { colors } = useAppTheme();
+  const { colors, isDark } = useAppTheme();
   const panelRef = useRef<ViewInstance>(null);
   useDialogFocus(visible, panelRef);
+  const borderColor = isDark ? colors.borderStrong : colors.border;
 
   return (
     <Modal
@@ -99,10 +100,10 @@ export function AnchoredPanel({
           accessibilityLabel={accessibilityLabel}
           tabIndex={-1}
           onPress={(event) => event?.stopPropagation?.()}
-          style={[panelStyleFor(position, colors.border), { backgroundColor: colors.card }]}
+          style={[panelStyleFor(position, borderColor), { backgroundColor: colors.card }]}
           {...webProps({ onKeyDown, "aria-activedescendant": activeDescendantId })}
         >
-          {children}
+          <View style={clipStyleFor(position !== null)}>{children}</View>
         </Pressable>
       </Pressable>
     </Modal>

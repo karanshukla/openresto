@@ -208,7 +208,10 @@ export default function SlidePanel({
               accessibilityLabel={accessibilityLabel}
               style={[
                 styles.sheet,
-                { backgroundColor: colors.card, borderTopColor: colors.border },
+                {
+                  backgroundColor: colors.card,
+                  borderTopColor: isDark ? colors.borderStrong : colors.border,
+                },
                 { transform: [{ translateY: dragY }] },
               ]}
             >

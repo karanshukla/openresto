@@ -7,6 +7,7 @@ import {
 } from "@gorhom/bottom-sheet";
 import { haptics } from "@/utils/haptics";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { nativeSheetBackgroundStyle } from "@/components/common/nativeSheetStyles";
 import type { NativeBookingSheetProps } from "./NativeBookingSheet";
 
 export type { NativeBookingSheetProps } from "./NativeBookingSheet";
@@ -78,7 +79,7 @@ export function NativeBookingSheet({
       keyboardBlurBehavior="restore"
       android_keyboardInputMode="adjustResize"
       backdropComponent={renderBackdrop}
-      backgroundStyle={{ backgroundColor: colors.card }}
+      backgroundStyle={nativeSheetBackgroundStyle(colors, isDark)}
       handleIndicatorStyle={{
         backgroundColor: isDark ? "rgba(255,255,255,0.24)" : "rgba(0,0,0,0.18)",
       }}

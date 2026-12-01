@@ -5,7 +5,11 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { Modal, Text } from "react-native";
 import { AnchoredPanel } from "@/components/common/AnchoredPanel";
-import { backdropStyleFor, panelStyleFor } from "@/components/common/AnchoredPanel.styles";
+import {
+  backdropStyleFor,
+  clipStyleFor,
+  panelStyleFor,
+} from "@/components/common/AnchoredPanel.styles";
 
 jest.mock("@/hooks/use-app-theme", () => ({
   useAppTheme: () => ({
@@ -168,10 +172,16 @@ describe("shape", () => {
     expect(positioned).not.toHaveProperty("top");
   });
 
-  it("centres the sheet when there is no anchor", () => {
-    const centred = panelStyleFor(null, "#ccc") as object[];
+  it("centres the sheet when there is no anchor and raises it with an unclipped shadow", () => {
+    const centred = panelStyleFor(null, "#ccc") as Record<string, unknown>[];
 
     expect(centred).toContainEqual(expect.objectContaining({ borderColor: "#ccc" }));
     expect(centred.some((s) => "top" in s)).toBe(false);
+    expect(centred[0]).toEqual(
+      expect.objectContaining({ shadowOpacity: expect.any(Number), elevation: expect.any(Number) })
+    );
+    expect(centred[0]).not.toHaveProperty("overflow", "hidden");
+    expect(clipStyleFor(false)).toHaveProperty("overflow", "hidden");
+    expect(clipStyleFor(true)).toHaveProperty("overflow", "hidden");
   });
 });
