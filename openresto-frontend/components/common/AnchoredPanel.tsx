@@ -79,7 +79,10 @@ export function AnchoredPanel({
     >
       <Pressable
         testID={backdropTestID}
-        style={backdropStyleFor(position !== null)}
+        style={[
+          backdropStyleFor(position !== null),
+          position === null && { backgroundColor: colors.overlay },
+        ]}
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel={closeLabel}

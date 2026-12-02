@@ -25,7 +25,6 @@ import {
 } from "@/api/admin";
 import { fetchRestaurants, RestaurantDto, SectionDto } from "@/api/restaurants";
 import { useEffect, useRef, useState } from "react";
-import { theme } from "@/theme/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import AlertModal from "@/components/common/AlertModal";
@@ -394,7 +393,7 @@ export function BookingDetailPopup({
       <Pressable
         style={{
           flex: 1,
-          backgroundColor: theme.colors.overlay.light,
+          backgroundColor: colors.overlay,
           alignItems: "center",
           justifyContent: "center",
         }}

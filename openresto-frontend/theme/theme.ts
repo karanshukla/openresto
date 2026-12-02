@@ -69,14 +69,12 @@ export const theme = {
       dark: "#383d47",
     },
 
-    // The backdrop behind every modal surface: sheets, dialogs, anchored panels, the admin
-    // popups. Deliberately transparent on both themes and both platforms. A dimming scrim
-    // slid up with the booking sheet on a device (the Modal animates its whole content,
-    // scrim included) and cost a full-screen translucent layer on every frame of it; the
-    // surfaces carry their own border and shadow, so nothing needs the page darkened.
+    // The backdrop scrim behind modal sheets and centred dialogs so the foreground surface
+    // stands out clearly against the page. Web sheet modals fade the scrim in place while
+    // sliding the sheet independently; native bottom sheets use gorhom's BottomSheetBackdrop.
     overlay: {
-      light: "transparent",
-      dark: "transparent",
+      light: "rgba(0,0,0,0.45)",
+      dark: "rgba(0,0,0,0.65)",
     },
 
     disabled: {
