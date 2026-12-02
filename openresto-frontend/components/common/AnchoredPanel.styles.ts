@@ -53,8 +53,12 @@ export const styles = StyleSheet.create({
  * @see [AnchoredPanel.test.tsx](../../tests/components/common/AnchoredPanel.test.tsx) — pins
  * both shapes.
  */
-export const backdropStyleFor = (anchored: boolean): StyleProp<ViewStyle> =>
-  anchored ? styles.backdropAnchored : styles.backdrop;
+export const backdropStyleFor = (anchored: boolean, overlayColor?: string): ViewStyle =>
+  anchored
+    ? styles.backdropAnchored
+    : overlayColor
+      ? { ...styles.backdrop, backgroundColor: overlayColor }
+      : styles.backdrop;
 
 export const panelStyleFor = (
   panel: AnchoredPanel | null,
