@@ -24,7 +24,7 @@ export default function KeyboardShortcutsHelp({
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable
         testID="keyboard-shortcuts-backdrop"
-        style={styles.backdrop}
+        style={[styles.backdrop, { backgroundColor: colors.overlay }]}
         onPress={onClose}
         accessibilityRole="button"
         accessibilityLabel={t("common.keyboardShortcuts.closeLabel")}

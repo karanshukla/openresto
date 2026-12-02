@@ -59,10 +59,11 @@ export function NativeBookingSheet({
         {...props}
         appearsOnIndex={0}
         disappearsOnIndex={-1}
+        opacity={isDark ? 0.65 : 0.45}
         pressBehavior="close"
       />
     ),
-    []
+    [isDark]
   );
 
   return (

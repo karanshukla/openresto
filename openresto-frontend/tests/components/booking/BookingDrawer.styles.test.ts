@@ -40,6 +40,10 @@ describe("BookingDrawer styles on web", () => {
     expect(flat(styles.scroll).overscrollBehavior).toBe("contain");
   });
 
+  it("blurs the page subtly behind the sheet backdrop on web", () => {
+    expect(flat(styles.backdrop).backdropFilter).toBe("blur(2px)");
+  });
+
   it("raises the sheet with an upward shadow", () => {
     const sheet = flat(styles.sheet);
     expect(sheet.shadowOpacity).toBeGreaterThan(0);
@@ -57,5 +61,6 @@ describe("BookingDrawer styles on native", () => {
     // to fend off in the first place.
     expect(flat(styles.grabberArea).touchAction).toBeUndefined();
     expect(flat(styles.scroll).overscrollBehavior).toBeUndefined();
+    expect(flat(styles.backdrop).backdropFilter).toBeUndefined();
   });
 });

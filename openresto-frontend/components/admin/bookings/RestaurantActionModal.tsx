@@ -141,7 +141,7 @@ export default function RestaurantActionModal({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
         <View
           role="dialog"
           aria-modal

@@ -185,7 +185,7 @@ export default function DatePicker({
           onRequestClose={/* istanbul ignore next */ () => setPickerVisible(false)}
         >
           <Pressable
-            style={styles.backdrop}
+            style={[styles.backdrop, { backgroundColor: colors.overlay }]}
             onPress={/* istanbul ignore next */ () => setPickerVisible(false)}
             accessibilityRole="button"
             accessibilityLabel={t("common.datePicker.closeButtonLabel")}

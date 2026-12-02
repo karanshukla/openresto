@@ -40,7 +40,7 @@ export function ModalCard({
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onDismiss}>
-      <View style={styles.backdrop} testID={testID}>
+      <View style={[styles.backdrop, { backgroundColor: colors.overlay }]} testID={testID}>
         <Pressable
           style={StyleSheet.absoluteFill}
           onPress={onDismiss}

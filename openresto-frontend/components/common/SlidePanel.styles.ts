@@ -24,6 +24,10 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     ...ownsTheGesture,
+    ...(Platform.OS === "web" ? ({ backdropFilter: "blur(2px)" } as object) : null),
+  },
+  backdropFill: {
+    flex: 1,
   },
   sheet: {
     // The sheet grows with its content up to the cap, then the body scrolls inside it.

@@ -144,7 +144,12 @@ describe("shape", () => {
    */
   it("dims the page behind a centred sheet and not behind a dropdown", () => {
     expect(backdropStyleFor(false)).toHaveProperty("justifyContent", "center");
-    expect(backdropStyleFor(true)).not.toHaveProperty("justifyContent");
+    expect(backdropStyleFor(false, "rgba(0,0,0,0.65)")).toMatchObject({
+      justifyContent: "center",
+      backgroundColor: "rgba(0,0,0,0.65)",
+    });
+    expect(backdropStyleFor(true, "rgba(0,0,0,0.65)")).not.toHaveProperty("justifyContent");
+    expect(backdropStyleFor(true, "rgba(0,0,0,0.65)")).not.toHaveProperty("backgroundColor");
   });
 
   it("hangs the panel off the measured trigger", () => {
