@@ -10,6 +10,34 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-02
+
+### Added
+
+- Dutch (`nl`), covering the guest pages, the admin and the reservation emails. Thanks to Jmschuitmaker-YAK for contributing it. ([#572](https://github.com/karanshukla/openresto/pull/572), [#573](https://github.com/karanshukla/openresto/pull/573))
+
+### Changed
+
+- The booking form has one time picker: the **All** tab is now **Other** and holds the time dropdown, and the separate time field is gone. ([#577](https://github.com/karanshukla/openresto/issues/577))
+- Online bookings and holds must start on the location's booking slot interval, counted from the start of the service. An off-interval time is refused with `booking.off_slot_interval`. Staff bookings are exempt. ([#577](https://github.com/karanshukla/openresto/issues/577))
+- Sheets and dialogs dim the page behind them, and mobile sheets have a shadow and a border. ([#586](https://github.com/karanshukla/openresto/pull/586), [#589](https://github.com/karanshukla/openresto/pull/589))
+- The website loads faster: it downloads only the visitor's language and much less JavaScript and font data, and the home page no longer jumps when highlights arrive. ([#574](https://github.com/karanshukla/openresto/pull/574), [#575](https://github.com/karanshukla/openresto/pull/575), [#576](https://github.com/karanshukla/openresto/pull/576))
+- The nginx images moved to nginx 1.31.10, and dependencies were updated.
+
+### Fixed
+
+- After the day's last slot has passed, the booking form suggests the next date and time the location takes bookings. ([#569](https://github.com/karanshukla/openresto/pull/569))
+- The admin New Booking dialog starts on the selected location instead of the first one. ([#578](https://github.com/karanshukla/openresto/issues/578))
+
+### Security
+
+- Two simultaneous online bookings can no longer both take the last table or the last covers of a slot, and a booking without a hold is refused outside opening hours. ([#565](https://github.com/karanshukla/openresto/pull/565))
+- Deactivating an account revokes its sessions, and sign-in response time no longer reveals whether an email address has an account. ([#565](https://github.com/karanshukla/openresto/pull/565))
+- Changing the SMTP host, port or username, or turning SSL off, requires entering the SMTP password again. ([#565](https://github.com/karanshukla/openresto/pull/565))
+- An API key without `guests:read` is now refused when it searches by guest email or free text; the filter used to be ignored. ([#565](https://github.com/karanshukla/openresto/pull/565))
+- Further hardening of the outbound well-known check, email templates, brand text links, the native app setup command and the admin reset script. ([#565](https://github.com/karanshukla/openresto/pull/565))
+- The nginx content security policy no longer allows `unsafe-eval` or inline scripts beyond one pinned by hash. If you build `nginx/` or `nginx-vps/` yourself, rebuild them with this release. ([#566](https://github.com/karanshukla/openresto/issues/566))
+
 ## [2.7.1] - 2026-11-20
 
 ### Security
