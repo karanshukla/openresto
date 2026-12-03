@@ -36,13 +36,19 @@ function todayDate() {
   return isoDate(new Date());
 }
 
+/** Rounds `date` up to the next 15-minute boundary, advancing the calendar day across midnight. */
+function roundUpDateToQuarterHour(date: Date): Date {
+  const next = new Date(date.getTime());
+  const min = next.getMinutes();
+  const nextMin = min < 15 ? 15 : min < 30 ? 30 : min < 45 ? 45 : 60;
+  next.setMinutes(nextMin, 0, 0);
+  return next;
+}
+
 /** Rounds `date` up to the next 15-minute boundary as "HH:mm". */
 function roundUpToQuarterHour(date: Date): string {
-  let h = date.getHours();
-  const min = date.getMinutes();
-  const m = min < 15 ? 15 : min < 30 ? 30 : min < 45 ? 45 : 0;
-  if (m === 0) h = (h + 1) % 24;
-  return `${h.toString().padStart(2, "0")}:${m.toString().padStart(2, "0")}`;
+  const next = roundUpDateToQuarterHour(date);
+  return `${next.getHours().toString().padStart(2, "0")}:${next.getMinutes().toString().padStart(2, "0")}`;
 }
 
 /** Next bookable quarter-hour from `now` within `openTime`–`closeTime`, or one hour after opening. */
@@ -107,8 +113,7 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
         setRestaurantId(r.id);
         const now = new Date();
         const today = isoDate(now);
-        const candidate = roundUpToQuarterHour(now);
-        const currentSlot = ServiceDateTime.fromCalendar(today, candidate, r);
+        const currentSlot = ServiceDateTime.fromDate(roundUpDateToQuarterHour(now), r);
         if (currentSlot.isNextDay) {
           setDate(currentSlot.serviceDate);
           setTime(currentSlot.time);

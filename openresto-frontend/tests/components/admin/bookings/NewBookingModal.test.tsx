@@ -596,6 +596,35 @@ describe("NewBookingModal", () => {
     }
   });
 
+  it("advances across midnight at 23:50 on an overnight service and submits tomorrow 00:00", async () => {
+    jest.useFakeTimers();
+    const beforeMidnight = new Date(2026, 0, 5, 23, 50, 0);
+    jest.setSystemTime(beforeMidnight);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
+    ]);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 102 });
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("00:00"));
+      expect(screen.getByTestId("date-picker").props.children).toBe("2026-01-05");
+      expect(screen.getByTestId("next-day-hint")).toBeTruthy();
+
+      fireEvent.changeText(
+        screen.getByPlaceholderText("guest@example.com"),
+        "midnight@example.com"
+      );
+      await act(async () => {
+        fireEvent.press(screen.getByText("Create Booking"));
+      });
+      await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+      const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+      expect(payload.date).toBe(new Date("2026-01-06T00:00:00").toISOString());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it("expands 24-hour bounds (00:00-00:00) to 00:00-23:45", async () => {
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
       { ...mockRestaurants[0], openTime: "00:00", closeTime: "00:00" },
