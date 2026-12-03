@@ -283,8 +283,8 @@ describe("bookingTimePickerBounds", () => {
       max: "23:45",
     });
     expect(bookingTimePickerBounds({ open: "15:00", close: "15:00", lastBooking: null })).toEqual({
-      min: "15:00",
-      max: "14:45",
+      min: "00:00",
+      max: "23:45",
     });
   });
 });

@@ -22,6 +22,9 @@ export interface HoursSource {
 const DEFAULT_OPEN = "09:00";
 const DEFAULT_CLOSE = "22:00";
 
+const START_OF_DAY = "00:00";
+const END_OF_DAY = "23:45";
+
 export function getHoursForDay(
   restaurant: HoursSource,
   isoDay: number
@@ -77,8 +80,6 @@ export function isWithinServiceWindow(open: string, close: string, time: string)
   return c < o ? t >= o || t < c : t >= o && t < c;
 }
 
-const END_OF_DAY = "23:45";
-
 const timesBetween = (from: number, to: number): string[] => {
   const times: string[] = [];
   for (let m = from; m <= to; m += 15) {
@@ -122,7 +123,7 @@ export function bookingTimePickerBounds(hours: {
     return { min: open, max: hours.lastBooking };
   }
   if (open === close) {
-    return { min: open, max: formatTimeMinutes(parseTimeMinutes(open) - 15) };
+    return { min: START_OF_DAY, max: END_OF_DAY };
   }
   return { min: open, max: close };
 }
@@ -130,7 +131,7 @@ export function bookingTimePickerBounds(hours: {
 /**
  * Minutes since `00:00` on the service's opening date for a slot at `time`.
  *
- * Slots earlier on the clock than `serviceStartTime` is shifted by 24 hours
+ * Slots earlier on the clock than `serviceStartTime` are shifted by 24 hours
  * to the next calendar day.
  *
  * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins that an after-midnight
