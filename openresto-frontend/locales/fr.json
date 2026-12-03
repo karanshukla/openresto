@@ -1380,6 +1380,53 @@
       }
     },
     "settings": {
+      "printing": {
+        "title": "Imprimante de tickets",
+        "subtitle": "Indépendant des e-mails au restaurant. Les confirmations aux clients restent inchangées.",
+        "location": "Établissement",
+        "online": "En ligne",
+        "offline": "Hors ligne",
+        "enabled": "Imprimer les nouvelles réservations, modifications et annulations",
+        "test": "Imprimer un ticket de test",
+        "revoke": "Révoquer l’agent",
+        "alias": "Nom local de l’imprimante",
+        "locale": "Langue du ticket",
+        "register": "Enregistrer l’agent",
+        "tokenWarning": "Copiez ce jeton dans le fichier protégé de l’agent. Il ne sera plus affiché.",
+        "hideToken": "Masquer le jeton",
+        "refresh": "Actualiser",
+        "jobs": "Impressions récentes",
+        "error": "Impossible de charger ou d’enregistrer les paramètres.",
+        "replaceWarning": "L’ancien agent sera révoqué. Ses tâches restantes devront être vérifiées.",
+        "oldAgent": "Agent précédent",
+        "status": {
+          "queued": "En attente",
+          "leased": "En cours",
+          "sent": "Envoyé à l’imprimante",
+          "uncertain": "Incertain – vérifier le ticket"
+        },
+        "kind": {
+          "created": "Nouvelle réservation",
+          "cancelled": "Annulée",
+          "changed": "Modifiée",
+          "test": "Test"
+        },
+        "reprint": "Réimprimer la réservation actuelle",
+        "reprintWarning": "Vérifiez le ticket avant de réimprimer. Un nouveau ticket marqué reprend les données actuelles.",
+        "notConfigured": "Non configuré",
+        "loading": "Vérification…",
+        "automatic": "Impression automatique",
+        "configuration": "Configuration",
+        "pending": "En attente : {{count}}",
+        "problems": "À vérifier : {{count}}",
+        "empty": "Aucune tâche d’impression",
+        "history": "Voir toutes les tâches d’impression",
+        "all": "Toutes",
+        "problemFilter": "À vérifier",
+        "previous": "Précédent",
+        "next": "Suivant",
+        "close": "Fermer"
+      },
       "weekdays": {
         "monday": "Lundi",
         "tuesday": "Mardi",
