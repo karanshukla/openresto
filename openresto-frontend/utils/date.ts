@@ -64,27 +64,53 @@ export function formatCurrentTimeInTimezone(timezone: string): string {
   }
 }
 
+function wallClockUtcMs(utcMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(new Date(utcMs));
+  const get = (type: string) => parseInt(parts.find((p) => p.type === type)?.value ?? "0", 10);
+  const hour = get("hour");
+  return Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    hour === 24 ? 0 : hour,
+    get("minute"),
+    get("second")
+  );
+}
+
 /**
  * Converts a local date and time string (e.g. "2026-04-18" and "15:00")
  * into a UTC ISO string, interpreted in the context of a specific timezone.
+ *
+ * Uses two-pass `Date.UTC` + `Intl.DateTimeFormat` offset refinement so neither the viewer's
+ * own timezone nor DST transitions between UTC and local wall-clock time shift the result.
+ *
+ * @see [serviceDateTime.test.ts](../tests/utils/serviceDateTime.test.ts) — pins DST spring-forward
+ * and fall-back round-trips in `America/New_York` and `Asia/Tokyo`.
  */
 export function convertLocalToUtc(date: string, time: string, timezone: string): string {
   try {
-    const localStr = `${date}T${time}:00`;
+    const [y, m, d] = date.split("-").map(Number);
+    const [hh, mm] = time.split(":").map(Number);
+    if (!y || !m || !d || Number.isNaN(hh) || Number.isNaN(mm)) {
+      return new Date(`${date}T${time}:00`).toISOString();
+    }
     const tz = timezone || "UTC";
-
-    // Use Intl.DateTimeFormat to find the offset of the target timezone relative to UTC
-    // by comparing a "local-looking" parse with its localized output.
-    const tempDate = new Date(localStr);
-    // Locale pinned to en-US: the M/D/YYYY, HH:MM:SS shape is re-parsed by `new Date()` below,
-    // so the active display locale can't be used here without breaking that round-trip.
-    const targetStr = tempDate.toLocaleString("en-US", { timeZone: tz });
-    const targetDate = new Date(targetStr);
-    const diff = tempDate.getTime() - targetDate.getTime();
-
-    return new Date(tempDate.getTime() + diff).toISOString();
+    const desiredWallMs = Date.UTC(y, m - 1, d, hh, mm, 0);
+    const initialOffset = wallClockUtcMs(desiredWallMs, tz) - desiredWallMs;
+    const estimateUtcMs = desiredWallMs - initialOffset;
+    const refinedOffset = wallClockUtcMs(estimateUtcMs, tz) - estimateUtcMs;
+    return new Date(desiredWallMs - refinedOffset).toISOString();
   } catch {
-    // Fallback to standard local parsing if timezone is invalid
     return new Date(`${date}T${time}:00`).toISOString();
   }
 }

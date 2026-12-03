@@ -141,6 +141,41 @@ describe("ServiceDateTime", () => {
       );
       expect(fromPicker.toUtcIso()).toBe("2026-11-28T05:30:00.000Z");
     });
+
+    it("preserves exact wall-clock time across DST spring-forward and fall-back transitions", () => {
+      // America/New_York springs forward on 2026-03-08 (02:00 EST -> 03:00 EDT).
+      const springAfter = ServiceDateTime.fromService(
+        "2026-03-07",
+        "03:30",
+        { openTime: "15:00", closeTime: "04:00" },
+        "America/New_York"
+      );
+      expect(springAfter.calendarDate).toBe("2026-03-08");
+      expect(springAfter.time).toBe("03:30");
+      expect(springAfter.toUtcIso()).toBe("2026-03-08T07:30:00.000Z");
+
+      // America/New_York falls back on 2026-11-01 (02:00 EDT -> 01:00 EST).
+      const fallAfter = ServiceDateTime.fromService(
+        "2026-10-31",
+        "02:30",
+        { openTime: "15:00", closeTime: "04:00" },
+        "America/New_York"
+      );
+      expect(fallAfter.calendarDate).toBe("2026-11-01");
+      expect(fallAfter.time).toBe("02:30");
+      expect(fallAfter.toUtcIso()).toBe("2026-11-01T07:30:00.000Z");
+
+      // Non-DST zone (Asia/Tokyo) on European DST spring-forward date (2026-03-29).
+      const tokyo = ServiceDateTime.fromService(
+        "2026-03-28",
+        "02:30",
+        { openTime: "15:00", closeTime: "04:00" },
+        "Asia/Tokyo"
+      );
+      expect(tokyo.calendarDate).toBe("2026-03-29");
+      expect(tokyo.time).toBe("02:30");
+      expect(tokyo.toUtcIso()).toBe("2026-03-28T17:30:00.000Z");
+    });
   });
 
   describe("immutable updaters", () => {
