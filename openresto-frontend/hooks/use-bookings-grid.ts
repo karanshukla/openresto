@@ -23,6 +23,13 @@ export interface UseBookingsGridResult {
   loadGrid: (restaurantId: number, date: Date) => Promise<void>;
   /** Step the grid date by ±1 day and reload. */
   handleGridDateChange: (delta: number) => void;
+  /**
+   * Jump directly to a local `YYYY-MM-DD` date and reload (if a restaurant is selected).
+   *
+   * @see [use-bookings-grid.test.ts](../tests/hooks/use-bookings-grid.test.ts) — pins that a picked
+   * calendar date updates `gridDate` as a local date and reloads the grid for that day.
+   */
+  selectGridDate: (yyyyMmDd: string) => void;
   /** Reset the grid date to today and reload (if a restaurant is selected). */
   resetToToday: () => void;
 }
@@ -70,6 +77,16 @@ export function useBookingsGrid({
     [restaurantId, loadGrid]
   );
 
+  const selectGridDate = useCallback(
+    (yyyyMmDd: string) => {
+      const [year, month, day] = yyyyMmDd.split("-").map(Number);
+      const next = new Date(year, month - 1, day);
+      setGridDate(next);
+      if (restaurantId) loadGrid(restaurantId, next);
+    },
+    [restaurantId, loadGrid]
+  );
+
   const resetToToday = useCallback(() => {
     const today = new Date();
     setGridDate(today);
@@ -91,6 +108,7 @@ export function useBookingsGrid({
     gridLoading,
     loadGrid,
     handleGridDateChange,
+    selectGridDate,
     resetToToday,
   };
 }

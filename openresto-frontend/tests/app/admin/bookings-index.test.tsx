@@ -84,11 +84,12 @@ jest.mock("@/components/admin/bookings/BookingDetailPopup", () => ({
 }));
 
 jest.mock("@/components/admin/bookings/NewBookingModal", () => ({
-  NewBookingModal: ({ onClose, onCreated, initialRestaurantId }: any) => {
+  NewBookingModal: ({ onClose, onCreated, initialRestaurantId, initialDate }: any) => {
     const { Pressable, Text } = require("react-native");
     return (
       <>
         <Text testID="newmodal-restaurant-id">{String(initialRestaurantId ?? "")}</Text>
+        <Text testID="newmodal-date">{String(initialDate ?? "")}</Text>
         <Pressable testID="newmodal-close" onPress={onClose}>
           <Text>CloseNewModal</Text>
         </Pressable>
@@ -594,18 +595,52 @@ describe("AdminBookingsScreen", () => {
     );
   });
 
-  it("resets grid date to today when date label is pressed on a non-today date", async () => {
+  it("resets grid date to today when Today button is pressed on a non-today date", async () => {
     render(<AdminBookingsScreen />);
     await waitFor(() => expect(adminGetTables).toHaveBeenCalled(), { timeout: 3000 });
     // Navigate forward to make gridDate != today
     fireEvent.press(screen.getByTestId("grid-nav-next"));
-    await waitFor(() => expect((adminGetTables as jest.Mock).mock.calls.length).toBeGreaterThan(1));
-    // Now "tap for today" hint should appear; press the date label to reset
-    const todayHint = screen.queryByText("tap for today");
-    if (todayHint) {
-      fireEvent.press(todayHint);
-      await waitFor(() => expect(adminGetTables).toHaveBeenCalled());
-    }
+    await waitFor(() => expect(screen.getByTestId("grid-nav-today")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("grid-nav-today"));
+    await waitFor(() => expect(screen.queryByTestId("grid-nav-today")).toBeNull());
+  });
+
+  it("jumps directly to a picked date via the timetable DatePicker and passes it to NewBookingModal", async () => {
+    render(<AdminBookingsScreen />);
+    await waitFor(() => expect(adminGetTables).toHaveBeenCalled(), { timeout: 3000 });
+
+    // Open the timetable DatePicker trigger and pick a date two weeks out.
+    fireEvent.press(screen.getByLabelText(/^Change date/));
+    const target = new Date();
+    target.setDate(target.getDate() + 14);
+    const expectedIso = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, "0")}-${String(target.getDate()).padStart(2, "0")}`;
+    fireEvent(screen.getByTestId("date-picker-control"), "change", { type: "set" }, target);
+
+    await waitFor(() => expect(getAdminBookings).toHaveBeenCalledWith(1, expectedIso));
+    expect(screen.getByTestId("newmodal-date").props.children).toBe(expectedIso);
+  });
+
+  it("passes the selected grid date to NewBookingModal in timetable/service views and omits it in list view", async () => {
+    render(<AdminBookingsScreen />);
+    await waitFor(() => expect(adminGetTables).toHaveBeenCalled(), { timeout: 3000 });
+
+    fireEvent.press(screen.getByTestId("grid-nav-next"));
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    const tomorrowIso = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, "0")}-${String(tomorrow.getDate()).padStart(2, "0")}`;
+    await waitFor(() =>
+      expect(screen.getByTestId("newmodal-date").props.children).toBe(tomorrowIso)
+    );
+
+    // Service view shares the timetable date bar, so it keeps forwarding gridDate.
+    fireEvent.press(screen.getByTestId("view-toggle-service"));
+    await waitFor(() =>
+      expect(screen.getByTestId("newmodal-date").props.children).toBe(tomorrowIso)
+    );
+
+    // List view has no selected day, so NewBookingModal falls back to today.
+    fireEvent.press(screen.getByTestId("view-toggle-list"));
+    await waitFor(() => expect(screen.getByTestId("newmodal-date").props.children).toBe(""));
   });
 
   it("renders mobile card list when window is narrow", async () => {

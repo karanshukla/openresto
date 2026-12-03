@@ -844,8 +844,8 @@
       "timetable": {
         "previousDay": "Jour précédent",
         "nextDay": "Jour suivant",
-        "jumpToTodayLabel": "{{date}}, revenir à aujourd'hui",
-        "tapForToday": "toucher pour aujourd'hui",
+        "today": "Aujourd'hui",
+        "jumpToToday": "Revenir à aujourd'hui",
         "legend": {
           "seatedNow": "Installés",
           "booked": "Réservé",

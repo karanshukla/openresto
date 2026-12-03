@@ -844,8 +844,8 @@
       "timetable": {
         "previousDay": "Vorige dag",
         "nextDay": "Volgende dag",
-        "jumpToTodayLabel": "{{date}}, ga naar vandaag",
-        "tapForToday": "tik voor vandaag",
+        "today": "Vandaag",
+        "jumpToToday": "Ga naar vandaag",
         "legend": {
           "seatedNow": "Aan tafel",
           "booked": "Gereserveerd",
