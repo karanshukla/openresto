@@ -111,10 +111,16 @@ describe("NativeSheet", () => {
     expect(sheetProps().accessibilityLabel).toBe("Booking result");
   });
 
-  it("draws the sheet on the theme's card surface", () => {
+  it("draws the sheet on the theme's card surface with an upward shadow and edge border", () => {
     renderSheet();
 
-    expect(StyleSheet.flatten(sheetProps().backgroundStyle).backgroundColor).toBeTruthy();
+    const bg = StyleSheet.flatten(sheetProps().backgroundStyle);
+    expect(bg.backgroundColor).toBeTruthy();
+    expect(bg.shadowOpacity).toBeGreaterThan(0);
+    expect(bg.shadowOffset?.height).toBeLessThan(0);
+    expect(bg.elevation).toBeGreaterThan(0);
+    expect(bg.borderTopWidth).toBe(1);
+    expect(bg.borderColor).toBeTruthy();
     expect(StyleSheet.flatten(sheetProps().handleIndicatorStyle).backgroundColor).toBeTruthy();
   });
 });

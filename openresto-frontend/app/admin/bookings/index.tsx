@@ -128,6 +128,7 @@ export default function AdminBookingsScreen() {
     gridLoading,
     loadGrid,
     handleGridDateChange,
+    selectGridDate,
     resetToToday,
   } = useBookingsGrid({ restaurantId: selectedRestaurantId, viewMode: effectiveViewMode });
 
@@ -470,6 +471,7 @@ export default function AdminBookingsScreen() {
           <GridDateBar
             date={gridDate}
             onChangeDay={handleGridDateChange}
+            onSelectDate={selectGridDate}
             onResetToToday={resetToToday}
             borderColor={borderColor}
             primaryColor={PRIMARY}
@@ -614,6 +616,13 @@ export default function AdminBookingsScreen() {
 
       <NewBookingModal
         visible={showNewModal}
+        initialRestaurantId={
+          selectedRestaurantId ??
+          (restaurantIdParam && !Number.isNaN(parseInt(restaurantIdParam, 10))
+            ? parseInt(restaurantIdParam, 10)
+            : persistedRestaurantId)
+        }
+        initialDate={usesGrid(effectiveViewMode) ? isoDate(gridDate) : undefined}
         onClose={() => setShowNewModal(false)}
         onCreated={(id) => {
           setShowNewModal(false);

@@ -99,9 +99,32 @@ jest.mock("@/components/booking/LargePartyNoticeModal", () => ({
 
 jest.mock("@/components/booking/PopularTimesPicker", () => ({
   __esModule: true,
-  default: () => {
-    const { Text } = require("react-native");
-    return <Text>PopularTimesPicker</Text>;
+  default: ({
+    selectedTime,
+    minTime,
+    maxTime,
+    intervalMinutes,
+    hideBeforeMinutes,
+  }: {
+    selectedTime: string;
+    minTime?: string;
+    maxTime?: string;
+    intervalMinutes?: number;
+    hideBeforeMinutes?: number;
+  }) => {
+    const { Text, View } = require("react-native");
+    return (
+      <View>
+        <Text>PopularTimesPicker</Text>
+        <Text testID="time-picker">
+          {selectedTime}|{minTime}|{maxTime}
+        </Text>
+        <Text testID="time-picker-interval">{String(intervalMinutes ?? "")}</Text>
+        <Text testID="time-picker-hide-before">
+          {hideBeforeMinutes === undefined ? "none" : String(hideBeforeMinutes)}
+        </Text>
+      </View>
+    );
   },
 }));
 
@@ -127,35 +150,6 @@ jest.mock("@/components/common/Button", () => ({
       <Pressable onPress={onPress} disabled={disabled} testID="submit-btn">
         <Text>{children}</Text>
       </Pressable>
-    );
-  },
-}));
-
-// TimePicker mock also surfaces minTime/maxTime so tests can assert the
-// after-midnight-closing fallback (maxPickerTime -> "23:45").
-jest.mock("@/components/common/TimePicker", () => ({
-  __esModule: true,
-  default: ({
-    selectedTime,
-    minTime,
-    maxTime,
-    hideBeforeMinutes,
-  }: {
-    selectedTime: string;
-    minTime?: string;
-    maxTime?: string;
-    hideBeforeMinutes?: number;
-  }) => {
-    const { Text, View } = require("react-native");
-    return (
-      <View>
-        <Text testID="time-picker">
-          {selectedTime}|{minTime}|{maxTime}
-        </Text>
-        <Text testID="time-picker-hide-before">
-          {hideBeforeMinutes === undefined ? "none" : String(hideBeforeMinutes)}
-        </Text>
-      </View>
     );
   },
 }));
@@ -1077,7 +1071,7 @@ describe("BookingForm responsive layout", () => {
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     const directions = rowFlexDirections();
-    expect(directions).toHaveLength(4);
+    expect(directions).toHaveLength(3);
     expect(directions.every((d) => d === "row")).toBe(true);
   });
 
@@ -1087,7 +1081,7 @@ describe("BookingForm responsive layout", () => {
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     const directions = rowFlexDirections();
-    expect(directions).toHaveLength(4);
+    expect(directions).toHaveLength(3);
     // No row lays out horizontally, so Email and Special Requests each get the
     // full width instead of sharing a ~180px column.
     expect(directions.every((d) => d === undefined)).toBe(true);
@@ -1217,17 +1211,18 @@ describe("BookingForm drawer layout", () => {
     expect(screen.queryByText("Choose a section or table")).toBeNull();
   });
 
-  it("groups the drawer into labelled sections and does not label two things 'Time'", async () => {
-    renderDrawer();
+  it("groups the drawer into labelled sections without a redundant separate time dropdown", async () => {
+    renderDrawer({ restaurant: { ...mockRestaurantAllDays, bookingSlotIntervalMinutes: 60 } });
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     expect(screen.getByText("Party & date")).toBeTruthy();
     expect(screen.getByText("Your details")).toBeTruthy();
 
-    // The exact-time picker sits under the chips that are already the times on offer,
-    // so it must not be labelled "Time" as well.
-    expect(screen.getByText("Exact time")).toBeTruthy();
+    // The time dropdown now lives inside PopularTimesPicker's "Other" tab rather than as a
+    // second always-visible dropdown below the chips (#577).
+    expect(screen.queryByText("Exact time")).toBeNull();
     expect(screen.queryAllByText("Time")).toHaveLength(0);
+    expect(screen.getByTestId("time-picker-interval").props.children).toBe("60");
   });
 
   it("shows the same privacy note as the inline form, in full and without a toggle", async () => {

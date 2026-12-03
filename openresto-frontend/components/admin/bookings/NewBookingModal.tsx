@@ -29,6 +29,7 @@ import { isValidEmail } from "@/utils/validation";
 import { adminCreateBooking } from "@/api/admin";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
+import { ADMIN_MAX_DAYS_AHEAD } from "@/utils/datePickerWindow";
 import { styles } from "./NewBookingModal.styles";
 import { Icon } from "@/components/common/Icon";
 
@@ -73,13 +74,46 @@ function pastTimeCutoffMinutes(serviceDate: string, now: Date): number | undefin
   return cutoff > 0 ? cutoff : undefined;
 }
 
+function initialTimeForDate(
+  restaurant: Partial<RestaurantDto>,
+  targetDate: string,
+  now = new Date()
+): string {
+  const hours = getHoursForDate(restaurant, targetDate);
+  if (targetDate < isoDate(now)) return hours.open || "12:00";
+  return nextSlotFrom(now, hours.open, hours.close);
+}
+
 interface NewBookingModalProps {
   visible: boolean;
   onClose: () => void;
   onCreated: (bookingId: number) => void;
+  /**
+   * Location to pre-select when the modal opens. Falls back to the first location when omitted or
+   * absent from the fetched list.
+   *
+   * @see [NewBookingModal.test.tsx](../../../tests/components/admin/bookings/NewBookingModal.test.tsx)
+   * — pins that a matching initialRestaurantId pre-selects that location, its hours, and its first
+   * section/table, and falls back to the first location otherwise.
+   */
+  initialRestaurantId?: number | null;
+  /**
+   * Date (`YYYY-MM-DD`) to pre-select when the modal opens. Falls back to today when omitted.
+   *
+   * @see [NewBookingModal.test.tsx](../../../tests/components/admin/bookings/NewBookingModal.test.tsx)
+   * — pins that a provided initialDate pre-selects that date and its opening hours, falls back to
+   * today when omitted, and updates when reopened on a different day.
+   */
+  initialDate?: string | null;
 }
 
-export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModalProps) {
+export function NewBookingModal({
+  visible,
+  onClose,
+  onCreated,
+  initialRestaurantId,
+  initialDate,
+}: NewBookingModalProps) {
   const { t } = useTranslation();
   const { colors, primaryColor: PRIMARY } = useAppTheme();
   const dialogRef = useRef<ViewInstance>(null);
@@ -96,40 +130,61 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
   const [restaurantId, setRestaurantId] = useState<number | undefined>();
   const [sectionId, setSectionId] = useState<number | undefined>();
   const [tableId, setTableId] = useState<number | undefined>();
-  const [date, setDate] = useState(todayDate());
+  const [date, setDate] = useState(() => initialDate || todayDate());
   const [time, setTime] = useState(() => nextSlotFrom(new Date()));
   const [seats, setSeats] = useState(2);
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
 
+  const initialRestaurantIdRef = useRef(initialRestaurantId);
+  useEffect(() => {
+    initialRestaurantIdRef.current = initialRestaurantId;
+  }, [initialRestaurantId]);
+
+  const initialDateRef = useRef(initialDate);
+  useEffect(() => {
+    initialDateRef.current = initialDate;
+  }, [initialDate]);
+
   useEffect(() => {
     if (!visible) return;
+    let cancelled = false;
+    const targetDate = initialDateRef.current || todayDate();
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDate(targetDate);
     setLoading(true);
     fetchRestaurants().then((data) => {
+      if (cancelled) return;
       setRestaurants(data);
       if (data.length > 0) {
-        const r = data[0];
+        const preferredId = initialRestaurantIdRef.current;
+        const r =
+          (preferredId != null ? data.find((x) => x.id === preferredId) : undefined) ?? data[0];
         setRestaurantId(r.id);
         const now = new Date();
-        const today = isoDate(now);
-        const currentSlot = ServiceDateTime.fromDate(roundUpDateToQuarterHour(now), r);
-        if (currentSlot.isNextDay) {
-          setDate(currentSlot.serviceDate);
-          setTime(currentSlot.time);
+        if (initialDateRef.current) {
+          setTime(initialTimeForDate(r, targetDate, now));
         } else {
-          const todayHours = getHoursForDate(r, today);
-          setDate(today);
-          setTime(nextSlotFrom(now, todayHours.open, todayHours.close));
+          const today = isoDate(now);
+          const currentSlot = ServiceDateTime.fromDate(roundUpDateToQuarterHour(now), r);
+          if (currentSlot.isNextDay) {
+            setDate(currentSlot.serviceDate);
+            setTime(currentSlot.time);
+          } else {
+            const todayHours = getHoursForDate(r, today);
+            setDate(today);
+            setTime(nextSlotFrom(now, todayHours.open, todayHours.close));
+          }
         }
         const firstSection = r.sections[0];
-        if (firstSection) {
-          setSectionId(firstSection.id);
-          setTableId(firstSection.tables[0]?.id);
-        }
+        setSectionId(firstSection?.id);
+        setTableId(firstSection?.tables[0]?.id);
       }
       setLoading(false);
     });
+    return () => {
+      cancelled = true;
+    };
   }, [visible]);
 
   useEffect(() => {
@@ -170,8 +225,7 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
   const handleDateSelect = (newDate: string) => {
     setDate(newDate);
     if (newDate < todayDate()) {
-      const hours = getHoursForDate(selectedRestaurant ?? {}, newDate);
-      setTime(hours.open || "12:00");
+      setTime(initialTimeForDate(selectedRestaurant ?? {}, newDate));
     }
   };
 
@@ -244,7 +298,7 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
   return (
     <>
       <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-        <View style={styles.backdrop}>
+        <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
           <Pressable
             style={StyleSheet.absoluteFill}
             onPress={onClose}
@@ -328,7 +382,12 @@ export function NewBookingModal({ visible, onClose, onCreated }: NewBookingModal
                 <View style={styles.fieldRow}>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.dateLabel")}</ThemedText>
-                    <DatePicker selectedDate={date} onSelect={handleDateSelect} allowPast />
+                    <DatePicker
+                      selectedDate={date}
+                      onSelect={handleDateSelect}
+                      allowPast
+                      maxDaysAhead={ADMIN_MAX_DAYS_AHEAD}
+                    />
                   </View>
                   <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>{t("booking.form.timeLabel")}</ThemedText>

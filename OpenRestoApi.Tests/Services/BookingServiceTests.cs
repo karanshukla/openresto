@@ -18,6 +18,12 @@ namespace OpenRestoApi.Tests.Services;
 // tests inside the existing grant instead of widening it for a new class name.
 public partial class BookingServiceTests
 {
+    private static DateTime FutureSlotHours(int hours)
+    {
+        DateTime now = DateTime.UtcNow;
+        return new DateTime(now.Year, now.Month, now.Day, now.Hour, 0, 0, DateTimeKind.Utc).AddHours(hours + 1);
+    }
+
     private static BookingService CreateService(
         AppDbContext db,
         IHoldService? holdService = null,
@@ -91,7 +97,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         BookingDto result = await svc.CreateBookingAsync(dto);
@@ -119,7 +125,7 @@ public partial class BookingServiceTests
             TableId = 2,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => svc.CreateBookingAsync(dto));
@@ -143,7 +149,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => svc.CreateBookingAsync(dto));
@@ -164,7 +170,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         BookingDto result = await svc.CreateBookingAsync(dto);
@@ -189,7 +195,7 @@ public partial class BookingServiceTests
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
-        var date = DateTime.UtcNow.AddDays(7);
+        var date = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
 
         BookingDto a = await svc.CreateBookingAsync(new BookingDto
         { RestaurantId = 1, SectionId = 1, TableId = 1, CustomerEmail = "a@x.com", Seats = 2, Date = date });
@@ -218,7 +224,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         Assert.All(result.BookingRef!, c => Assert.True(char.IsAsciiDigit(c)));
@@ -241,7 +247,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         Assert.Equal(4, result.BookingRef!.Split('-').Length);
@@ -261,7 +267,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "first@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         await svc.CreateBookingAsync(dto);
@@ -273,7 +279,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "second@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -301,7 +307,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -330,7 +336,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             Seats = 2,
             HoldId = "my-hold-id",
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         await svc.CreateBookingAsync(dto);
@@ -354,7 +360,7 @@ public partial class BookingServiceTests
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(7);
+        DateTime date = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
         var dto = new BookingDto
         {
             RestaurantId = 1,
@@ -390,7 +396,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 5,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         Assert.Equal(result.Date.AddMinutes(120), result.EndTime);
@@ -403,7 +409,7 @@ public partial class BookingServiceTests
         TestSeed.BasicRestaurant(db);
 
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(7);
+        DateTime date = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
         BookingDto result = await svc.CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1,
@@ -424,7 +430,7 @@ public partial class BookingServiceTests
         db.Restaurants.Add(new Restaurant { Id = 1, Name = "Test Restaurant", OpenTime = "00:00", CloseTime = "00:00", DefaultBookingDurationMinutes = 120 });
         db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
         db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
-        DateTime firstStart = DateTime.UtcNow.AddDays(7);
+        DateTime firstStart = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
         // Existing booking starts 100 minutes after the new one — outside a fixed 60-minute
         // window, but inside the restaurant's configured 120-minute occupancy window.
         db.Bookings.Add(new Booking
@@ -463,7 +469,8 @@ public partial class BookingServiceTests
         db.Restaurants.Add(new Restaurant { Id = 1, Name = "Test Restaurant", OpenTime = "00:00", CloseTime = "00:00", DefaultBookingDurationMinutes = 90 });
         db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
         db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
-        DateTime legacyStart = DateTime.UtcNow.AddDays(7);
+        DateTime bookingStart = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
+        DateTime legacyStart = bookingStart.AddMinutes(-70);
         // Legacy booking with no EndTime at all (pre-migration data)
         db.Bookings.Add(new Booking
         {
@@ -488,7 +495,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = legacyStart.AddMinutes(70)
+            Date = bookingStart
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -510,7 +517,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
             SpecialRequests = "nut allergy"
         };
 
@@ -535,7 +542,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         BookingDto? result = await svc.GetBookingByIdAsync(created.Id);
@@ -571,7 +578,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         BookingDto? result = await svc.GetBookingByRefAsync(created.BookingRef!);
@@ -599,7 +606,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         string typed = created.BookingRef!;
@@ -643,7 +650,7 @@ public partial class BookingServiceTests
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
-        var date = DateTime.UtcNow.AddDays(7);
+        var date = DateTime.UtcNow.Date.AddDays(7).AddHours(12);
         await svc.CreateBookingAsync(new BookingDto
         { RestaurantId = 1, SectionId = 1, TableId = 1, CustomerEmail = "a@x.com", Seats = 2, Date = date });
         await svc.CreateBookingAsync(new BookingDto
@@ -671,7 +678,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         await svc.DeleteBookingAsync(created.Id);
@@ -695,7 +702,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 5,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -718,7 +725,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 4,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         BookingDto result = await svc.CreateBookingAsync(dto);
@@ -744,7 +751,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2, // 4-seat table for a party of 2 → 2 spare seats, over the cap of 1
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(() =>
@@ -770,7 +777,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 3, // 4-seat table for a party of 3 → 1 spare seat, at the cap
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         BookingDto result = await svc.CreateBookingAsync(dto);
@@ -791,7 +798,7 @@ public partial class BookingServiceTests
             TableId = 999, // does not exist
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => svc.CreateBookingAsync(dto));
@@ -807,7 +814,7 @@ public partial class BookingServiceTests
         // rather than persisting a doomed booking or throwing.
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_FallsBackToCandidateSearch_WhenHeldTableWasBookedElsewhere));
         SeedMultiTableRestaurant(db);
-        DateTime date = DateTime.UtcNow.AddDays(13);
+        DateTime date = DateTime.UtcNow.Date.AddDays(13).AddHours(12);
 
         db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, TableId = 2, SectionId = 1, Date = date, BookingRef = "TAKEN" });
         db.SaveChanges();
@@ -853,7 +860,7 @@ public partial class BookingServiceTests
         // skip the "adopt held table" shortcut entirely and run the normal candidate search.
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_FallsBackToCandidateSearch_WhenHoldIdIsStaleOrExpired));
         SeedMultiTableRestaurant(db);
-        DateTime date = DateTime.UtcNow.AddDays(13);
+        DateTime date = DateTime.UtcNow.Date.AddDays(13).AddHours(12);
 
         var holdMock = new Mock<IHoldService>();
         holdMock.Setup(h => h.GetHold("stale-hold")).Returns((HoldEntry?)null);
@@ -894,7 +901,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_Rejects_A_Missing_Or_Malformed_Email) + (email ?? "null"));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        var dto = new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), Seats = 2, CustomerEmail = email };
+        var dto = new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), Seats = 2, CustomerEmail = email };
 
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => svc.CreateBookingAsync(dto));
 
@@ -918,7 +925,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_SetsDefaultEndTime_WhenMissing));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
 
@@ -935,7 +942,7 @@ public partial class BookingServiceTests
             nameof(UpdateBookingAsync_Throws_WhenTableExceedsConfiguredOversize));
         TestSeed.BasicRestaurant(db); // Table 1 has 4 seats.
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(
             new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 4, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
@@ -967,7 +974,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_Throws_WhenSeatsExceedTableCapacity));
         TestSeed.BasicRestaurant(db); // Table 1 has 4 seats.
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(
             new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
@@ -995,7 +1002,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_FixesInvalidEndTime));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
 
@@ -1015,7 +1022,7 @@ public partial class BookingServiceTests
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
 
@@ -1035,7 +1042,7 @@ public partial class BookingServiceTests
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
 
@@ -1053,12 +1060,12 @@ public partial class BookingServiceTests
         // and the capacity guard below it must be skipped entirely rather than throwing.
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_SkipsCapacityCheck_WhenNoTableAssigned));
         TestSeed.BasicRestaurant(db);
-        db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, TableId = null, SectionId = null, Date = DateTime.UtcNow.AddHours(1), BookingRef = "B1" });
+        db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, TableId = null, SectionId = null, Date = FutureSlotHours(1), BookingRef = "B1" });
         db.SaveChanges();
         db.Entry((await db.Bookings.FindAsync(1))!).State = EntityState.Detached;
 
         BookingService svc = CreateService(db);
-        var dto = new BookingDto { Id = 1, RestaurantId = 1, Date = DateTime.UtcNow.AddHours(1), Seats = 99, EndTime = null };
+        var dto = new BookingDto { Id = 1, RestaurantId = 1, Date = FutureSlotHours(1), Seats = 99, EndTime = null };
 
         await svc.UpdateBookingAsync(1, dto);
 
@@ -1076,7 +1083,7 @@ public partial class BookingServiceTests
         // a NullReferenceException on `restaurant.DefaultBookingDurationMinutes`.
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_UsesSixtyMinuteDefault_WhenRestaurantNoLongerExists));
         TestSeed.BasicRestaurant(db); // seeds Table 1 (4 seats) under RestaurantId 1
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         db.Bookings.Add(new Booking { Id = 1, RestaurantId = 999, TableId = 1, SectionId = 1, Date = date, Seats = 2, BookingRef = "B1" });
         db.SaveChanges();
         db.Entry((await db.Bookings.FindAsync(1))!).State = EntityState.Detached;
@@ -1120,7 +1127,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(UpdateBookingAsync_AlwaysRecomputesEndTime_EvenWhenCallerSuppliesAnAlreadyValidOne));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com" });
         db.Entry((await db.Bookings.FindAsync(created.Id))!).State = EntityState.Detached;
 
@@ -1142,7 +1149,7 @@ public partial class BookingServiceTests
         // throwing a NullReferenceException.
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_ReturnsFalse_WhenBookingHasNoStoredEmail));
         TestSeed.BasicRestaurant(db);
-        db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, TableId = 1, SectionId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = null, BookingRef = "B1" });
+        db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, TableId = 1, SectionId = 1, Date = FutureSlotHours(1), CustomerEmail = null, BookingRef = "B1" });
         db.SaveChanges();
 
         BookingService svc = CreateService(db);
@@ -1156,7 +1163,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_NotifiesQueue_WithRestaurantName_WhenRestaurantExists));
         TestSeed.BasicRestaurant(db);
         BookingService svcForCreate = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svcForCreate.CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com"
@@ -1192,7 +1199,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_UsesEmptyRestaurantName_WhenRestaurantIsArchived));
         TestSeed.BasicRestaurant(db);
         BookingService svcForCreate = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddHours(1);
+        DateTime date = FutureSlotHours(1);
         BookingDto created = await svcForCreate.CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, Seats = 2, CustomerEmail = "guest@example.com"
@@ -1233,7 +1240,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_ReturnsFalse_WhenEmailMismatch));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = "real@test.com", Seats = 2 });
+        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), CustomerEmail = "real@test.com", Seats = 2 });
         Assert.False(await svc.CancelBookingAsync(created.BookingRef!, "wrong@test.com"));
     }
 
@@ -1243,7 +1250,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_ReturnsTrue_WhenAlreadyCancelled));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = "test@test.com", Seats = 2 });
+        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), CustomerEmail = "test@test.com", Seats = 2 });
         await svc.CancelBookingAsync(created.BookingRef!, "test@test.com");
         Assert.True(await svc.CancelBookingAsync(created.BookingRef!, "test@test.com"));
     }
@@ -1254,7 +1261,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_Throws_WhenBookingDateIsInThePast));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = "test@test.com", Seats = 2 });
+        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), CustomerEmail = "test@test.com", Seats = 2 });
 
         Booking booking = await db.Bookings.FirstAsync(b => b.Id == created.Id);
         booking.Date = DateTime.UtcNow.AddHours(-1);
@@ -1273,7 +1280,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_Succeeds_WithinFiveMinuteGracePeriod));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = "test@test.com", Seats = 2 });
+        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), CustomerEmail = "test@test.com", Seats = 2 });
 
         Booking booking = await db.Bookings.FirstAsync(b => b.Id == created.Id);
         booking.Date = DateTime.UtcNow.AddMinutes(-4);
@@ -1288,7 +1295,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CancelBookingAsync_Throws_JustOutsideFiveMinuteGracePeriod));
         TestSeed.BasicRestaurant(db);
         BookingService svc = CreateService(db);
-        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow.AddHours(1), CustomerEmail = "test@test.com", Seats = 2 });
+        BookingDto created = await svc.CreateBookingAsync(new BookingDto { RestaurantId = 1, SectionId = 1, TableId = 1, Date = FutureSlotHours(1), CustomerEmail = "test@test.com", Seats = 2 });
 
         Booking booking = await db.Bookings.FirstAsync(b => b.Id == created.Id);
         booking.Date = DateTime.UtcNow.AddMinutes(-6);
@@ -1317,7 +1324,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com", Seats = 2,
             // Relative future date — the rest of this file uses AddDays(7); a hardcoded date rots
             // once it passes (these two tests failed once 2026-08-01 elapsed).
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         Assert.NotEmpty(result.BookingRef!);
@@ -1339,7 +1346,7 @@ public partial class BookingServiceTests
         {
             RestaurantId = 1, SectionId = 1, TableId = 1,
             CustomerEmail = "guest@example.com", Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         Assert.NotEmpty(result.BookingRef!);
@@ -1376,7 +1383,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         };
 
         ConflictException ex = await Assert.ThrowsAsync<ConflictException>(
@@ -1492,7 +1499,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddHours(6)
+            Date = FutureSlotHours(6)
         });
 
         Assert.NotEmpty(result.BookingRef!);
@@ -1513,6 +1520,7 @@ public partial class BookingServiceTests
             OpenTime = "00:00",
             CloseTime = "00:00",
             LastBookingTime = lastBooking,
+            BookingSlotIntervalMinutes = 15,
         });
         db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
         db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
@@ -1580,7 +1588,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 3,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         Assert.Equal(2, result.TableId); // T2 — smallest fitting free
@@ -1604,7 +1612,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         });
 
         // Smallest fitting free table among the qualifying set — T1 (id 1, tiebreak over P1).
@@ -1629,7 +1637,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 3,
-            Date = DateTime.UtcNow.AddDays(7)
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12)
         }));
     }
 
@@ -1646,7 +1654,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(8)
+            Date = DateTime.UtcNow.Date.AddDays(8).AddHours(12)
         });
 
         Assert.Equal(1, result.TableId);
@@ -1658,7 +1666,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_FallsThroughToNextTable_WhenFirstTaken));
         SeedMultiTableRestaurant(db);
         // Pre-book T1 (the smallest 2-seater) for the target date.
-        DateTime date = DateTime.UtcNow.AddDays(9);
+        DateTime date = DateTime.UtcNow.Date.AddDays(9).AddHours(12);
         db.Bookings.Add(new Booking
         {
             RestaurantId = 1, TableId = 1, SectionId = 1, Date = date,
@@ -1685,7 +1693,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_CrossesSections_WhenSectionFull));
         SeedMultiTableRestaurant(db);
-        DateTime date = DateTime.UtcNow.AddDays(10);
+        DateTime date = DateTime.UtcNow.Date.AddDays(10).AddHours(12);
         // Fill every Main-section table that fits 2 seats.
         foreach (int tid in new[] { 1, 2, 3 })
         {
@@ -1724,7 +1732,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 8,
-            Date = DateTime.UtcNow.AddDays(11)
+            Date = DateTime.UtcNow.Date.AddDays(11).AddHours(12)
         }));
 
         Assert.Contains("No tables are available", ex.Message);
@@ -1743,7 +1751,7 @@ public partial class BookingServiceTests
             TableId = 1,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(12)
+            Date = DateTime.UtcNow.Date.AddDays(12).AddHours(12)
         }));
 
         Assert.Equal(ErrorCodes.BookingAmbiguousTableSelection, ex.Code);
@@ -1763,7 +1771,7 @@ public partial class BookingServiceTests
             SectionId = 2,
             CustomerEmail = "guest@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(12)
+            Date = DateTime.UtcNow.Date.AddDays(12).AddHours(12)
         });
 
         Assert.Equal(2, result.SectionId);
@@ -1775,7 +1783,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_Throws_WhenTheRequestedSectionIsFull));
         SeedMultiTableRestaurant(db);
-        DateTime date = DateTime.UtcNow.AddDays(12);
+        DateTime date = DateTime.UtcNow.Date.AddDays(12).AddHours(12);
         foreach (int tid in new[] { 4, 5 })
         {
             db.Bookings.Add(new Booking
@@ -1805,7 +1813,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_AdoptsTableFromValidHold));
         SeedMultiTableRestaurant(db);
-        DateTime date = DateTime.UtcNow.AddDays(13);
+        DateTime date = DateTime.UtcNow.Date.AddDays(13).AddHours(12);
 
         // Simulate a pre-existing auto-assigned hold on T2 via a mocked IHoldService.
         // The service's ResolveAutoAssignAsync should adopt the held table/section without
@@ -1845,7 +1853,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_Throws_WhenAllCandidatesAreHeldByOthers));
         TestSeed.BasicRestaurant(db); // single table, 4 seats
-        DateTime date = DateTime.UtcNow.AddDays(15);
+        DateTime date = DateTime.UtcNow.Date.AddDays(15).AddHours(12);
 
         var holdService = new OpenRestoApi.Infrastructure.Holds.HoldService(new UtcClock());
         // Someone else already holds the only eligible table for this slot.
@@ -1875,7 +1883,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_PersistsResolvedTableOnBookingRow));
         SeedMultiTableRestaurant(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(14);
+        DateTime date = DateTime.UtcNow.Date.AddDays(14).AddHours(12);
 
         BookingDto result = await svc.CreateBookingAsync(new BookingDto
         {
@@ -1939,7 +1947,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "group-numeric@example.com",
             Seats = 6,
-            Date = DateTime.UtcNow.AddDays(21),
+            Date = DateTime.UtcNow.Date.AddDays(21).AddHours(12),
             TableGroupId = 1
         });
 
@@ -1953,7 +1961,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_PersistsTableGroupId_WithNullTableId));
         SeedRestaurantWithGroup(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(20);
+        DateTime date = DateTime.UtcNow.Date.AddDays(20).AddHours(12);
 
         BookingDto result = await svc.CreateBookingAsync(new BookingDto
         {
@@ -1979,7 +1987,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_RejectsWhenMemberIsBooked));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(21);
+        DateTime date = DateTime.UtcNow.Date.AddDays(21).AddHours(12);
         // Book member T2 for an overlapping slot.
         db.Bookings.Add(new Booking
         {
@@ -2007,7 +2015,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_RejectsWhenMemberHeldByOther));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(22);
+        DateTime date = DateTime.UtcNow.Date.AddDays(22).AddHours(12);
         var holdService = new OpenRestoApi.Infrastructure.Holds.HoldService(new UtcClock());
         // Someone else holds member T3.
         Assert.NotNull(holdService.PlaceHold(restaurantId: 1, tableId: 3, sectionId: 1, bookingDate: date));
@@ -2031,7 +2039,7 @@ public partial class BookingServiceTests
     {
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_IgnoresClientSuppliedMemberTableIds));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(23);
+        DateTime date = DateTime.UtcNow.Date.AddDays(23).AddHours(12);
         var holdService = new OpenRestoApi.Infrastructure.Holds.HoldService(new UtcClock());
         Assert.NotNull(holdService.PlaceHold(restaurantId: 1, tableId: 3, sectionId: 1, bookingDate: date));
         BookingService svc = CreateService(db, holdService);
@@ -2066,7 +2074,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "group@example.com",
             Seats = 6,
-            Date = DateTime.UtcNow.AddDays(24),
+            Date = DateTime.UtcNow.Date.AddDays(24).AddHours(12),
             TableGroupId = 1
         }));
 
@@ -2088,7 +2096,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "group@example.com",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(23),
+            Date = DateTime.UtcNow.Date.AddDays(23).AddHours(12),
             TableGroupId = 1,
             MemberTableIds = new[] { 2, 3 }
         }));
@@ -2108,7 +2116,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "group@example.com",
             Seats = 6,
-            Date = DateTime.UtcNow.AddDays(24),
+            Date = DateTime.UtcNow.Date.AddDays(24).AddHours(12),
             TableGroupId = 999, // nonexistent
             MemberTableIds = new[] { 2, 3 }
         }));
@@ -2122,7 +2130,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_ResolvesToGroup_WhenOnlyGroupsFit));
         SeedRestaurantWithGroup(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(25);
+        DateTime date = DateTime.UtcNow.Date.AddDays(25).AddHours(12);
 
         BookingDto result = await svc.CreateBookingAsync(new BookingDto
         {
@@ -2153,7 +2161,7 @@ public partial class BookingServiceTests
         // The same group is already booked for an overlapping slot — booking it again must conflict.
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_RejectsWhenGroupAlreadyBooked));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(30);
+        DateTime date = DateTime.UtcNow.Date.AddDays(30).AddHours(12);
         db.Bookings.Add(new Booking
         {
             Id = 1, RestaurantId = 1, TableGroupId = 1, SectionId = 1, Date = date,
@@ -2182,7 +2190,7 @@ public partial class BookingServiceTests
         // group booking reserves T2 too (it persists TableId = null, invisible to a table-only check).
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_SingleTable_RejectsWhenItsGroupAlreadyBooked));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(31);
+        DateTime date = DateTime.UtcNow.Date.AddDays(31).AddHours(12);
         db.Bookings.Add(new Booking
         {
             Id = 1, RestaurantId = 1, TableGroupId = 1, SectionId = 1, Date = date,
@@ -2211,7 +2219,7 @@ public partial class BookingServiceTests
         // reserved by the G2 booking (which stores TableId = null). Seeds a second group manually.
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_GroupBooking_RejectsWhenMemberReservedByAnotherGroup));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(32);
+        DateTime date = DateTime.UtcNow.Date.AddDays(32).AddHours(12);
         db.TableGroups.Add(new TableGroup
         {
             Id = 2, RestaurantId = 1, CombinedSeats = 6,
@@ -2250,7 +2258,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(GetBookingByIdAsync_GroupBooking_PopulatesGroupLabelAndSeats));
         SeedRestaurantWithGroup(db);
         BookingService svc = CreateService(db);
-        DateTime date = DateTime.UtcNow.AddDays(33);
+        DateTime date = DateTime.UtcNow.Date.AddDays(33).AddHours(12);
 
         BookingDto created = await svc.CreateBookingAsync(new BookingDto
         {
@@ -2287,7 +2295,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "x@example.com",
             Seats = seats,
-            Date = DateTime.UtcNow.AddDays(40),
+            Date = DateTime.UtcNow.Date.AddDays(40).AddHours(12),
             TableId = 1,
             SectionId = 1
         }));

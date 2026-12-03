@@ -146,11 +146,26 @@ describe("TimePicker", () => {
     expect(screen.getByRole("combobox")).toBeTruthy();
   });
 
+  it("steps options by intervalMinutes when provided", () => {
+    render(<TimePicker onSelect={onSelect} minTime="18:00" maxTime="20:00" intervalMinutes={30} />);
+    fireEvent.press(screen.getByText("Select a time"));
+
+    expect(screen.getAllByRole("option")).toHaveLength(5);
+    expect(screen.getByLabelText("18:00")).toBeTruthy();
+    expect(screen.getByLabelText("18:30")).toBeTruthy();
+    expect(screen.queryByLabelText("18:15")).toBeNull();
+  });
+
   it("still exports the slot generator its callers reach for", () => {
     expect(generateTimeOptions("09:00", "09:30")).toEqual([
       { label: "09:00", value: "09:00" },
       { label: "09:15", value: "09:15" },
       { label: "09:30", value: "09:30" },
+    ]);
+    expect(generateTimeOptions("09:00", "11:00", 60)).toEqual([
+      { label: "09:00", value: "09:00" },
+      { label: "10:00", value: "10:00" },
+      { label: "11:00", value: "11:00" },
     ]);
   });
 });

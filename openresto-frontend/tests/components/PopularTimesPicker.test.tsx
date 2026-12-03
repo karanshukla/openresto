@@ -25,6 +25,35 @@ jest.mock("@/utils/haptics", () => ({
   haptics: { selection: jest.fn(), press: jest.fn(), outcome: jest.fn() },
 }));
 
+jest.mock("@/components/common/TimePicker", () => {
+  const { Pressable, Text, View } = require("react-native");
+  return {
+    __esModule: true,
+    default: ({
+      selectedTime,
+      onSelect,
+      minTime,
+      maxTime,
+      intervalMinutes,
+    }: {
+      selectedTime?: string;
+      onSelect: (time: string) => void;
+      minTime?: string;
+      maxTime?: string;
+      intervalMinutes?: number;
+    }) => (
+      <View testID="other-time-picker">
+        <Text testID="other-time-picker-props">
+          {`${selectedTime ?? ""}|${minTime ?? ""}|${maxTime ?? ""}|${intervalMinutes ?? ""}`}
+        </Text>
+        <Pressable testID="other-time-picker-pick" onPress={() => onSelect("15:30")}>
+          <Text>Pick 15:30</Text>
+        </Pressable>
+      </View>
+    ),
+  };
+});
+
 describe("PopularTimesPicker", () => {
   const mockSlots: TimeSlotDto[] = [
     { time: "12:00", isAvailable: true, availableTableIds: [1], category: "Lunch" },
@@ -69,21 +98,41 @@ describe("PopularTimesPicker", () => {
     expect(screen.getByText(/No slots available/i)).toBeTruthy();
   });
 
-  it("renders All category tab", () => {
+  it("renders Lunch, Dinner, and Other category tabs", () => {
     render(<PopularTimesPicker slots={mockSlots} selectedTime="" onSelectTime={jest.fn()} />);
-    expect(screen.getByText("All")).toBeTruthy();
     expect(screen.getByText("Lunch")).toBeTruthy();
     expect(screen.getByText("Dinner")).toBeTruthy();
+    expect(screen.getByText("Other")).toBeTruthy();
+    expect(screen.queryByText("All")).toBeNull();
   });
 
-  it("shows all available slots when All category is selected", () => {
-    render(<PopularTimesPicker slots={mockSlots} selectedTime="" onSelectTime={jest.fn()} />);
-    fireEvent.press(screen.getByText("All"));
-    expect(screen.getByText("12:00")).toBeTruthy();
-    expect(screen.getByText("18:00")).toBeTruthy();
+  it("renders the interval-aware time dropdown when Other is selected and hides the pill list", () => {
+    const onSelectTime = jest.fn();
+    render(
+      <PopularTimesPicker
+        slots={mockSlots}
+        selectedTime="12:00"
+        onSelectTime={onSelectTime}
+        minTime="11:00"
+        maxTime="22:00"
+        intervalMinutes={30}
+      />
+    );
+    expect(screen.queryByTestId("other-time-picker")).toBeNull();
+
+    fireEvent.press(screen.getByText("Other"));
+    expect(screen.getByTestId("other-time-picker")).toBeTruthy();
+    expect(screen.getByTestId("other-time-picker-props").props.children).toBe(
+      "12:00|11:00|22:00|30"
+    );
+    expect(screen.queryByText("12:00")).toBeNull();
+    expect(screen.queryByText("18:00")).toBeNull();
+
+    fireEvent.press(screen.getByTestId("other-time-picker-pick"));
+    expect(onSelectTime).toHaveBeenCalledWith("15:30");
   });
 
-  it("auto-falls-back to All when Dinner category has all slots unavailable", () => {
+  it("auto-falls-back to Lunch when Dinner category has all slots unavailable", () => {
     const slotsWithUnavailableDinner: TimeSlotDto[] = [
       { time: "12:00", isAvailable: true, availableTableIds: [1], category: "Lunch" },
       { time: "18:00", isAvailable: false, availableTableIds: [], category: "Dinner" },
@@ -96,18 +145,41 @@ describe("PopularTimesPicker", () => {
       />
     );
     fireEvent.press(screen.getByText("Dinner"));
-    // Dinner has no available slots → falls back to All, showing the Lunch slot
+    // Dinner has no available slots -> falls back to Lunch
     expect(screen.getByText("12:00")).toBeTruthy();
     expect(screen.queryByText("18:00")).toBeNull();
   });
 
-  it("defaults to All when active category has no slots on mount", () => {
+  it("auto-falls-back to Dinner when only Dinner slots are available on mount", () => {
     const dinnerOnlySlots: TimeSlotDto[] = [
       { time: "18:00", isAvailable: true, availableTableIds: [2], category: "Dinner" },
     ];
     render(<PopularTimesPicker slots={dinnerOnlySlots} selectedTime="" onSelectTime={jest.fn()} />);
-    // Default is Lunch but Lunch has no slots, should switch to All
     expect(screen.getByText("18:00")).toBeTruthy();
+    expect(screen.queryByTestId("other-time-picker")).toBeNull();
+  });
+
+  it("auto-falls-back to Other when only Off-Peak slots are available", () => {
+    const offPeakOnlySlots: TimeSlotDto[] = [
+      { time: "15:00", isAvailable: true, availableTableIds: [1], category: "Off-Peak" },
+    ];
+    render(
+      <PopularTimesPicker
+        slots={offPeakOnlySlots}
+        selectedTime="15:00"
+        onSelectTime={jest.fn()}
+        minTime="14:00"
+        maxTime="16:30"
+        intervalMinutes={30}
+      />
+    );
+    expect(screen.getByTestId("other-time-picker")).toBeTruthy();
+  });
+
+  it("opens on Dinner when initial selectedTime is a Dinner slot", () => {
+    render(<PopularTimesPicker slots={mockSlots} selectedTime="18:00" onSelectTime={jest.fn()} />);
+    expect(screen.getByText("18:00")).toBeTruthy();
+    expect(screen.queryByText("12:00")).toBeNull();
   });
 
   it("renders selected slot with highlighted style", () => {
@@ -125,7 +197,6 @@ describe("PopularTimesPicker", () => {
         layoutMeasurement: { width: 300, height: 65 },
       },
     });
-    // No crash expected
     expect(screen.getByText("12:00")).toBeTruthy();
   });
 
@@ -149,12 +220,6 @@ describe("PopularTimesPicker", () => {
     expect(screen.getByText("12:00")).toBeTruthy();
   });
 
-  it("renders correctly with a selected time highlighted", () => {
-    render(<PopularTimesPicker slots={mockSlots} selectedTime="12:00" onSelectTime={jest.fn()} />);
-    // Selected time should be rendered
-    expect(screen.getByText("12:00")).toBeTruthy();
-  });
-
   it("switches from Dinner back to Lunch category", () => {
     const bothSlots: TimeSlotDto[] = [
       { time: "12:00", isAvailable: true, availableTableIds: [1], category: "Lunch" },
@@ -165,16 +230,6 @@ describe("PopularTimesPicker", () => {
     expect(screen.getByText("18:00")).toBeTruthy();
     fireEvent.press(screen.getByText("Lunch"));
     expect(screen.getByText("12:00")).toBeTruthy();
-  });
-
-  it("defaults to All when Lunch category has no slots on mount", () => {
-    // Only Dinner slots - Lunch is the default category but has no slots, so it should switch to All
-    const dinnerOnlySlots: TimeSlotDto[] = [
-      { time: "19:00", isAvailable: true, availableTableIds: [3], category: "Dinner" },
-    ];
-    render(<PopularTimesPicker slots={dinnerOnlySlots} selectedTime="" onSelectTime={jest.fn()} />);
-    // After auto-switch to All, 19:00 should be visible
-    expect(screen.getByText("19:00")).toBeTruthy();
   });
 
   it("fires onLayout on scrollWrapper to update containerWidth", () => {
@@ -204,9 +259,9 @@ describe("PopularTimesPicker", () => {
         timezone="UTC"
       />
     );
-    fireEvent.press(screen.getByText("All"));
     expect(screen.queryByText("12:00")).toBeNull(); // past — hidden
     expect(screen.getByText("14:00")).toBeTruthy(); // future — shown
+    fireEvent.press(screen.getByText("Dinner"));
     expect(screen.getByText("18:00")).toBeTruthy();
   });
 
@@ -219,10 +274,10 @@ describe("PopularTimesPicker", () => {
     });
     const onSelectTime = jest.fn();
     const overnightSlots: TimeSlotDto[] = [
-      { time: "15:00", isAvailable: true, availableTableIds: [1], category: "Off-Peak" },
+      { time: "15:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
       { time: "20:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
-      { time: "00:00", isAvailable: true, availableTableIds: [1], category: "Off-Peak" },
-      { time: "01:30", isAvailable: true, availableTableIds: [1], category: "Off-Peak" },
+      { time: "00:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "01:30", isAvailable: true, availableTableIds: [1], category: "Dinner" },
     ];
     render(
       <PopularTimesPicker
@@ -233,7 +288,7 @@ describe("PopularTimesPicker", () => {
         timezone="UTC"
       />
     );
-    fireEvent.press(screen.getByText("All"));
+    fireEvent.press(screen.getByText("Dinner"));
     expect(screen.queryByText("15:00")).toBeNull();
     expect(screen.getByText("20:00")).toBeTruthy();
     expect(screen.getByText("00:00")).toBeTruthy();
@@ -259,13 +314,12 @@ describe("PopularTimesPicker", () => {
         timezone="UTC"
       />
     );
-    fireEvent.press(screen.getByText("All"));
     expect(screen.queryByText("12:54")).toBeNull();
     expect(screen.getByText("12:55")).toBeTruthy();
     expect(screen.getByText("13:00")).toBeTruthy();
   });
 
-  it("disables Lunch tab when all lunch slots are past today", () => {
+  it("disables Lunch tab when all lunch slots are past today and falls back to Dinner", () => {
     // getNowInTimezone mock returns 13:00 on 2026-10-10 — lunch is over
     const slots: TimeSlotDto[] = [
       { time: "12:00", isAvailable: true, availableTableIds: [1], category: "Lunch" }, // past
@@ -284,8 +338,8 @@ describe("PopularTimesPicker", () => {
     expect(lunchTab.props.style).toBeTruthy();
     // Press on it — should NOT change category (disabled)
     fireEvent.press(lunchTab);
-    // Dinner is available so auto-fallback switches to All, not Lunch
     expect(screen.queryByText("12:00")).toBeNull();
+    expect(screen.getByText("18:00")).toBeTruthy();
   });
 
   it("does not disable Lunch tab on a future date", () => {
@@ -306,7 +360,7 @@ describe("PopularTimesPicker", () => {
     expect(screen.getByText("12:00")).toBeTruthy();
   });
 
-  it("shows all slots when selectedDate is a future date", () => {
+  it("shows future-date slots in both Lunch and Dinner tabs", () => {
     const slotsWithPast: TimeSlotDto[] = [
       { time: "12:00", isAvailable: true, availableTableIds: [1], category: "Lunch" },
       { time: "18:00", isAvailable: true, availableTableIds: [2], category: "Dinner" },
@@ -320,8 +374,8 @@ describe("PopularTimesPicker", () => {
         timezone="UTC"
       />
     );
-    fireEvent.press(screen.getByText("All"));
     expect(screen.getByText("12:00")).toBeTruthy();
+    fireEvent.press(screen.getByText("Dinner"));
     expect(screen.getByText("18:00")).toBeTruthy();
   });
 
@@ -384,6 +438,26 @@ describe("PopularTimesPicker (wrapped)", () => {
     expect(screen.queryByText("12:00")).toBeNull();
     fireEvent.press(screen.getByText("18:00"));
     expect(onSelectTime).toHaveBeenCalledWith("18:00");
+  });
+
+  it("shows the time dropdown under Other in wrapped mode too", () => {
+    const onSelectTime = jest.fn();
+    render(
+      <PopularTimesPicker
+        wrap
+        slots={mockSlots}
+        selectedTime="12:00"
+        onSelectTime={onSelectTime}
+        minTime="11:00"
+        maxTime="22:00"
+        intervalMinutes={60}
+      />
+    );
+    fireEvent.press(screen.getByText("Other"));
+    expect(screen.getByTestId("other-time-picker")).toBeTruthy();
+    expect(screen.getByTestId("other-time-picker-props").props.children).toBe(
+      "12:00|11:00|22:00|60"
+    );
   });
 
   it("explains an empty period rather than rendering an empty row", () => {

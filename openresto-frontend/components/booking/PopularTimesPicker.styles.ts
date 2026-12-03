@@ -111,4 +111,7 @@ export const styles = StyleSheet.create({
     fontStyle: "italic",
     paddingVertical: 12,
   },
+  otherPicker: {
+    width: "100%",
+  },
 });

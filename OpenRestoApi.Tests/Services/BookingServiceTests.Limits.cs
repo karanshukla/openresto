@@ -81,7 +81,8 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AcceptsABookingPastTheMinimumNotice));
         SeedLimitedRestaurant(db, r => r.MinBookingNoticeMinutes = 120);
 
-        await CreateService(db).CreateBookingAsync(GuestAt(DateTime.UtcNow.AddMinutes(180)));
+        DateTime nowHour = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, DateTime.UtcNow.Hour, 0, 0, DateTimeKind.Utc);
+        await CreateService(db).CreateBookingAsync(GuestAt(nowHour.AddHours(4)));
 
         Assert.Single(db.Bookings);
     }
@@ -92,7 +93,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_RejectsAPartyOverTheOnlineMaximum));
         SeedLimitedRestaurant(db, r => r.MaxOnlinePartySize = 3);
 
-        ConflictException ex = await AssertRefusedAsync(db, GuestAt(DateTime.UtcNow.AddDays(1), seats: 4), ErrorCodes.BookingPartyAboveOnlineMax);
+        ConflictException ex = await AssertRefusedAsync(db, GuestAt(DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 4), ErrorCodes.BookingPartyAboveOnlineMax);
 
         Assert.Equal(3, ex.Args!["max"]);
     }
@@ -103,7 +104,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_RejectsAPartyUnderTheOnlineMinimum));
         SeedLimitedRestaurant(db, r => r.MinOnlinePartySize = 2);
 
-        await AssertRefusedAsync(db, GuestAt(DateTime.UtcNow.AddDays(1), seats: 1), ErrorCodes.BookingPartyBelowOnlineMin);
+        await AssertRefusedAsync(db, GuestAt(DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 1), ErrorCodes.BookingPartyBelowOnlineMin);
     }
 
     [Fact]
@@ -112,7 +113,7 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AcceptsAPartyAtTheOnlineMaximum));
         SeedLimitedRestaurant(db, r => r.MaxOnlinePartySize = 3);
 
-        await CreateService(db).CreateBookingAsync(GuestAt(DateTime.UtcNow.AddDays(1), seats: 3));
+        await CreateService(db).CreateBookingAsync(GuestAt(DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 3));
 
         Assert.Single(db.Bookings);
     }
@@ -155,6 +156,29 @@ public partial class BookingServiceTests
         SeedLimitedRestaurant(db, r => { r.OpenTime = "17:00"; r.CloseTime = "22:00"; });
 
         await CreateService(db).CreateBookingAsync(GuestAt(DateTime.UtcNow.Date.AddDays(2).AddHours(21)));
+
+        Assert.Single(db.Bookings);
+    }
+
+    [Fact]
+    public async Task CreateBookingAsync_RejectsABookingOffTheSlotInterval()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_RejectsABookingOffTheSlotInterval));
+        SeedLimitedRestaurant(db, r => { r.OpenTime = "11:00"; r.CloseTime = "22:00"; r.BookingSlotIntervalMinutes = 30; });
+
+        ConflictException ex = await AssertRefusedAsync(
+            db, GuestAt(DateTime.UtcNow.Date.AddDays(2).AddHours(12).AddMinutes(15)), ErrorCodes.BookingOffSlotInterval);
+
+        Assert.Equal(30, ex.Args!["minutes"]);
+    }
+
+    [Fact]
+    public async Task CreateBookingAsync_AcceptsABookingOnTheSlotInterval()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AcceptsABookingOnTheSlotInterval));
+        SeedLimitedRestaurant(db, r => { r.OpenTime = "11:00"; r.CloseTime = "22:00"; r.BookingSlotIntervalMinutes = 30; });
+
+        await CreateService(db).CreateBookingAsync(GuestAt(DateTime.UtcNow.Date.AddDays(2).AddHours(12).AddMinutes(30)));
 
         Assert.Single(db.Bookings);
     }

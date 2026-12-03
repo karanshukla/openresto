@@ -81,26 +81,34 @@ describe("SlidePanel", () => {
       (Platform as unknown as { OS: string }).OS = originalOS;
     });
 
-    it("renders inside the sheet shell with a grabber and backdrop", () => {
+    it("renders inside the sheet shell with a grabber, shadow, and backdrop", () => {
       renderWithProviders(
         <SlidePanel variant="sheet" onDismiss={jest.fn()} accessibilityLabel="Booking result">
           <Text>Panel content</Text>
         </SlidePanel>
       );
-      expect(screen.getByTestId("result-panel")).toBeTruthy();
+      const sheet = screen.getByTestId("result-panel");
+      expect(sheet).toBeTruthy();
+      const flat = StyleSheet.flatten(sheet.props.style);
+      expect(flat.shadowOpacity).toBeGreaterThan(0);
+      expect(flat.shadowOffset?.height).toBeLessThan(0);
+      expect(flat.elevation).toBeGreaterThan(0);
       expect(screen.getByText("Panel content")).toBeTruthy();
       expect(
         screen.getByTestId("result-panel-grabber", { includeHiddenElements: true })
       ).toBeTruthy();
     });
 
-    it("does not replay the side entrance animation", () => {
+    it("slides the sheet up vertically rather than playing the side entrance", () => {
       renderWithProviders(
         <SlidePanel variant="sheet" onDismiss={jest.fn()} accessibilityLabel="Booking result">
           <Text>Panel content</Text>
         </SlidePanel>
       );
-      expect(mockAnimateNode).not.toHaveBeenCalled();
+      expect(mockAnimateNode).toHaveBeenCalledTimes(1);
+      const keyframes = mockAnimateNode.mock.calls[0][1] as { transform?: string }[];
+      expect(keyframes[0].transform).toContain("translateY");
+      expect(keyframes[0].transform).not.toContain("translateX");
     });
 
     it("dismisses when the backdrop is tapped, after the sheet has slid away", async () => {
@@ -225,11 +233,11 @@ describe("SlidePanel", () => {
     });
 
     /**
-     * No scrim: the page behind a sheet is not dimmed. On a device the Modal animates its
-     * whole content, so a tinted backdrop slid up alongside the sheet as a separate black
-     * layer and cost a full-screen translucent pass on every frame of it.
+     * Scrim: dims the page behind the sheet so the sheet stands out clearly. The Modal uses
+     * `animationType="fade"` while the sheet slides up independently, so the scrim fades in
+     * place instead of sliding up with the sheet.
      */
-    it("keeps the backdrop transparent, a press target and nothing more", () => {
+    it("dims the page behind the sheet with the overlay scrim", () => {
       renderWithProviders(
         <SlidePanel variant="sheet" onDismiss={jest.fn()} accessibilityLabel="Booking result">
           <Text>Panel content</Text>
@@ -238,7 +246,7 @@ describe("SlidePanel", () => {
       const backdrop = StyleSheet.flatten(
         screen.getByTestId("result-panel-backdrop", { includeHiddenElements: true }).props.style
       );
-      expect(backdrop.backgroundColor).toBe("transparent");
+      expect(backdrop.backgroundColor).toBe("rgba(0,0,0,0.45)");
     });
 
     it("adds no inset on web", () => {

@@ -302,7 +302,7 @@ public class HoldPolicyServiceTests
         db.SaveChanges();
         HoldPolicyService svc = NewService(db);
 
-        HoldPolicyResult result = await svc.ValidateAsync(1, 1, DateTime.UtcNow.AddDays(1), seats: 2);
+        HoldPolicyResult result = await svc.ValidateAsync(1, 1, DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 2);
 
         Assert.Equal(HoldPolicyStatus.Booked, result.Status);
         Assert.Equal(ErrorCodes.TableWalkInOnly, result.Code);
@@ -319,7 +319,7 @@ public class HoldPolicyServiceTests
         db.SaveChanges();
         HoldPolicyService svc = NewService(db);
 
-        HoldPolicyResult result = await svc.ValidateAsync(1, 1, DateTime.UtcNow.AddDays(1), seats: 2);
+        HoldPolicyResult result = await svc.ValidateAsync(1, 1, DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 2);
 
         Assert.Equal(HoldPolicyStatus.Rejected, result.Status);
         Assert.Equal(ErrorCodes.BookingTableChoiceDisabled, result.Code);
@@ -334,7 +334,7 @@ public class HoldPolicyServiceTests
         db.SaveChanges();
         HoldPolicyService svc = NewService(db);
 
-        HoldPolicyResult result = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.AddDays(1), seats: 2);
+        HoldPolicyResult result = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.Date.AddDays(1).AddHours(12), seats: 2);
 
         Assert.Equal(HoldPolicyStatus.Eligible, result.Status);
     }
@@ -423,7 +423,7 @@ public class HoldPolicyServiceTests
         db.SaveChanges();
         HoldPolicyService svc = NewService(db);
 
-        HoldPolicyResult result = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.AddDays(2), seats: 2);
+        HoldPolicyResult result = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.Date.AddDays(2).AddHours(12), seats: 2);
 
         Assert.Equal(HoldPolicyStatus.Eligible, result.Status);
     }
@@ -487,7 +487,8 @@ public class HoldPolicyServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(ValidateAsync_ReturnsEligible_AtTheLastBookingTime));
         db.Restaurants.Add(new Restaurant
         {
-            Id = 1, Name = "T", OpenTime = "00:00", CloseTime = "23:59", Timezone = "UTC", LastBookingTime = "20:15"
+            Id = 1, Name = "T", OpenTime = "00:00", CloseTime = "23:59", Timezone = "UTC",
+            LastBookingTime = "20:15", BookingSlotIntervalMinutes = 15
         });
         db.SaveChanges();
         HoldPolicyService svc = NewService(db);
@@ -561,8 +562,9 @@ public class HoldPolicyServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(ValidateAsync_ReturnsRejected_InsideTheMinimumNotice));
         HoldPolicyService svc = SeedAllDay(db, r => r.MinBookingNoticeMinutes = 120);
 
+        DateTime nowHour = new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, DateTime.UtcNow.Day, DateTime.UtcNow.Hour, 0, 0, DateTimeKind.Utc);
         HoldPolicyResult tooSoon = await svc.ValidateAsync(1, 1, DateTime.UtcNow.AddMinutes(30), seats: 2);
-        HoldPolicyResult inTime = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.AddMinutes(180), seats: 2);
+        HoldPolicyResult inTime = await svc.ValidateAnyTableAsync(1, nowHour.AddHours(4), seats: 2);
 
         Assert.Equal(HoldPolicyStatus.Rejected, tooSoon.Status);
         Assert.Equal(ErrorCodes.BookingTooSoon, tooSoon.Code);
@@ -575,8 +577,9 @@ public class HoldPolicyServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(ValidateAsync_ReturnsRejected_ForAPartyOverTheOnlineMaximum));
         HoldPolicyService svc = SeedAllDay(db, r => r.MaxOnlinePartySize = 3);
 
-        HoldPolicyResult over = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.AddDays(1), seats: 4);
-        HoldPolicyResult atMax = await svc.ValidateAnyTableAsync(1, DateTime.UtcNow.AddDays(1), seats: 3);
+        DateTime tomorrowNoon = DateTime.UtcNow.Date.AddDays(1).AddHours(12);
+        HoldPolicyResult over = await svc.ValidateAnyTableAsync(1, tomorrowNoon, seats: 4);
+        HoldPolicyResult atMax = await svc.ValidateAnyTableAsync(1, tomorrowNoon, seats: 3);
 
         Assert.Equal(HoldPolicyStatus.Rejected, over.Status);
         Assert.Equal(ErrorCodes.BookingPartyAboveOnlineMax, over.Code);
@@ -609,5 +612,41 @@ public class HoldPolicyServiceTests
 
         Assert.Equal(HoldPolicyStatus.Rejected, result.Status);
         Assert.Equal(ErrorCodes.BookingWalkInOnlyToday, result.Code);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_ReturnsRejected_OffTheBookingSlotInterval()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ValidateAsync_ReturnsRejected_OffTheBookingSlotInterval));
+        HoldPolicyService svc = SeedAllDay(db, r =>
+        {
+            r.OpenTime = "11:00";
+            r.CloseTime = "22:00";
+            r.BookingSlotIntervalMinutes = 60;
+        });
+
+        DateTime offInterval = DateTime.UtcNow.Date.AddDays(2).AddHours(12).AddMinutes(30);
+        HoldPolicyResult result = await svc.ValidateAsync(1, 1, offInterval, seats: 2);
+
+        Assert.Equal(HoldPolicyStatus.Rejected, result.Status);
+        Assert.Equal(ErrorCodes.BookingOffSlotInterval, result.Code);
+        Assert.Equal(60, result.Args!["minutes"]);
+    }
+
+    [Fact]
+    public async Task ValidateAsync_ReturnsEligible_OnTheBookingSlotInterval()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ValidateAsync_ReturnsEligible_OnTheBookingSlotInterval));
+        HoldPolicyService svc = SeedAllDay(db, r =>
+        {
+            r.OpenTime = "11:00";
+            r.CloseTime = "22:00";
+            r.BookingSlotIntervalMinutes = 60;
+        });
+
+        DateTime onInterval = DateTime.UtcNow.Date.AddDays(2).AddHours(12);
+        HoldPolicyResult result = await svc.ValidateAsync(1, 1, onInterval, seats: 2);
+
+        Assert.Equal(HoldPolicyStatus.Eligible, result.Status);
     }
 }

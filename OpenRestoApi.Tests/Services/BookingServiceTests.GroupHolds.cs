@@ -37,7 +37,7 @@ public partial class BookingServiceTests
         SeedRestaurantWithGroup(db);
         IHoldService holdService = NewHoldService();
         BookingService svc = CreateService(db, holdService);
-        DateTime date = DateTime.UtcNow.AddDays(12);
+        DateTime date = DateTime.UtcNow.Date.AddDays(12).AddHours(12);
 
         HoldResult? hold = holdService.PlaceGroupHold(
             restaurantId: 1, tableGroupId: 1, memberTableIds: [2, 3], sectionId: 1, bookingDate: date);
@@ -73,7 +73,7 @@ public partial class BookingServiceTests
         // discarded and the candidate search re-run — here nothing else fits a party of 6, so it conflicts.
         using AppDbContext db = TestDbFactory.Create(nameof(CreateBookingAsync_AutoAssign_IgnoresGroupHold_WhenTheGroupWasBookedElsewhere));
         SeedRestaurantWithGroup(db);
-        DateTime date = DateTime.UtcNow.AddDays(13);
+        DateTime date = DateTime.UtcNow.Date.AddDays(13).AddHours(12);
         db.Bookings.Add(new Booking
         {
             Id = 99, RestaurantId = 1, TableGroupId = 1, SectionId = 1, Date = date,
@@ -107,7 +107,7 @@ public partial class BookingServiceTests
         SeedRestaurantWithGroup(db);
         IHoldService holdService = NewHoldService();
         BookingService svc = CreateService(db, holdService);
-        DateTime date = DateTime.UtcNow.AddDays(14);
+        DateTime date = DateTime.UtcNow.Date.AddDays(14).AddHours(12);
 
         HoldResult? foreignHold = holdService.PlaceHold(
             restaurantId: 999, tableId: 2, sectionId: 1, bookingDate: date);
@@ -140,7 +140,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "too-big@example.com",
             Seats = 9,
-            Date = DateTime.UtcNow.AddDays(15),
+            Date = DateTime.UtcNow.Date.AddDays(15).AddHours(12),
             TableGroupId = 1
         }));
 
@@ -159,7 +159,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "no-section@example.com",
             Seats = 6,
-            Date = DateTime.UtcNow.AddDays(16),
+            Date = DateTime.UtcNow.Date.AddDays(16).AddHours(12),
             TableGroupId = 1
             // SectionId omitted — the service resolves it from the lowest-numbered member table.
         });
@@ -179,7 +179,7 @@ public partial class BookingServiceTests
         var queue = new Mock<INotificationQueue>();
         var confirmations = new Mock<IBookingConfirmationService>();
         BookingService svc = CreateService(db, null, confirmations.Object, queue.Object);
-        DateTime date = DateTime.UtcNow.AddDays(18);
+        DateTime date = DateTime.UtcNow.Date.AddDays(18).AddHours(12);
 
         BookingDto result = await svc.CreateBookingAsync(new BookingDto
         {
@@ -213,7 +213,7 @@ public partial class BookingServiceTests
             RestaurantId = 1,
             CustomerEmail = "quiet@example.com",
             Seats = 6,
-            Date = DateTime.UtcNow.AddDays(19),
+            Date = DateTime.UtcNow.Date.AddDays(19).AddHours(12),
             TableGroupId = 1
         });
 
@@ -229,7 +229,7 @@ public partial class BookingServiceTests
         SeedRestaurantWithGroup(db);
         IHoldService holdService = NewHoldService();
         BookingService svc = CreateService(db, holdService);
-        DateTime date = DateTime.UtcNow.AddDays(17);
+        DateTime date = DateTime.UtcNow.Date.AddDays(17).AddHours(12);
 
         HoldResult? hold = holdService.PlaceGroupHold(1, 1, [2, 3], 1, date);
         Assert.NotNull(hold);

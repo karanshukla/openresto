@@ -2,6 +2,7 @@ import { RestaurantDto } from "@/api/restaurants";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "../common/Button";
+import { Icon } from "../common/Icon";
 import { ThemedText } from "../themed-text";
 import { Platform, View, ActivityIndicator, useWindowDimensions } from "react-native";
 import { useTableHold } from "./useTableHold";
@@ -47,7 +48,6 @@ import {
   RequestsField,
   SectionField,
   TableField,
-  TimeField,
 } from "./BookingFormFields";
 import {
   BookingFormDrawerLayout,
@@ -428,19 +428,6 @@ export default function BookingForm({
       })
     : undefined;
 
-  const timePickerField = (label = t("booking.form.timeLabel")) => (
-    <TimeField
-      label={label}
-      time={time}
-      minTime={minPickerTime}
-      maxTime={maxPickerTime}
-      hideBeforeMinutes={hidePastBeforeMinutes}
-      nextDayHint={nextDayHint}
-      mutedColor={colors.muted}
-      onChange={setTime}
-    />
-  );
-
   const sectionField = (
     <SectionField
       sectionId={sectionId}
@@ -520,6 +507,11 @@ export default function BookingForm({
     />
   );
 
+  const slotIntervalMinutes =
+    restaurant.bookingSlotIntervalMinutes && restaurant.bookingSlotIntervalMinutes > 0
+      ? restaurant.bookingSlotIntervalMinutes
+      : 30;
+
   const timesContent = isClosedDay ? (
     <ThemedText style={[styles.closedDayNotice, { color: colors.error }]}>
       {t("booking.form.closedDayNotice")}
@@ -538,14 +530,28 @@ export default function BookingForm({
       onJoinWaitlist={date === getRestaurantDate(timezone) ? onJoinWaitlist : undefined}
     />
   ) : (
-    <PopularTimesPicker
-      slots={availabilitySlots}
-      selectedTime={time}
-      onSelectTime={setTime}
-      selectedDate={date}
-      timezone={timezone}
-      wrap={isDrawer}
-    />
+    <>
+      <PopularTimesPicker
+        slots={availabilitySlots}
+        selectedTime={time}
+        onSelectTime={setTime}
+        selectedDate={date}
+        timezone={timezone}
+        minTime={minPickerTime}
+        maxTime={maxPickerTime}
+        intervalMinutes={slotIntervalMinutes}
+        hideBeforeMinutes={hidePastBeforeMinutes}
+        wrap={isDrawer}
+      />
+      {nextDayHint ? (
+        <View style={styles.nextDayHintRow}>
+          <Icon name="moon-outline" size="xs" color={colors.muted} />
+          <ThemedText testID="next-day-hint" style={[styles.nextDayHint, { color: colors.muted }]}>
+            {nextDayHint}
+          </ThemedText>
+        </View>
+      ) : null}
+    </>
   );
 
   const timesBlock = (label: string) => (
@@ -567,7 +573,6 @@ export default function BookingForm({
   const parts: BookingFormParts = {
     guestsField,
     dateField,
-    timePickerField,
     sectionField,
     tableField,
     nameField,

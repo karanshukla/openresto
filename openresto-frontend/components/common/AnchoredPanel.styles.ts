@@ -16,6 +16,8 @@ export const styles = StyleSheet.create({
     padding: 16,
   },
   // Web: hung off the trigger. Position and size come from utils/anchoredPanel at open time.
+  // CSS `overflow: hidden` does not clip `box-shadow`, so the anchored web panel clips directly
+  // without an extra wrapper between its `max-height` and a scrollable child in WebKit.
   panel: {
     position: "absolute",
     borderRadius: 12,
@@ -24,12 +26,18 @@ export const styles = StyleSheet.create({
     ...theme.shadows.popup,
   },
   // Native, and any web trigger that couldn't be measured: a centred sheet.
+  // Clipping lives one level in (`clipSheet`) so iOS never masks the drop shadow.
   sheet: {
     borderRadius: 14,
     borderWidth: 1,
     maxHeight: 360,
     width: "100%",
     maxWidth: 360,
+    ...theme.shadows.popup,
+  },
+  clipSheet: {
+    flexShrink: 1,
+    borderRadius: 13,
     overflow: "hidden",
   },
 });
@@ -45,8 +53,12 @@ export const styles = StyleSheet.create({
  * @see [AnchoredPanel.test.tsx](../../tests/components/common/AnchoredPanel.test.tsx) — pins
  * both shapes.
  */
-export const backdropStyleFor = (anchored: boolean): StyleProp<ViewStyle> =>
-  anchored ? styles.backdropAnchored : styles.backdrop;
+export const backdropStyleFor = (anchored: boolean, overlayColor?: string): ViewStyle =>
+  anchored
+    ? styles.backdropAnchored
+    : overlayColor
+      ? { ...styles.backdrop, backgroundColor: overlayColor }
+      : styles.backdrop;
 
 export const panelStyleFor = (
   panel: AnchoredPanel | null,

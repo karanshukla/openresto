@@ -72,4 +72,15 @@ describe("NativeBookingSheet", () => {
     renderSheet();
     expect(sheetProps().accessibilityLabel).toBe("Book Toronto Resto");
   });
+
+  it("raises the booking sheet with an upward shadow, elevation, and edge border", () => {
+    renderSheet();
+
+    const bg = sheetProps().backgroundStyle as Record<string, unknown>;
+    expect(bg.shadowOpacity).toBeGreaterThan(0);
+    expect((bg.shadowOffset as { height: number }).height).toBeLessThan(0);
+    expect(bg.elevation).toBeGreaterThan(0);
+    expect(bg.borderTopWidth).toBe(1);
+    expect(bg.borderColor).toBeTruthy();
+  });
 });

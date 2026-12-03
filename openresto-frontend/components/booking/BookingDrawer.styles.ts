@@ -38,6 +38,10 @@ export const styles = StyleSheet.create({
     bottom: 0,
     // The page behind an open sheet is not there to be scrolled, let alone reloaded.
     ...ownsTheGesture,
+    ...(Platform.OS === "web" ? ({ backdropFilter: "blur(2px)" } as object) : null),
+  },
+  backdropFill: {
+    flex: 1,
   },
   sheet: {
     maxHeight: "88%",
@@ -45,6 +49,7 @@ export const styles = StyleSheet.create({
     borderTopLeftRadius: theme.borderRadius.modal,
     borderTopRightRadius: theme.borderRadius.modal,
     overflow: "hidden",
+    ...theme.shadows.sheet,
   },
   grabberArea: {
     paddingTop: theme.spacing.md,
