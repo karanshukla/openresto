@@ -2,7 +2,15 @@
   "booking": {
     "calendar": {
       "heading": "AÑADIR AL CALENDARIO",
-      "icsA11y": "Descargar el archivo .ics para Apple Calendar, Thunderbird y otros"
+      "icsA11y": "Descargar el archivo .ics para Apple Calendar, Thunderbird y otros",
+      "eventTitle": "Reserva en {{name}}",
+      "eventSource": "Reserva realizada a través de: ({{url}})",
+      "eventReference": "Referencia de reserva: {{ref}}",
+      "eventGuests": "Comensales: {{count}}",
+      "eventSection": "Zona: {{name}}",
+      "eventTable": "Mesa: {{name}}",
+      "eventAddress": "Dirección: {{address}}",
+      "eventRequests": "Peticiones: {{requests}}"
     },
     "confirmation": {
       "loadingInlineLabel": "Cargando la reserva",
