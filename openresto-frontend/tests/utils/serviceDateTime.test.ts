@@ -24,6 +24,20 @@ describe("ServiceDateTime", () => {
       expect(sdt.toNaiveIso()).toBe("2027-01-01T01:30:00");
     });
 
+    it("rolls times up to closing onto the next day but keeps out-of-window daytime times on serviceDate", () => {
+      const atClose = ServiceDateTime.fromService("2026-11-27", "02:00", overnight);
+      expect(atClose.calendarDate).toBe("2026-11-28");
+      expect(atClose.isNextDay).toBe(true);
+
+      const pastClose = ServiceDateTime.fromService("2026-11-27", "02:15", overnight);
+      expect(pastClose.calendarDate).toBe("2026-11-27");
+      expect(pastClose.isNextDay).toBe(false);
+
+      const outOfWindowDaytime = ServiceDateTime.fromService("2026-11-27", "10:00", overnight);
+      expect(outOfWindowDaytime.calendarDate).toBe("2026-11-27");
+      expect(outOfWindowDaytime.isNextDay).toBe(false);
+    });
+
     it("leaves same-day and 24-hour services on the chosen date", () => {
       expect(ServiceDateTime.fromService("2026-11-27", "12:00", daytime).isNextDay).toBe(false);
       expect(ServiceDateTime.fromService("2026-11-27", "00:30", allDay).isNextDay).toBe(false);
@@ -54,6 +68,28 @@ describe("ServiceDateTime", () => {
       const loaded = ServiceDateTime.fromCalendar("2026-11-28", "00:30", mixed);
       expect(loaded.serviceDate).toBe("2026-11-27");
       expect(loaded.isNextDay).toBe(true);
+    });
+
+    it("does not attribute an early-morning sitting to a closed previous day", () => {
+      // 2026-11-29 is Sunday (ISO day 7, closed); 2026-11-30 is Monday.
+      const closedSunday = { ...overnight, openDays: "1,2,3,4,5,6" };
+      const mondayEarly = ServiceDateTime.fromCalendar("2026-11-30", "00:30", closedSunday);
+      expect(mondayEarly.serviceDate).toBe("2026-11-30");
+      expect(mondayEarly.isNextDay).toBe(false);
+
+      // Saturday 2026-11-28 WAS open overnight, so Sunday 00:30 still belongs to Saturday.
+      const sundayEarly = ServiceDateTime.fromCalendar("2026-11-29", "00:30", closedSunday);
+      expect(sundayEarly.serviceDate).toBe("2026-11-28");
+      expect(sundayEarly.isNextDay).toBe(true);
+
+      // Closed date exception on an otherwise open weekday blocks attribution too.
+      const closedException = {
+        ...overnight,
+        dateExceptions: [{ date: "2026-11-27", type: "closed" as const }],
+      };
+      const saturdayEarly = ServiceDateTime.fromCalendar("2026-11-28", "00:30", closedException);
+      expect(saturdayEarly.serviceDate).toBe("2026-11-28");
+      expect(saturdayEarly.isNextDay).toBe(false);
     });
 
     it("keeps same-day, 24-hour, and out-of-window sittings on their own calendar date", () => {

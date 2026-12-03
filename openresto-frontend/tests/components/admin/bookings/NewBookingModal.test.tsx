@@ -548,7 +548,7 @@ describe("NewBookingModal", () => {
     const evening = new Date(2026, 0, 5, 18, 20, 0);
     jest.setSystemTime(evening);
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
-      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00" },
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
     ]);
     try {
       render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
@@ -572,7 +572,7 @@ describe("NewBookingModal", () => {
     const lateNight = new Date(2026, 0, 5, 0, 20, 0);
     jest.setSystemTime(lateNight);
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
-      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00" },
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
     ]);
     (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 101 });
     try {

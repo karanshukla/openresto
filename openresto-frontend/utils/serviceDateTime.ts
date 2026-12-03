@@ -1,7 +1,7 @@
 import { parseTimeMinutes } from "@/utils/clockTime";
 import { convertLocalToUtc } from "@/utils/date";
 import { isoDate } from "@/utils/formatters";
-import { getHoursForDate, type HoursSource } from "@/utils/openingHours";
+import { getHoursForDate, isOpenOnDate, type HoursSource } from "@/utils/openingHours";
 
 const shiftCalendarDate = (dateStr: string, deltaDays: number): string => {
   const [y, m, d] = dateStr.split("-").map(Number);
@@ -96,7 +96,7 @@ export class ServiceDateTime {
     const close = parseTimeMinutes(dayHours.close);
     const t = parseTimeMinutes(time);
     const calendarDate =
-      !Number.isNaN(open) && !Number.isNaN(close) && !Number.isNaN(t) && close < open && t < open
+      !Number.isNaN(open) && !Number.isNaN(close) && !Number.isNaN(t) && close < open && t <= close
         ? shiftCalendarDate(serviceDate, 1)
         : serviceDate;
     return new ServiceDateTime(toInstant(calendarDate, time, timezone), hours, timezone);
@@ -126,28 +126,32 @@ export class ServiceDateTime {
     const t = parseTimeMinutes(time);
     if (Number.isNaN(t)) return calendarDate;
 
-    const sameDay = getHoursForDate(this.hours, calendarDate);
-    const sameOpen = parseTimeMinutes(sameDay.open);
-    const sameClose = parseTimeMinutes(sameDay.close);
-    if (
-      sameOpen === sameClose ||
-      (sameClose > sameOpen && t >= sameOpen && t <= sameClose) ||
-      (sameClose < sameOpen && t >= sameOpen)
-    ) {
-      return calendarDate;
+    if (isOpenOnDate(this.hours, calendarDate)) {
+      const sameDay = getHoursForDate(this.hours, calendarDate);
+      const sameOpen = parseTimeMinutes(sameDay.open);
+      const sameClose = parseTimeMinutes(sameDay.close);
+      if (
+        sameOpen === sameClose ||
+        (sameClose > sameOpen && t >= sameOpen && t <= sameClose) ||
+        (sameClose < sameOpen && t >= sameOpen)
+      ) {
+        return calendarDate;
+      }
     }
 
     const prevDate = shiftCalendarDate(calendarDate, -1);
-    const prevHours = getHoursForDate(this.hours, prevDate);
-    const prevOpen = parseTimeMinutes(prevHours.open);
-    const prevClose = parseTimeMinutes(prevHours.close);
-    if (
-      !Number.isNaN(prevOpen) &&
-      !Number.isNaN(prevClose) &&
-      prevClose < prevOpen &&
-      t <= prevClose
-    ) {
-      return prevDate;
+    if (isOpenOnDate(this.hours, prevDate)) {
+      const prevHours = getHoursForDate(this.hours, prevDate);
+      const prevOpen = parseTimeMinutes(prevHours.open);
+      const prevClose = parseTimeMinutes(prevHours.close);
+      if (
+        !Number.isNaN(prevOpen) &&
+        !Number.isNaN(prevClose) &&
+        prevClose < prevOpen &&
+        t <= prevClose
+      ) {
+        return prevDate;
+      }
     }
 
     return calendarDate;
