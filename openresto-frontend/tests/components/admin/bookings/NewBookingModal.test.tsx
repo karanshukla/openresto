@@ -54,14 +54,17 @@ jest.mock("@/components/common/DatePicker", () => {
       selectedDate,
       onSelect,
       allowPast,
+      maxDaysAhead,
     }: {
       selectedDate?: string;
       onSelect: (v: string) => void;
       allowPast?: boolean;
+      maxDaysAhead?: number;
     }) => (
       <View>
         <Text testID="date-picker">{selectedDate ?? "no date"}</Text>
         <Text testID="date-picker-allowpast">{allowPast ? "true" : "false"}</Text>
+        <Text testID="date-picker-maxdays">{String(maxDaysAhead ?? "")}</Text>
         <Pressable
           testID="date-picker-past"
           onPress={() => {
@@ -624,5 +627,80 @@ describe("NewBookingModal", () => {
     fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
     fireEvent.press(screen.getByText("Create Booking"));
     expect(adminApi.adminCreateBooking).not.toHaveBeenCalled();
+  });
+
+  it("pre-selects initialDate and submits the booking on that day", async () => {
+    const future = new Date();
+    future.setDate(future.getDate() + 14);
+    const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, "0")}-${String(future.getDate()).padStart(2, "0")}`;
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 91 });
+
+    render(
+      <NewBookingModal visible initialDate={futureDate} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(futureDate));
+    expect(screen.getByTestId("date-picker-maxdays").props.children).toBe("365");
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+    const submitted = new Date(payload.date);
+    expect(submitted.getFullYear()).toBe(future.getFullYear());
+    expect(submitted.getMonth()).toBe(future.getMonth());
+    expect(submitted.getDate()).toBe(future.getDate());
+  });
+
+  it("uses the restaurant opening hour when opened with a past initialDate", async () => {
+    const past = new Date();
+    past.setDate(past.getDate() - 3);
+    const pastDate = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, "0")}-${String(past.getDate()).padStart(2, "0")}`;
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "11:30", closeTime: "22:00" },
+    ]);
+
+    render(
+      <NewBookingModal visible initialDate={pastDate} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(pastDate));
+    await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("11:30"));
+  });
+
+  it("updates the pre-selected date when closed and reopened on a different day", async () => {
+    const dayA = new Date();
+    dayA.setDate(dayA.getDate() + 5);
+    const dayB = new Date();
+    dayB.setDate(dayB.getDate() + 14);
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    const { rerender } = render(
+      <NewBookingModal visible initialDate={fmt(dayA)} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(fmt(dayA)));
+
+    rerender(
+      <NewBookingModal
+        visible={false}
+        initialDate={fmt(dayB)}
+        onClose={onClose}
+        onCreated={onCreated}
+      />
+    );
+    rerender(
+      <NewBookingModal visible initialDate={fmt(dayB)} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(fmt(dayB)));
+  });
+
+  it("falls back to today when initialDate is omitted", async () => {
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+    render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(todayStr));
   });
 });
