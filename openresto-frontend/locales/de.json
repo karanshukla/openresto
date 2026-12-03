@@ -1380,6 +1380,53 @@
       }
     },
     "settings": {
+      "printing": {
+        "title": "Bondrucker",
+        "subtitle": "Unabhängig von Restaurant-E-Mails. Gästebestätigungen bleiben unverändert.",
+        "location": "Standort",
+        "online": "Online",
+        "offline": "Offline",
+        "enabled": "Neue Reservierungen, Änderungen und Stornierungen drucken",
+        "test": "Testbon drucken",
+        "revoke": "Agent widerrufen",
+        "alias": "Lokaler Druckername",
+        "locale": "Bonsprache",
+        "register": "Agent registrieren",
+        "tokenWarning": "Kopieren Sie den Schlüssel jetzt in die geschützte Tokendatei. Er wird nicht erneut angezeigt.",
+        "hideToken": "Schlüssel ausblenden",
+        "refresh": "Status aktualisieren",
+        "jobs": "Letzte Druckaufträge",
+        "error": "Druckeinstellungen konnten nicht geladen oder gespeichert werden.",
+        "replaceWarning": "Der alte Agent wird widerrufen. Seine offenen Aufträge müssen geprüft werden.",
+        "oldAgent": "Vorheriger Agent",
+        "status": {
+          "queued": "Warteschlange",
+          "leased": "In Bearbeitung",
+          "sent": "An Drucker gesendet",
+          "uncertain": "Unsicher – Bon prüfen"
+        },
+        "kind": {
+          "created": "Neue Reservierung",
+          "cancelled": "Storniert",
+          "changed": "Geändert",
+          "test": "Test"
+        },
+        "reprint": "Aktuelle Reservierung erneut drucken",
+        "reprintWarning": "Prüfen Sie zuerst den Papierbon. Ein neuer markierter Bon enthält die aktuellen Reservierungsdaten.",
+        "notConfigured": "Nicht eingerichtet",
+        "loading": "Status wird geprüft…",
+        "automatic": "Automatisch drucken",
+        "configuration": "Konfiguration",
+        "pending": "Ausstehend: {{count}}",
+        "problems": "Zu prüfen: {{count}}",
+        "empty": "Keine Druckaufträge",
+        "history": "Alle Druckaufträge anzeigen",
+        "all": "Alle",
+        "problemFilter": "Zu prüfen",
+        "previous": "Zurück",
+        "next": "Weiter",
+        "close": "Schließen"
+      },
       "weekdays": {
         "monday": "Montag",
         "tuesday": "Dienstag",
