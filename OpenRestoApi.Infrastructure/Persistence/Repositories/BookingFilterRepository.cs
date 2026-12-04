@@ -83,7 +83,9 @@ internal class BookingFilterRepository(AppDbContext db) : IBookingFilterReposito
 
             if (filter.BookingDate.HasValue)
             {
-                (DateTime start, DateTime end) = TimeZoneHelper.GetUtcRangeForLocalDay(filter.BookingDate.Value, tz);
+                (DateTime start, DateTime end) = restaurant is not null
+                    ? ServiceWindowHelper.UtcRangeForServiceDay(restaurant, filter.BookingDate.Value)
+                    : TimeZoneHelper.GetUtcRangeForLocalDay(filter.BookingDate.Value, tz);
                 q = q.Where(b => b.Date >= start && b.Date < end);
             }
         }

@@ -1948,6 +1948,34 @@ public partial class AdminServiceTests : IDisposable
         Assert.Equal(2, results.Count);
     }
 
+    [Fact]
+    public async Task GetBookingsAsync_GridMode_PlacesAfterMidnightBookingsOnOpeningServiceDay()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        Restaurant r = (await _db.Restaurants.FindAsync(1))!;
+        r.OpenTime = "15:00";
+        r.CloseTime = "02:00";
+        r.OpenDays = "1,2,3,4,5,6,7";
+        r.Timezone = "UTC";
+
+        DateTime fri = new(2026, 12, 4, 0, 0, 0, DateTimeKind.Unspecified);
+        DateTime sat = new(2026, 12, 5, 0, 0, 0, DateTimeKind.Unspecified);
+
+        // Two bookings taken for Fri Dec 4's overnight service (00:00 and 01:45 on Sat Dec 5)
+        // plus one booking taken for Sat Dec 5's evening service (16:00 on Sat Dec 5).
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc), BookingRef = "FRI-MIDNIGHT" });
+        _db.Bookings.Add(new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = new DateTime(2026, 12, 5, 1, 45, 0, DateTimeKind.Utc), BookingRef = "FRI-LATE" });
+        _db.Bookings.Add(new Booking { Id = 3, RestaurantId = 1, SectionId = 1, TableId = 1, Date = new DateTime(2026, 12, 5, 16, 0, 0, DateTimeKind.Utc), BookingRef = "SAT-AFTERNOON" });
+        await _db.SaveChangesAsync();
+
+        List<BookingDetailDto> friBookings = await svc.GetBookingsAsync(1, fri, "active");
+        List<BookingDetailDto> satBookings = await svc.GetBookingsAsync(1, sat, "active");
+
+        Assert.Equal(["FRI-MIDNIGHT", "FRI-LATE"], friBookings.Select(b => b.BookingRef).ToArray());
+        Assert.Equal(["SAT-AFTERNOON"], satBookings.Select(b => b.BookingRef).ToArray());
+    }
+
     // Regression test: dashboard's "Today's Bookings" was showing cancelled bookings
     // because getAdminDashboardStats called the API with status=all instead of status=active.
     // When status=active + a date are both supplied, the backend enters isGridMode which
