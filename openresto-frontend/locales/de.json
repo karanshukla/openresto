@@ -2289,7 +2289,37 @@
           "warning": "Kopiere diese Zugangsdaten jetzt — sie werden nur einmal angezeigt.",
           "apiKeyLabel": "API-Schlüssel (X-API-Key-Header)",
           "webhookSecretLabel": "Webhook-Signiergeheimnis (X-OpenResto-Signature)",
-          "doneButton": "Fertig"
+          "doneButton": "Fertig",
+          "agentConfigLabel": "Beispiel-Agent config.json",
+          "setupStepsLabel": "Einrichtungsschritte"
+        },
+        "catalogTitle": "Integrierte Plugins",
+        "catalogSubtitle": "Offizielle Integrationen mit einem Klick installierbar oder jedes externe openresto-plugin.json-Manifest importieren.",
+        "builtInBadge": "Integriert",
+        "installedCountBadge": "{{count}} installiert",
+        "catalogInstallButton": "Aus Katalog installieren",
+        "installedTitle": "Installierte Plugins",
+        "configureButton": "Konfigurieren",
+        "exportManifestButton": "Manifest exportieren",
+        "importManifestButton": "Manifest importieren",
+        "updatedMessage": "Plugin \"{{name}}\" aktualisiert.",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Teile dieses openresto-plugin.json-Manifest, damit andere OpenResto-Instanzen dieselbe Plugin-Konfiguration importieren können.",
+        "replayConfirmTitle": "Zustellung erneut senden?",
+        "replayConfirmBody": "Erstellt eine neue Zustellung mit neuer ID. Bei Bondruckern wird ein Beleg als Nachdruck gedruckt.",
+        "importModal": {
+          "title": "Plugin-Manifest importieren",
+          "catalogTitle": "{{name}} installieren",
+          "subtitle": "Füge ein openresto-plugin.json-Manifest ein oder lade eine .json-Datei hoch, um Berechtigungen und Einstellungen vor der Installation zu prüfen.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mein-plugin\", ... }",
+          "validateButton": "Manifest prüfen",
+          "uploadFileButton": ".json-Datei wählen",
+          "manifestRequired": "Füge zuerst ein Plugin-Manifest ein oder lade es hoch.",
+          "piiWarning": "Dieses Plugin fordert Zugriff auf Gastdaten an (Namen, E-Mails und Sonderwünsche)."
+        },
+        "configModal": {
+          "title": "Konfigurieren · {{name}}",
+          "saveButton": "Speichern"
         }
       }
     },

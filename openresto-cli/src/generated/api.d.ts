@@ -3345,6 +3345,168 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/admin/plugins/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCatalogItemDto"][];
+                        "application/json": components["schemas"]["PluginCatalogItemDto"][];
+                        "text/json": components["schemas"]["PluginCatalogItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/manifest/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ValidatePluginManifestRequest"];
+                    "text/json": components["schemas"]["ValidatePluginManifestRequest"];
+                    "application/*+json": components["schemas"]["ValidatePluginManifestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidatePluginManifestResponse"];
+                        "application/json": components["schemas"]["ValidatePluginManifestResponse"];
+                        "text/json": components["schemas"]["ValidatePluginManifestResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportPluginManifestRequest"];
+                    "text/json": components["schemas"]["ImportPluginManifestRequest"];
+                    "application/*+json": components["schemas"]["ImportPluginManifestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCredentialsDto"];
+                        "application/json": components["schemas"]["PluginCredentialsDto"];
+                        "text/json": components["schemas"]["PluginCredentialsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginManifestDto"];
+                        "application/json": components["schemas"]["PluginManifestDto"];
+                        "text/json": components["schemas"]["PluginManifestDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/plugins/{id}/enabled": {
         parameters: {
             query?: never;
@@ -5057,6 +5219,22 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        /**
+         * @description Installs a plugin either from the built-in catalog (string? ImportPluginManifestRequest.CatalogId) or from an
+         *     imported `openresto-plugin.json` document (string? ImportPluginManifestRequest.ManifestJson).
+         */
+        ImportPluginManifestRequest: {
+            catalogId?: null | string;
+            manifestJson?: null | string;
+            name?: null | string;
+            slug?: null | string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            events?: null | string[];
+            includeGuestPii?: null | boolean;
+            webhookUrl?: null | string;
+            config?: null | Record<string, never>;
+        };
         InstallPluginRequest: {
             name?: string;
             slug?: null | string;
@@ -5129,6 +5307,14 @@ export interface components {
             /** @description If the caller already holds this ID, the backend atomically replaces it. */
             currentHoldId?: null | string;
         };
+        /** @description Entry returned by `GET /api/admin/plugins/catalog` for OOB installable plugins. */
+        PluginCatalogItemDto: {
+            manifest?: components["schemas"]["PluginManifestDto"];
+            builtIn?: boolean;
+            category?: string;
+            /** Format: int32 */
+            installedCount?: number | string;
+        };
         /** @description Atomic work item handed to a pull-with-lease plugin on `POST /api/plugins/v1/claim`. */
         PluginClaimDto: {
             deliveryRef?: string;
@@ -5146,6 +5332,23 @@ export interface components {
             targetRef?: null | string;
             isReplay?: boolean;
             payload?: components["schemas"]["JsonElement"];
+        };
+        /**
+         * @description Declarative configuration field in an `openresto-plugin.json` manifest.
+         *     Allows the admin UI to render and validate settings for any built-in or third-party plugin
+         *     without custom frontend code per integration.
+         */
+        PluginConfigFieldDto: {
+            key?: string;
+            label?: string;
+            /** @description One of `string`, `boolean`, `select`, or `number`. */
+            type?: string;
+            required?: boolean;
+            defaultValue?: null | components["schemas"]["JsonElement"];
+            placeholder?: null | string;
+            helpText?: null | string;
+            pattern?: null | string;
+            options?: null | string[];
         };
         /**
          * @description One-time credential response returned on install or credential rotation.
@@ -5207,6 +5410,9 @@ export interface components {
             webhookUrl?: null | string;
             hasWebhookSecret?: boolean;
             config?: null | Record<string, never>;
+            manifestId?: null | string;
+            manifestVersion?: null | string;
+            manifest?: null | components["schemas"]["PluginManifestDto"];
             enabled?: boolean;
             /** Format: int32 */
             consecutiveFailures?: number | string;
@@ -5219,6 +5425,25 @@ export interface components {
             /** Format: date-time */
             updatedAt?: string;
             counts?: components["schemas"]["PluginDeliveryCountsDto"];
+        };
+        /**
+         * @description Standardized `openresto-plugin.json` manifest format (schemaVersion 1).
+         *     Used identically by built-in OOB plugins and externally imported community plugins.
+         */
+        PluginManifestDto: {
+            /** Format: int32 */
+            schemaVersion?: number | string;
+            id?: string;
+            name?: string;
+            version?: string;
+            description?: null | string;
+            author?: null | string;
+            homepageUrl?: null | string;
+            transport?: string;
+            events?: string[];
+            scopes?: components["schemas"]["ApiKeyScopeDto"][];
+            configSchema?: components["schemas"]["PluginConfigFieldDto"][];
+            setupSteps?: string[];
         };
         PluginResultRequest: {
             deliveryRef?: string;
@@ -5559,6 +5784,16 @@ export interface components {
         };
         UpdateUserRoleRequest: {
             role?: string;
+        };
+        ValidatePluginManifestRequest: {
+            manifestJson?: string;
+        };
+        ValidatePluginManifestResponse: {
+            valid?: boolean;
+            manifest?: null | components["schemas"]["PluginManifestDto"];
+            errors?: string[];
+            warnings?: string[];
+            includesGuestPii?: boolean;
         };
         VerifyPvqRequest: {
             email?: string;

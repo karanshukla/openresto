@@ -657,6 +657,18 @@ namespace OpenRestoApi.Migrations
                     b.Property<DateTime?>("LastSeenAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ManifestId")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ManifestJson")
+                        .HasMaxLength(16384)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ManifestVersion")
+                        .HasMaxLength(32)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -686,6 +698,8 @@ namespace OpenRestoApi.Migrations
 
                     b.HasIndex("ApiKeyId")
                         .IsUnique();
+
+                    b.HasIndex("ManifestId");
 
                     b.HasIndex("RestaurantId");
 

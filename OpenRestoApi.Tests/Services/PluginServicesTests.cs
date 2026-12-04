@@ -355,4 +355,60 @@ public sealed class PluginServicesTests
             AuditActions.PluginDeliveryExpired, plugin.Id, "Bridge", "bridge",
             null, "Bridge", It.IsAny<string>(), 408, It.IsAny<CancellationToken>()), Times.Once);
     }
+
+    [Fact]
+    public void BuiltInCatalog_ContainsValidReceiptPrinterManifest()
+    {
+        Assert.NotEmpty(BuiltInPluginCatalog.All);
+        (string Category, PluginManifestDto Manifest)? printer = BuiltInPluginCatalog.FindById(BuiltInPluginCatalog.ReceiptPrinterId);
+        Assert.NotNull(printer);
+        Assert.Equal("hardware", printer.Value.Category);
+
+        ValidatePluginManifestResponse result = PluginManifestValidator.ValidateManifest(printer.Value.Manifest);
+        Assert.True(result.Valid, string.Join("; ", result.Errors));
+        Assert.True(result.IncludesGuestPii);
+        Assert.Equal("pull", result.Manifest!.Transport);
+        Assert.Contains(result.Manifest.ConfigSchema, f => f.Key == "printerAlias");
+        Assert.Contains(result.Manifest.ConfigSchema, f => f.Key == "receiptLocale");
+    }
+
+    [Fact]
+    public void ManifestValidator_RejectsInvalidManifestsAndEnforcesConfigSchema()
+    {
+        ValidatePluginManifestResponse badVersion = PluginManifestValidator.ParseAndValidate(
+            """{"schemaVersion":99,"id":"bad","name":"Bad","transport":"ftp","events":[],"homepageUrl":"javascript:alert(1)"}""");
+        Assert.False(badVersion.Valid);
+        Assert.Contains(badVersion.Errors, e => e.Contains("schemaVersion"));
+        Assert.Contains(badVersion.Errors, e => e.Contains("transport"));
+        Assert.Contains(badVersion.Errors, e => e.Contains("homepageUrl"));
+
+        PluginManifestDto printerManifest = BuiltInPluginCatalog.FindById(BuiltInPluginCatalog.ReceiptPrinterId)!.Value.Manifest;
+
+        Dictionary<string, JsonElement>? defaults = PluginManifestValidator.ValidateAndNormalizeConfig(
+            printerManifest, null, applyDefaults: true);
+        Assert.NotNull(defaults);
+        Assert.Equal("bar", defaults["printerAlias"].GetString());
+        Assert.Equal("en", defaults["receiptLocale"].GetString());
+        Assert.True(defaults["includeSpecialRequests"].GetBoolean());
+
+        Assert.Throws<OpenRestoApi.Core.Application.Exceptions.ValidationException>(() =>
+            PluginManifestValidator.ValidateAndNormalizeConfig(
+                printerManifest,
+                new Dictionary<string, JsonElement>
+                {
+                    ["printerAlias"] = JsonSerializer.SerializeToElement("bad alias with spaces!"),
+                    ["receiptLocale"] = JsonSerializer.SerializeToElement("en"),
+                },
+                applyDefaults: false));
+
+        Assert.Throws<OpenRestoApi.Core.Application.Exceptions.ValidationException>(() =>
+            PluginManifestValidator.ValidateAndNormalizeConfig(
+                printerManifest,
+                new Dictionary<string, JsonElement>
+                {
+                    ["printerAlias"] = JsonSerializer.SerializeToElement("bar"),
+                    ["receiptLocale"] = JsonSerializer.SerializeToElement("zz"),
+                },
+                applyDefaults: false));
+    }
 }

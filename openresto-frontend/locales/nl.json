@@ -2289,7 +2289,37 @@
           "warning": "Kopieer deze inloggegevens nu — ze worden slechts één keer getoond.",
           "apiKeyLabel": "API-sleutel (X-API-Key-header)",
           "webhookSecretLabel": "Webhook-handtekeninggeheim (X-OpenResto-Signature)",
-          "doneButton": "Gereed"
+          "doneButton": "Gereed",
+          "agentConfigLabel": "Voorbeeld agent config.json",
+          "setupStepsLabel": "Installatiestappen"
+        },
+        "catalogTitle": "Ingebouwde plugins",
+        "catalogSubtitle": "Officiële integraties klaar om met één klik te installeren, of importeer een extern openresto-plugin.json-manifest.",
+        "builtInBadge": "Ingebouwd",
+        "installedCountBadge": "{{count}} geïnstalleerd",
+        "catalogInstallButton": "Installeren uit catalogus",
+        "installedTitle": "Geïnstalleerde plugins",
+        "configureButton": "Configureren",
+        "exportManifestButton": "Manifest exporteren",
+        "importManifestButton": "Manifest importeren",
+        "updatedMessage": "Plugin \"{{name}}\" bijgewerkt.",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Deel dit openresto-plugin.json-manifest zodat andere OpenResto-instanties dezelfde pluginconfiguratie kunnen importeren.",
+        "replayConfirmTitle": "Deze levering opnieuw uitvoeren?",
+        "replayConfirmBody": "Maakt een nieuwe levering aan met een nieuw ID. Bij bonprinters wordt een bon met herdruk-kop afgedrukt.",
+        "importModal": {
+          "title": "Plugin-manifest importeren",
+          "catalogTitle": "{{name}} installeren",
+          "subtitle": "Plak een openresto-plugin.json-manifest of kies een .json-bestand om rechten en instellingen te controleren vóór installatie.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mijn-plugin\", ... }",
+          "validateButton": "Manifest valideren",
+          "uploadFileButton": "Kies .json-bestand",
+          "manifestRequired": "Plak of upload eerst een plugin-manifest.",
+          "piiWarning": "Deze plugin vraagt toegang tot gastgegevens (namen, e-mailadressen en opmerkingen)."
+        },
+        "configModal": {
+          "title": "Configureren · {{name}}",
+          "saveButton": "Opslaan"
         }
       }
     },

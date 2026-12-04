@@ -30,6 +30,29 @@ public sealed class PluginsController(PluginService plugins) : ControllerBase
     public async Task<ActionResult<PluginDto>> GetById(int id)
         => Ok(await plugins.GetByIdAsync(id));
 
+    [HttpGet("catalog")]
+    [EnableRateLimiting("public")]
+    public async Task<ActionResult<List<PluginCatalogItemDto>>> GetCatalog()
+        => Ok(await plugins.GetCatalogAsync());
+
+    [HttpPost("manifest/validate")]
+    [EnableRateLimiting("public")]
+    public ActionResult<ValidatePluginManifestResponse> ValidateManifest([FromBody] ValidatePluginManifestRequest request)
+        => Ok(plugins.ValidateManifest(request));
+
+    [HttpPost("import")]
+    public async Task<ActionResult<PluginCredentialsDto>> ImportManifest([FromBody] ImportPluginManifestRequest request)
+    {
+        Response.Headers.CacheControl = "no-store";
+        PluginCredentialsDto installed = await plugins.ImportManifestAsync(request);
+        return CreatedAtAction(nameof(GetById), new { id = installed.Plugin.Id }, installed);
+    }
+
+    [HttpGet("{id:int}/manifest")]
+    [EnableRateLimiting("public")]
+    public async Task<ActionResult<PluginManifestDto>> ExportManifest(int id)
+        => Ok(await plugins.ExportManifestAsync(id));
+
     [HttpPost]
     public async Task<ActionResult<PluginCredentialsDto>> Install([FromBody] InstallPluginRequest request)
     {

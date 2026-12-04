@@ -2289,7 +2289,37 @@
           "warning": "Copy these credentials now — they are only shown once and cannot be retrieved again.",
           "apiKeyLabel": "API key (X-API-Key header)",
           "webhookSecretLabel": "Webhook signing secret (X-OpenResto-Signature)",
-          "doneButton": "Done"
+          "doneButton": "Done",
+          "agentConfigLabel": "Sample agent config.json",
+          "setupStepsLabel": "Setup steps"
+        },
+        "catalogTitle": "Built-in plugins",
+        "catalogSubtitle": "Official integrations ready to install with one click, or import any third-party openresto-plugin.json manifest.",
+        "builtInBadge": "Built-in",
+        "installedCountBadge": "{{count}} installed",
+        "catalogInstallButton": "Install from catalog",
+        "installedTitle": "Installed plugins",
+        "configureButton": "Configure",
+        "exportManifestButton": "Export manifest",
+        "importManifestButton": "Import manifest",
+        "updatedMessage": "Updated plugin \"{{name}}\".",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Share this openresto-plugin.json manifest so other OpenResto instances can import the same plugin setup.",
+        "replayConfirmTitle": "Replay this delivery?",
+        "replayConfirmBody": "This creates a new delivery with a fresh ID. For receipt printers, this prints a ticket marked as a reprint.",
+        "importModal": {
+          "title": "Import plugin manifest",
+          "catalogTitle": "Install {{name}}",
+          "subtitle": "Paste an openresto-plugin.json manifest or upload a .json file to validate its scopes and settings before installing.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"my-plugin\", ... }",
+          "validateButton": "Validate manifest",
+          "uploadFileButton": "Choose .json file",
+          "manifestRequired": "Paste or upload a plugin manifest first.",
+          "piiWarning": "This plugin requests guest identity access (names, emails, and special requests)."
+        },
+        "configModal": {
+          "title": "Configure · {{name}}",
+          "saveButton": "Save"
         }
       }
     },

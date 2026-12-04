@@ -24,6 +24,9 @@ public class PluginDto
     public string? WebhookUrl { get; set; }
     public bool HasWebhookSecret { get; set; }
     public Dictionary<string, JsonElement>? Config { get; set; }
+    public string? ManifestId { get; set; }
+    public string? ManifestVersion { get; set; }
+    public PluginManifestDto? Manifest { get; set; }
     public bool Enabled { get; set; }
     public int ConsecutiveFailures { get; set; }
     public DateTime? AutoPausedAt { get; set; }

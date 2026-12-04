@@ -246,8 +246,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             p.Property(x => x.WebhookUrl).HasMaxLength(PluginPolicy.MaxWebhookUrlLength);
             p.Property(x => x.EncryptedWebhookSecret).HasMaxLength(PluginPolicy.MaxEncryptedSecretLength);
             p.Property(x => x.ConfigJson).HasMaxLength(PluginPolicy.MaxConfigJsonLength);
+            p.Property(x => x.ManifestId).HasMaxLength(PluginPolicy.MaxManifestIdLength);
+            p.Property(x => x.ManifestVersion).HasMaxLength(PluginPolicy.MaxManifestVersionLength);
+            p.Property(x => x.ManifestJson).HasMaxLength(PluginPolicy.MaxManifestJsonLength);
             p.HasIndex(x => x.Slug).IsUnique();
             p.HasIndex(x => x.ApiKeyId).IsUnique();
+            p.HasIndex(x => x.ManifestId);
             p.HasIndex(x => new { x.Enabled, x.RestaurantId });
         });
 

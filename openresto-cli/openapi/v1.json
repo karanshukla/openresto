@@ -2901,6 +2901,183 @@
         }
       }
     },
+    "/api/admin/plugins/catalog": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PluginCatalogItemDto"
+                  }
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PluginCatalogItemDto"
+                  }
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PluginCatalogItemDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/plugins/manifest/validate": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidatePluginManifestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidatePluginManifestRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidatePluginManifestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatePluginManifestResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatePluginManifestResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidatePluginManifestResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/plugins/import": {
+      "post": {
+        "tags": [
+          "Plugins"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPluginManifestRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPluginManifestRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportPluginManifestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginCredentialsDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginCredentialsDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginCredentialsDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/plugins/{id}/manifest": {
+      "get": {
+        "tags": [
+          "Plugins"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginManifestDto"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginManifestDto"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PluginManifestDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/plugins/{id}/enabled": {
       "post": {
         "tags": [
@@ -5347,6 +5524,72 @@
         "type": "string",
         "format": "binary"
       },
+      "ImportPluginManifestRequest": {
+        "type": "object",
+        "properties": {
+          "catalogId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manifestJson": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "restaurantId": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "events": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "includeGuestPii": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "webhookUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "config": {
+            "type": [
+              "null",
+              "object"
+            ]
+          }
+        },
+        "description": "Installs a plugin either from the built-in catalog (string? ImportPluginManifestRequest.CatalogId) or from an\nimported \u0060openresto-plugin.json\u0060 document (string? ImportPluginManifestRequest.ManifestJson)."
+      },
       "InstallPluginRequest": {
         "type": "object",
         "properties": {
@@ -5544,6 +5787,29 @@
           }
         }
       },
+      "PluginCatalogItemDto": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "$ref": "#/components/schemas/PluginManifestDto"
+          },
+          "builtIn": {
+            "type": "boolean"
+          },
+          "category": {
+            "type": "string"
+          },
+          "installedCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Entry returned by \u0060GET /api/admin/plugins/catalog\u0060 for OOB installable plugins."
+      },
       "PluginClaimDto": {
         "type": "object",
         "properties": {
@@ -5602,6 +5868,62 @@
           }
         },
         "description": "Atomic work item handed to a pull-with-lease plugin on \u0060POST /api/plugins/v1/claim\u0060."
+      },
+      "PluginConfigFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "One of \u0060string\u0060, \u0060boolean\u0060, \u0060select\u0060, or \u0060number\u0060."
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "placeholder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "helpText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pattern": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "options": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Declarative configuration field in an \u0060openresto-plugin.json\u0060 manifest.\nAllows the admin UI to render and validate settings for any built-in or third-party plugin\nwithout custom frontend code per integration."
       },
       "PluginCredentialsDto": {
         "type": "object",
@@ -5826,6 +6148,28 @@
               "object"
             ]
           },
+          "manifestId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manifestVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manifest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PluginManifestDto"
+              }
+            ]
+          },
           "enabled": {
             "type": "boolean"
           },
@@ -5864,6 +6208,74 @@
           }
         },
         "description": "An installed plugin as surfaced to the admin UI \u2014 never exposes secrets or API keys."
+      },
+      "PluginManifestDto": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "author": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "homepageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "transport": {
+            "type": "string"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiKeyScopeDto"
+            }
+          },
+          "configSchema": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PluginConfigFieldDto"
+            }
+          },
+          "setupSteps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "description": "Standardized \u0060openresto-plugin.json\u0060 manifest format (schemaVersion 1).\nUsed identically by built-in OOB plugins and externally imported community plugins."
       },
       "PluginResultRequest": {
         "type": "object",
@@ -6794,6 +7206,47 @@
         "properties": {
           "role": {
             "type": "string"
+          }
+        }
+      },
+      "ValidatePluginManifestRequest": {
+        "type": "object",
+        "properties": {
+          "manifestJson": {
+            "type": "string"
+          }
+        }
+      },
+      "ValidatePluginManifestResponse": {
+        "type": "object",
+        "properties": {
+          "valid": {
+            "type": "boolean"
+          },
+          "manifest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PluginManifestDto"
+              }
+            ]
+          },
+          "errors": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "includesGuestPii": {
+            "type": "boolean"
           }
         }
       },

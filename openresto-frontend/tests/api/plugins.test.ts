@@ -1,5 +1,8 @@
 import {
+  adminExportPluginManifest,
+  adminImportPluginManifest,
   adminInstallPlugin,
+  adminListPluginCatalog,
   adminListPluginDeliveries,
   adminListPlugins,
   adminReplayPluginDelivery,
@@ -8,6 +11,7 @@ import {
   adminSetPluginEnabled,
   adminUninstallPlugin,
   adminUpdatePlugin,
+  adminValidatePluginManifest,
 } from "@/api/plugins";
 import * as client from "@/api/client";
 
@@ -36,6 +40,54 @@ describe("api/plugins", () => {
   it("returns null on list error", async () => {
     mocked.get.mockResolvedValueOnce(jsonResponse({}, 500));
     expect(await adminListPlugins()).toBeNull();
+  });
+
+  it("lists built-in catalog, validates, imports, and exports manifests", async () => {
+    mocked.get.mockResolvedValueOnce(
+      jsonResponse([
+        {
+          builtIn: true,
+          category: "hardware",
+          installedCount: 0,
+          manifest: { id: "receipt-printer" },
+        },
+      ])
+    );
+    const catalog = await adminListPluginCatalog();
+    expect(mocked.get).toHaveBeenCalledWith("/admin/plugins/catalog");
+    expect(catalog).toHaveLength(1);
+
+    mocked.post.mockResolvedValueOnce(
+      jsonResponse({
+        valid: true,
+        manifest: { id: "slack" },
+        errors: [],
+        warnings: [],
+        includesGuestPii: false,
+      })
+    );
+    const validated = await adminValidatePluginManifest('{"schemaVersion":1}');
+    expect(mocked.post).toHaveBeenCalledWith("/admin/plugins/manifest/validate", {
+      manifestJson: '{"schemaVersion":1}',
+    });
+    expect(validated.ok).toBe(true);
+
+    mocked.post.mockResolvedValueOnce(
+      jsonResponse(
+        { plugin: { id: 3, name: "Receipt Printer" }, apiKey: "orst_3_key", webhookSecret: null },
+        201
+      )
+    );
+    const imported = await adminImportPluginManifest({ catalogId: "receipt-printer" });
+    expect(mocked.post).toHaveBeenCalledWith("/admin/plugins/import", {
+      catalogId: "receipt-printer",
+    });
+    expect(imported.ok).toBe(true);
+
+    mocked.get.mockResolvedValueOnce(jsonResponse({ schemaVersion: 1, id: "receipt-printer" }));
+    const exported = await adminExportPluginManifest(3);
+    expect(mocked.get).toHaveBeenCalledWith("/admin/plugins/3/manifest");
+    expect(exported.ok).toBe(true);
   });
 
   it("installs a plugin and returns credentials", async () => {

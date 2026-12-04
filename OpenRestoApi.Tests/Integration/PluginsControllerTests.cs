@@ -228,6 +228,120 @@ public sealed class PluginsControllerTests(TestWebAppFactory factory) : IClassFi
         Assert.Equal(HttpStatusCode.BadRequest, (await hookClient.PostAsync("/api/plugins/v1/claim", null)).StatusCode);
     }
 
+    [Fact]
+    public async Task PluginCatalog_AndManifestImportExport_WorkEndToEnd()
+    {
+        using HttpClient owner = factory.CreateAuthenticatedClient();
+
+        // 1. Catalog exposes the OOB Receipt Printer plugin.
+        List<PluginCatalogItemDto> catalog = (await owner.GetFromJsonAsync<List<PluginCatalogItemDto>>("/api/admin/plugins/catalog", JsonOptions))!;
+        PluginCatalogItemDto? printerItem = catalog.FirstOrDefault(c => c.Manifest.Id == BuiltInPluginCatalog.ReceiptPrinterId);
+        Assert.NotNull(printerItem);
+        Assert.True(printerItem.BuiltIn);
+        int initialInstalled = printerItem.InstalledCount;
+
+        // 2. Install OOB Receipt Printer from catalog with custom config.
+        using HttpResponseMessage installRes = await owner.PostAsJsonAsync("/api/admin/plugins/import", new ImportPluginManifestRequest
+        {
+            CatalogId = BuiltInPluginCatalog.ReceiptPrinterId,
+            Config = new Dictionary<string, JsonElement>
+            {
+                ["printerAlias"] = JsonSerializer.SerializeToElement("kitchen"),
+                ["receiptLocale"] = JsonSerializer.SerializeToElement("nl"),
+                ["includeSpecialRequests"] = JsonSerializer.SerializeToElement(false),
+            },
+        });
+        Assert.Equal(HttpStatusCode.Created, installRes.StatusCode);
+        PluginCredentialsDto installed = (await installRes.Content.ReadFromJsonAsync<PluginCredentialsDto>(JsonOptions))!;
+        Assert.Equal(BuiltInPluginCatalog.ReceiptPrinterId, installed.Plugin.ManifestId);
+        Assert.NotNull(installed.Plugin.Manifest);
+        Assert.Equal("kitchen", installed.Plugin.Config!["printerAlias"].GetString());
+        Assert.Equal("nl", installed.Plugin.Config!["receiptLocale"].GetString());
+
+        // Agent receives the configured printer settings via /api/plugins/v1/self.
+        using HttpClient agent = CreateApiKeyClient(installed.ApiKey);
+        PluginSelfDto self = (await agent.GetFromJsonAsync<PluginSelfDto>("/api/plugins/v1/self", JsonOptions))!;
+        Assert.Equal("kitchen", self.Config!["printerAlias"].GetString());
+        Assert.Equal("nl", self.Config!["receiptLocale"].GetString());
+
+        // Schema-enforced PATCH rejects invalid receiptLocale and accepts valid update.
+        using HttpResponseMessage badPatch = await owner.PatchAsJsonAsync($"/api/admin/plugins/{installed.Plugin.Id}", new UpdatePluginRequest
+        {
+            Config = new Dictionary<string, JsonElement>
+            {
+                ["printerAlias"] = JsonSerializer.SerializeToElement("kitchen"),
+                ["receiptLocale"] = JsonSerializer.SerializeToElement("invalid"),
+            },
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, badPatch.StatusCode);
+
+        using HttpResponseMessage goodPatch = await owner.PatchAsJsonAsync($"/api/admin/plugins/{installed.Plugin.Id}", new UpdatePluginRequest
+        {
+            Config = new Dictionary<string, JsonElement>
+            {
+                ["printerAlias"] = JsonSerializer.SerializeToElement("bar"),
+                ["receiptLocale"] = JsonSerializer.SerializeToElement("de"),
+                ["includeSpecialRequests"] = JsonSerializer.SerializeToElement(true),
+            },
+        });
+        goodPatch.EnsureSuccessStatusCode();
+        PluginDto updated = (await goodPatch.Content.ReadFromJsonAsync<PluginDto>(JsonOptions))!;
+        Assert.Equal("bar", updated.Config!["printerAlias"].GetString());
+
+        // 3. Dry-run validate an external community manifest and import it with PII stripped.
+        const string externalManifest = """
+        {
+          "schemaVersion": 1,
+          "id": "slack-notifier",
+          "name": "Slack Booking Alerts",
+          "version": "1.2.0",
+          "description": "Posts reservation alerts to a Slack channel webhook.",
+          "author": "Community",
+          "homepageUrl": "https://example.com/slack-plugin",
+          "transport": "webhook",
+          "events": ["booking.created", "booking.cancelled"],
+          "scopes": [
+            { "resource": "bookings", "access": "read" },
+            { "resource": "guests", "access": "read" }
+          ],
+          "configSchema": [
+            { "key": "channel", "label": "Channel", "type": "string", "required": true, "defaultValue": "#bookings" }
+          ]
+        }
+        """;
+
+        using HttpResponseMessage validateRes = await owner.PostAsJsonAsync("/api/admin/plugins/manifest/validate", new ValidatePluginManifestRequest
+        {
+            ManifestJson = externalManifest,
+        });
+        validateRes.EnsureSuccessStatusCode();
+        ValidatePluginManifestResponse validated = (await validateRes.Content.ReadFromJsonAsync<ValidatePluginManifestResponse>(JsonOptions))!;
+        Assert.True(validated.Valid);
+        Assert.True(validated.IncludesGuestPii);
+        Assert.NotEmpty(validated.Warnings);
+
+        using HttpResponseMessage importExtRes = await owner.PostAsJsonAsync("/api/admin/plugins/import", new ImportPluginManifestRequest
+        {
+            ManifestJson = externalManifest,
+            WebhookUrl = "https://hooks.example.com/slack",
+            IncludeGuestPii = false,
+        });
+        Assert.Equal(HttpStatusCode.Created, importExtRes.StatusCode);
+        PluginCredentialsDto extInstalled = (await importExtRes.Content.ReadFromJsonAsync<PluginCredentialsDto>(JsonOptions))!;
+        Assert.Equal("slack-notifier", extInstalled.Plugin.ManifestId);
+        Assert.DoesNotContain(extInstalled.Plugin.Scopes, s => s.Resource == ApiKeyScopes.Guests);
+        Assert.Equal("#bookings", extInstalled.Plugin.Config!["channel"].GetString());
+
+        // 4. Export manifest returns the stored manifest cleanly.
+        PluginManifestDto exported = (await owner.GetFromJsonAsync<PluginManifestDto>($"/api/admin/plugins/{extInstalled.Plugin.Id}/manifest", JsonOptions))!;
+        Assert.Equal("slack-notifier", exported.Id);
+        Assert.Equal("1.2.0", exported.Version);
+
+        // 5. Catalog installedCount reflects the installed OOB Receipt Printer.
+        List<PluginCatalogItemDto> catalogAfter = (await owner.GetFromJsonAsync<List<PluginCatalogItemDto>>("/api/admin/plugins/catalog", JsonOptions))!;
+        Assert.Equal(initialInstalled + 1, catalogAfter.Single(c => c.Manifest.Id == BuiltInPluginCatalog.ReceiptPrinterId).InstalledCount);
+    }
+
     private async Task<int> CountAuditEntriesAsync(int pluginId)
         => (await GetPluginAuditActionsAsync(pluginId)).Count;
 

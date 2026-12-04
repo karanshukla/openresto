@@ -33,6 +33,15 @@ public class Plugin
     /// <summary>Optional non-secret JSON configuration object surfaced to the plugin via <c>/api/plugins/v1/self</c>.</summary>
     public string? ConfigJson { get; set; }
 
+    /// <summary>Optional manifest identifier (e.g. <c>receipt-printer</c>) when installed from the catalog or an imported manifest.</summary>
+    public string? ManifestId { get; set; }
+
+    /// <summary>Optional semantic version string declared by the plugin manifest.</summary>
+    public string? ManifestVersion { get; set; }
+
+    /// <summary>Sanitized <c>openresto-plugin.json</c> manifest snapshot stored for dynamic settings editing and export.</summary>
+    public string? ManifestJson { get; set; }
+
     /// <summary>The dedicated scoped API key minted for this plugin.</summary>
     public int? ApiKeyId { get; set; }
     public AdminApiKey? ApiKey { get; set; }

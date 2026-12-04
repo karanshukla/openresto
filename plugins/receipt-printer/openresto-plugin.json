@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "id": "receipt-printer",
+  "name": "Receipt Printer",
+  "version": "1.0.0",
+  "description": "Prints reservation tickets (new, updated, cancelled, and test) to local ESC/POS thermal printers via an outbound HTTPS pull agent.",
+  "author": "OpenResto",
+  "homepageUrl": "https://github.com/karanshukla/openresto/tree/main/plugins/receipt-printer",
+  "transport": "pull",
+  "events": ["booking.created", "booking.updated", "booking.cancelled"],
+  "scopes": [
+    {
+      "resource": "bookings",
+      "access": "read"
+    },
+    {
+      "resource": "guests",
+      "access": "read"
+    }
+  ],
+  "configSchema": [
+    {
+      "key": "printerAlias",
+      "label": "Printer alias",
+      "type": "string",
+      "required": true,
+      "defaultValue": "bar",
+      "placeholder": "bar",
+      "pattern": "^[A-Za-z0-9_-]{1,64}$",
+      "helpText": "Local alias mapped to a TCP printer address in the print agent's config.json (e.g. bar, kitchen)."
+    },
+    {
+      "key": "receiptLocale",
+      "label": "Receipt language",
+      "type": "select",
+      "required": true,
+      "defaultValue": "en",
+      "options": ["en", "nl", "de", "fr", "es"],
+      "helpText": "Language used for headings and labels on printed reservation receipts."
+    },
+    {
+      "key": "includeSpecialRequests",
+      "label": "Include special requests",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": true,
+      "helpText": "Print guest dietary notes and special requests on the ticket when guest access is enabled."
+    }
+  ],
+  "setupSteps": [
+    "Save the one-time API key to a root-only file (mode 0600) on the host running openresto-print-agent.",
+    "Configure config.json with your OpenResto HTTPS origin and map the printer alias to your local ESC/POS printer (host:9100).",
+    "Start openresto-print-agent and verify the status indicator turns Online in OpenResto.",
+    "Click Test to print a sample receipt and check physical paper output before enabling automatic printing."
+  ]
+}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, Switch, View } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Switch, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import Input from "@/components/common/Input";
@@ -19,7 +19,9 @@ import type { ApiKeyScope } from "@/api/apiKeys";
 import {
   PLUGIN_EVENTS,
   PLUGIN_TRANSPORTS,
+  adminExportPluginManifest,
   adminInstallPlugin,
+  adminListPluginCatalog,
   adminListPluginDeliveries,
   adminListPlugins,
   adminReplayPluginDelivery,
@@ -27,12 +29,16 @@ import {
   adminSendPluginTest,
   adminSetPluginEnabled,
   adminUninstallPlugin,
+  type PluginCatalogItemDto,
   type PluginCredentialsDto,
   type PluginDeliveryDto,
   type PluginDto,
   type PluginTransport,
 } from "@/api/plugins";
 import { PluginCredentialsModal } from "./PluginCredentialsModal";
+import { PluginImportModal } from "./PluginImportModal";
+import { PluginConfigModal } from "./PluginConfigModal";
+import { copyToClipboard } from "./clipboard";
 import { AccordionCardHeader } from "./AccordionCardHeader";
 import { styles as settingsStyles } from "./settings.styles";
 import { styles } from "./PluginsCard.styles";
@@ -74,34 +80,50 @@ export function PluginsCard({
   const surface2 = isDark ? "#252729" : "#f9fafb";
 
   const [plugins, setPlugins] = useState<PluginDto[]>([]);
+  const [catalog, setCatalog] = useState<PluginCatalogItemDto[]>([]);
   const [restaurants, setRestaurants] = useState<RestaurantDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = usePersistedState("settings:plugins:expanded", true);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [importCatalogItem, setImportCatalogItem] = useState<PluginCatalogItemDto | null>(null);
+  const [configTarget, setConfigTarget] = useState<PluginDto | null>(null);
+  const [exportedManifest, setExportedManifest] = useState<{ name: string; json: string } | null>(
+    null
+  );
+  const [copiedExport, setCopiedExport] = useState(false);
   const [draft, setDraft] = useState<InstallDraft>(emptyDraft());
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [credentials, setCredentials] = useState<PluginCredentialsDto | null>(null);
   const [uninstallTarget, setUninstallTarget] = useState<PluginDto | null>(null);
   const [rotateTarget, setRotateTarget] = useState<PluginDto | null>(null);
+  const [replayTarget, setReplayTarget] = useState<{
+    plugin: PluginDto;
+    deliveryRef: string;
+  } | null>(null);
   const [deliveriesPlugin, setDeliveriesPlugin] = useState<PluginDto | null>(null);
   const [deliveries, setDeliveries] = useState<PluginDeliveryDto[]>([]);
   const [deliveriesLoading, setDeliveriesLoading] = useState(false);
   const [problemsOnly, setProblemsOnly] = useState(false);
 
   const reload = async () => {
-    const list = await adminListPlugins();
+    const [list, cat] = await Promise.all([adminListPlugins(), adminListPluginCatalog()]);
     if (list) setPlugins(list);
     else setMsg({ text: t("admin.settings.plugins.loadFailed"), ok: false });
+    if (cat) setCatalog(cat);
   };
 
   useEffect(() => {
-    Promise.all([adminListPlugins(), fetchRestaurants()]).then(([list, locs]) => {
-      if (list) setPlugins(list);
-      else setMsg({ text: t("admin.settings.plugins.loadFailed"), ok: false });
-      setRestaurants(locs);
-      setLoading(false);
-    });
+    Promise.all([adminListPlugins(), adminListPluginCatalog(), fetchRestaurants()]).then(
+      ([list, cat, locs]) => {
+        if (list) setPlugins(list);
+        else setMsg({ text: t("admin.settings.plugins.loadFailed"), ok: false });
+        if (cat) setCatalog(cat);
+        setRestaurants(locs);
+        setLoading(false);
+      }
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -121,6 +143,21 @@ export function PluginsCard({
     setProblemsOnly(false);
     setDeliveries([]);
     void loadDeliveries(plugin, false);
+  };
+
+  const handleExportManifest = async (plugin: PluginDto) => {
+    setBusy(true);
+    const res = await adminExportPluginManifest(plugin.id);
+    setBusy(false);
+    if (!res.ok) {
+      setMsg({ text: res.message, ok: false });
+      return;
+    }
+    setCopiedExport(false);
+    setExportedManifest({
+      name: plugin.name,
+      json: JSON.stringify(res.data, null, 2),
+    });
   };
 
   const toggleEvent = (eventType: string) => {
@@ -289,6 +326,88 @@ export function PluginsCard({
                 </ThemedText>
               )}
 
+              {catalog.length > 0 && (
+                <View style={{ gap: 8 }} testID="plugin-catalog-section">
+                  <ThemedText style={settingsStyles.fieldLabel}>
+                    {t("admin.settings.plugins.catalogTitle")}
+                  </ThemedText>
+                  <ThemedText style={[styles.metaText, { color: mutedColor }]}>
+                    {t("admin.settings.plugins.catalogSubtitle")}
+                  </ThemedText>
+                  <View style={styles.list}>
+                    {catalog.map((item) => (
+                      <View
+                        key={item.manifest.id}
+                        style={[
+                          settingsStyles.tile,
+                          styles.pluginTile,
+                          { borderColor, backgroundColor: surface2 },
+                        ]}
+                        testID={`catalog-plugin-${item.manifest.id}`}
+                      >
+                        <View style={settingsStyles.tileCopy}>
+                          <View style={styles.headerRow}>
+                            <ThemedText style={settingsStyles.tileTitle}>
+                              {item.manifest.name}
+                            </ThemedText>
+                            <View style={[styles.badge, { backgroundColor: `${primaryColor}1A` }]}>
+                              <ThemedText style={[styles.badgeText, { color: primaryColor }]}>
+                                {t("admin.settings.plugins.builtInBadge")}
+                              </ThemedText>
+                            </View>
+                            <View style={[styles.badge, { backgroundColor: `${mutedColor}1A` }]}>
+                              <ThemedText style={[styles.badgeText, { color: mutedColor }]}>
+                                {item.manifest.transport === "pull"
+                                  ? t("admin.settings.plugins.transportPull")
+                                  : t("admin.settings.plugins.transportWebhook")}
+                              </ThemedText>
+                            </View>
+                            {item.installedCount > 0 && (
+                              <View
+                                style={[
+                                  styles.badge,
+                                  { backgroundColor: `${theme.colors.success}1A` },
+                                ]}
+                              >
+                                <ThemedText
+                                  style={[styles.badgeText, { color: theme.colors.success }]}
+                                >
+                                  {t("admin.settings.plugins.installedCountBadge", {
+                                    count: item.installedCount,
+                                  })}
+                                </ThemedText>
+                              </View>
+                            )}
+                          </View>
+                          {item.manifest.description && (
+                            <ThemedText style={[styles.metaText, { color: mutedColor }]}>
+                              {item.manifest.description}
+                            </ThemedText>
+                          )}
+                          <View style={styles.actions}>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              onPress={() => {
+                                setImportCatalogItem(item);
+                                setImportModalOpen(true);
+                              }}
+                              testID={`catalog-install-${item.manifest.id}`}
+                            >
+                              {t("admin.settings.plugins.catalogInstallButton")}
+                            </Button>
+                          </View>
+                        </View>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              )}
+
+              <ThemedText style={settingsStyles.fieldLabel}>
+                {t("admin.settings.plugins.installedTitle")}
+              </ThemedText>
+
               {plugins.length === 0 ? (
                 <ThemedText style={{ color: mutedColor, fontSize: 13 }}>
                   {t("admin.settings.plugins.empty")}
@@ -297,6 +416,7 @@ export function PluginsCard({
                 <View style={styles.list}>
                   {plugins.map((plugin) => {
                     const online = isOnline(plugin);
+                    const configEntries = plugin.config ? Object.entries(plugin.config) : [];
                     return (
                       <View
                         key={plugin.id}
@@ -317,6 +437,14 @@ export function PluginsCard({
                                   : t("admin.settings.plugins.transportWebhook")}
                               </ThemedText>
                             </View>
+                            {plugin.manifestId && (
+                              <View style={[styles.badge, { backgroundColor: `${mutedColor}1A` }]}>
+                                <ThemedText style={[styles.badgeText, { color: mutedColor }]}>
+                                  {plugin.manifestId}
+                                  {plugin.manifestVersion ? ` v${plugin.manifestVersion}` : ""}
+                                </ThemedText>
+                              </View>
+                            )}
                             {plugin.autoPausedAt && (
                               <View
                                 style={[
@@ -386,6 +514,21 @@ export function PluginsCard({
                             )}
                           </View>
 
+                          {configEntries.length > 0 && (
+                            <View style={styles.chipRow}>
+                              {configEntries.map(([k, v]) => (
+                                <View
+                                  key={k}
+                                  style={[styles.badge, { backgroundColor: `${primaryColor}12` }]}
+                                >
+                                  <ThemedText style={[styles.badgeText, { color: primaryColor }]}>
+                                    {k}: {String(v)}
+                                  </ThemedText>
+                                </View>
+                              ))}
+                            </View>
+                          )}
+
                           <View style={styles.chipRow}>
                             {plugin.events.map((ev) => (
                               <View
@@ -409,6 +552,12 @@ export function PluginsCard({
                               })}
                             />
                             <RowTextButton
+                              label={t("admin.settings.plugins.configureButton")}
+                              color={primaryColor}
+                              onPress={() => setConfigTarget(plugin)}
+                              disabled={busy}
+                            />
+                            <RowTextButton
                               label={t("admin.settings.plugins.testButton")}
                               color={primaryColor}
                               onPress={() => void handleTest(plugin)}
@@ -418,6 +567,12 @@ export function PluginsCard({
                               label={t("admin.settings.plugins.deliveriesButton")}
                               color={primaryColor}
                               onPress={() => openDeliveries(plugin)}
+                              disabled={busy}
+                            />
+                            <RowTextButton
+                              label={t("admin.settings.plugins.exportManifestButton")}
+                              color={mutedColor}
+                              onPress={() => void handleExportManifest(plugin)}
                               disabled={busy}
                             />
                             <RowTextButton
@@ -444,6 +599,18 @@ export function PluginsCard({
                 <ButtonRow align="start">
                   <Button variant="primary" size="md" onPress={() => setShowAddForm(true)}>
                     {t("admin.settings.plugins.addButton")}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    tone="neutral"
+                    size="md"
+                    onPress={() => {
+                      setImportCatalogItem(null);
+                      setImportModalOpen(true);
+                    }}
+                    testID="import-plugin-manifest-btn"
+                  >
+                    {t("admin.settings.plugins.importManifestButton")}
                   </Button>
                 </ButtonRow>
               ) : (
@@ -612,11 +779,109 @@ export function PluginsCard({
         </View>
       </AnimatedAccordion>
 
+      <PluginImportModal
+        visible={importModalOpen}
+        catalogItem={importCatalogItem}
+        locationOptions={locationOptions}
+        borderColor={borderColor}
+        mutedColor={mutedColor}
+        onInstalled={(installedCreds) => {
+          setImportModalOpen(false);
+          setImportCatalogItem(null);
+          setPlugins((prev) => [installedCreds.plugin, ...prev]);
+          setCredentials(installedCreds);
+          setMsg({
+            text: t("admin.settings.plugins.installedMessage", {
+              name: installedCreds.plugin.name,
+            }),
+            ok: true,
+          });
+          void reload();
+        }}
+        onDismiss={() => {
+          setImportModalOpen(false);
+          setImportCatalogItem(null);
+        }}
+      />
+
+      <PluginConfigModal
+        visible={configTarget !== null}
+        plugin={configTarget}
+        locationOptions={locationOptions}
+        borderColor={borderColor}
+        mutedColor={mutedColor}
+        onSaved={(updated) => {
+          setPlugins((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+          setConfigTarget(null);
+          setMsg({
+            text: t("admin.settings.plugins.updatedMessage", { name: updated.name }),
+            ok: true,
+          });
+        }}
+        onDismiss={() => setConfigTarget(null)}
+      />
+
       <PluginCredentialsModal
         visible={credentials !== null}
         credentials={credentials}
         onDismiss={() => setCredentials(null)}
       />
+
+      <ModalCard
+        visible={exportedManifest !== null}
+        title={t("admin.settings.plugins.exportModalTitle", {
+          name: exportedManifest?.name ?? "",
+        })}
+        onDismiss={() => setExportedManifest(null)}
+        dismissLabel={t("common.actions.close")}
+        testID="plugin-export-manifest-modal"
+      >
+        {exportedManifest && (
+          <View style={{ gap: 10 }}>
+            <ThemedText style={[styles.metaText, { color: mutedColor }]}>
+              {t("admin.settings.plugins.exportModalHint")}
+            </ThemedText>
+            <View
+              style={{
+                padding: 10,
+                borderRadius: theme.borderRadius.md,
+                borderWidth: 1,
+                borderColor,
+                backgroundColor: surface2,
+              }}
+            >
+              <ThemedText
+                style={{
+                  fontSize: 11,
+                  fontFamily: Platform.OS === "web" ? "monospace" : undefined,
+                }}
+                selectable
+                testID="plugin-export-manifest-json"
+              >
+                {exportedManifest.json}
+              </ThemedText>
+            </View>
+            {Platform.OS === "web" && (
+              <ButtonRow align="start">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  tone="neutral"
+                  icon={copiedExport ? "checkmark" : "copy-outline"}
+                  onPress={async () => {
+                    const ok = await copyToClipboard(exportedManifest.json);
+                    if (ok) setCopiedExport(true);
+                  }}
+                >
+                  {copiedExport
+                    ? t("admin.settings.apiKeys.secretModal.copiedButton")
+                    : t("admin.settings.apiKeys.secretModal.copyButton")}
+                </Button>
+              </ButtonRow>
+            )}
+          </View>
+        )}
+      </ModalCard>
 
       <ConfirmModal
         visible={rotateTarget !== null}
@@ -639,6 +904,20 @@ export function PluginsCard({
         destructive
         onConfirm={() => void handleUninstall()}
         onCancel={() => setUninstallTarget(null)}
+      />
+
+      <ConfirmModal
+        visible={replayTarget !== null}
+        title={t("admin.settings.plugins.replayConfirmTitle")}
+        message={t("admin.settings.plugins.replayConfirmBody")}
+        confirmLabel={t("admin.settings.plugins.replayButton")}
+        onConfirm={() => {
+          if (!replayTarget) return;
+          const target = replayTarget;
+          setReplayTarget(null);
+          void handleReplay(target.plugin, target.deliveryRef);
+        }}
+        onCancel={() => setReplayTarget(null)}
       />
 
       <ModalCard
@@ -686,7 +965,9 @@ export function PluginsCard({
                   <RowTextButton
                     label={t("admin.settings.plugins.replayButton")}
                     color={primaryColor}
-                    onPress={() => void handleReplay(deliveriesPlugin, item.deliveryRef)}
+                    onPress={() =>
+                      setReplayTarget({ plugin: deliveriesPlugin, deliveryRef: item.deliveryRef })
+                    }
                     disabled={busy}
                   />
                 )}

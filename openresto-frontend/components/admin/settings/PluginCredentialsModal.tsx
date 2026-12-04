@@ -11,7 +11,35 @@ import type { PluginCredentialsDto } from "@/api/plugins";
 import { COPY_CONFIRMATION_MS, copyToClipboard } from "./clipboard";
 import { styles } from "./ApiKeySecretModal.styles";
 
-type CopyTarget = "apiKey" | "webhookSecret";
+type CopyTarget = "apiKey" | "webhookSecret" | "configSnippet";
+
+function buildPullConfigSnippet(credentials: PluginCredentialsDto): string {
+  const origin =
+    typeof window !== "undefined" && window.location?.origin
+      ? window.location.origin
+      : "https://reservations.example.org";
+  const alias =
+    typeof credentials.plugin.config?.printerAlias === "string" &&
+    credentials.plugin.config.printerAlias.trim().length > 0
+      ? credentials.plugin.config.printerAlias.trim()
+      : "bar";
+  return JSON.stringify(
+    {
+      server: origin,
+      printers: {
+        [alias]: {
+          address: "192.168.1.50:9100",
+          cut: true,
+          paperWidthMm: 80,
+        },
+      },
+      stateDir: "/var/lib/openresto-print-agent",
+      tokenFile: "/run/credentials/openresto-print-agent.service/token",
+    },
+    null,
+    2
+  );
+}
 
 export function PluginCredentialsModal({
   visible,
@@ -36,6 +64,13 @@ export function PluginCredentialsModal({
   );
 
   if (!credentials) return null;
+
+  const setupSteps = credentials.plugin.manifest?.setupSteps ?? [];
+  const showPrinterSnippet =
+    credentials.plugin.transport === "pull" &&
+    (credentials.plugin.manifestId === "receipt-printer" ||
+      typeof credentials.plugin.config?.printerAlias === "string");
+  const configSnippet = showPrinterSnippet ? buildPullConfigSnippet(credentials) : null;
 
   const handleCopy = async (target: CopyTarget, value: string) => {
     const ok = await copyToClipboard(value);
@@ -132,6 +167,54 @@ export function PluginCredentialsModal({
             )}
           </View>
         </>
+      )}
+
+      {configSnippet && (
+        <>
+          <ThemedText style={{ fontSize: 12, fontWeight: "600", color: colors.muted }}>
+            {t("admin.settings.plugins.credentialsModal.agentConfigLabel")}
+          </ThemedText>
+          <View
+            style={[
+              styles.secretRow,
+              {
+                borderColor: colors.border,
+                backgroundColor: colors.surfaceAlt,
+                alignItems: "flex-start",
+              },
+            ]}
+          >
+            <ThemedText style={styles.secretText} selectable>
+              {configSnippet}
+            </ThemedText>
+            {Platform.OS === "web" && (
+              <Button
+                variant="ghost"
+                size="sm"
+                tone="neutral"
+                icon={copiedTarget === "configSnippet" ? "checkmark" : "copy-outline"}
+                onPress={() => void handleCopy("configSnippet", configSnippet)}
+              >
+                {copiedTarget === "configSnippet"
+                  ? t("admin.settings.apiKeys.secretModal.copiedButton")
+                  : t("admin.settings.apiKeys.secretModal.copyButton")}
+              </Button>
+            )}
+          </View>
+        </>
+      )}
+
+      {setupSteps.length > 0 && (
+        <View style={{ gap: 4 }}>
+          <ThemedText style={{ fontSize: 12, fontWeight: "600", color: colors.muted }}>
+            {t("admin.settings.plugins.credentialsModal.setupStepsLabel")}
+          </ThemedText>
+          {setupSteps.map((step, idx) => (
+            <ThemedText key={idx} style={{ fontSize: 12, color: colors.muted }}>
+              {idx + 1}. {step}
+            </ThemedText>
+          ))}
+        </View>
       )}
 
       {failedTarget && (

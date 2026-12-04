@@ -45,7 +45,144 @@ public class PluginService(
         return ToDto(plugin, counts.GetValueOrDefault(plugin.Id));
     }
 
-    public async Task<PluginCredentialsDto> InstallAsync(InstallPluginRequest req)
+    public async Task<List<PluginCatalogItemDto>> GetCatalogAsync()
+    {
+        List<Plugin> installed = await pluginRepository.GetAllAsync(null);
+        Dictionary<string, int> countsByManifestId = installed
+            .Where(p => !string.IsNullOrWhiteSpace(p.ManifestId))
+            .GroupBy(p => p.ManifestId!, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+
+        return BuiltInPluginCatalog.All
+            .Select(entry => new PluginCatalogItemDto
+            {
+                Manifest = entry.Manifest,
+                BuiltIn = true,
+                Category = entry.Category,
+                InstalledCount = countsByManifestId.GetValueOrDefault(entry.Manifest.Id),
+            })
+            .ToList();
+    }
+
+    public ValidatePluginManifestResponse ValidateManifest(ValidatePluginManifestRequest req)
+    {
+        _audit.Suppress();
+        return PluginManifestValidator.ParseAndValidate(req.ManifestJson);
+    }
+
+    public async Task<PluginManifestDto> ExportManifestAsync(int id)
+    {
+        Plugin plugin = await RequirePluginAsync(id);
+        PluginManifestDto? stored = PluginManifestValidator.ParseStored(plugin.ManifestJson);
+        if (stored is not null)
+        {
+            return stored;
+        }
+
+        return new PluginManifestDto
+        {
+            SchemaVersion = PluginManifestValidator.SupportedSchemaVersion,
+            Id = plugin.Slug,
+            Name = plugin.Name,
+            Version = "1.0.0",
+            Description = plugin.Description,
+            Transport = plugin.Transport.ToString().ToLowerInvariant(),
+            Events = PluginEventPayloadBuilder.ParseEvents(plugin.EventsJson),
+            Scopes = plugin.ApiKey is not null ? ApiKeyScopeDto.ParseList(plugin.ApiKey.ScopesJson) : DefaultScopes(),
+            ConfigSchema = [],
+            SetupSteps = [],
+        };
+    }
+
+    public async Task<PluginCredentialsDto> ImportManifestAsync(ImportPluginManifestRequest req)
+    {
+        PluginManifestDto manifest;
+        if (!string.IsNullOrWhiteSpace(req.CatalogId))
+        {
+            (string Category, PluginManifestDto Manifest)? entry = BuiltInPluginCatalog.FindById(req.CatalogId);
+            if (entry is null)
+            {
+                throw new NotFoundException($"Catalog plugin '{req.CatalogId}' was not found.")
+                {
+                    Code = ErrorCodes.PluginCatalogItemNotFound,
+                };
+            }
+            manifest = entry.Value.Manifest;
+        }
+        else if (!string.IsNullOrWhiteSpace(req.ManifestJson))
+        {
+            ValidatePluginManifestResponse validation = PluginManifestValidator.ParseAndValidate(req.ManifestJson);
+            if (!validation.Valid || validation.Manifest is null)
+            {
+                throw new ValidationException(string.Join(" ", validation.Errors))
+                {
+                    Code = ErrorCodes.PluginManifestInvalid,
+                };
+            }
+            manifest = validation.Manifest;
+        }
+        else
+        {
+            throw new ValidationException("Either catalogId or manifestJson is required.")
+            {
+                Code = ErrorCodes.PluginManifestInvalid,
+            };
+        }
+
+        string displayName = string.IsNullOrWhiteSpace(req.Name) ? manifest.Name : req.Name.Trim();
+        string slug;
+        if (!string.IsNullOrWhiteSpace(req.Slug))
+        {
+            slug = NormalizeSlug(req.Slug, displayName);
+        }
+        else
+        {
+            string baseSlug = NormalizeSlug(string.IsNullOrWhiteSpace(req.Name) ? manifest.Id : null, displayName);
+            slug = await ResolveAvailableSlugAsync(baseSlug);
+        }
+
+        List<string> events = req.Events is { Count: > 0 } ? req.Events : manifest.Events;
+        List<ApiKeyScopeDto> scopes = manifest.Scopes
+            .Select(s => new ApiKeyScopeDto { Resource = s.Resource, Access = s.Access })
+            .ToList();
+
+        if (req.IncludeGuestPii == false)
+        {
+            scopes = scopes
+                .Where(s => !string.Equals(s.Resource, ApiKeyScopes.Guests, StringComparison.Ordinal))
+                .ToList();
+        }
+        else if (req.IncludeGuestPii == true
+            && !scopes.Any(s => string.Equals(s.Resource, ApiKeyScopes.Guests, StringComparison.Ordinal)))
+        {
+            scopes.Add(new ApiKeyScopeDto { Resource = ApiKeyScopes.Guests, Access = ApiKeyScopes.Read });
+        }
+
+        Dictionary<string, JsonElement>? normalizedConfig = PluginManifestValidator.ValidateAndNormalizeConfig(
+            manifest,
+            req.Config,
+            applyDefaults: true);
+
+        return await InstallCoreAsync(
+            new InstallPluginRequest
+            {
+                Name = displayName,
+                Slug = slug,
+                Description = manifest.Description,
+                Transport = manifest.Transport,
+                RestaurantId = req.RestaurantId,
+                Events = events,
+                Scopes = scopes,
+                WebhookUrl = req.WebhookUrl,
+                Config = normalizedConfig,
+            },
+            manifest);
+    }
+
+    public Task<PluginCredentialsDto> InstallAsync(InstallPluginRequest req)
+        => InstallCoreAsync(req, manifest: null);
+
+    private async Task<PluginCredentialsDto> InstallCoreAsync(InstallPluginRequest req, PluginManifestDto? manifest)
     {
         int callerId = RequireCallerId();
         string name = NormalizeName(req.Name);
@@ -89,6 +226,9 @@ public class PluginService(
             WebhookUrl = webhookUrl,
             EncryptedWebhookSecret = rawWebhookSecret is null ? null : secretProtector.Encrypt(rawWebhookSecret),
             ConfigJson = configJson,
+            ManifestId = manifest?.Id,
+            ManifestVersion = manifest?.Version,
+            ManifestJson = manifest is null ? null : PluginManifestValidator.Serialize(manifest),
             ApiKeyId = apiKey.Id,
             ApiKey = apiKey,
             Enabled = false,
@@ -98,13 +238,17 @@ public class PluginService(
 
         await pluginRepository.AddAsync(plugin);
 
+        string summary = manifest is not null
+            ? $"Installed {transport.ToString().ToLowerInvariant()} plugin \"{plugin.Name}\" from manifest {manifest.Id} v{manifest.Version}"
+            : $"Installed {transport.ToString().ToLowerInvariant()} plugin \"{plugin.Name}\"";
+
         _audit.Describe(
             AuditActions.PluginInstall,
             AuditTargets.Plugin,
             AuditTargets.IdOf(plugin.Id),
             plugin.Name,
             plugin.RestaurantId,
-            $"Installed {transport.ToString().ToLowerInvariant()} plugin \"{plugin.Name}\"");
+            summary);
 
         Plugin reloaded = await pluginRepository.GetByIdAsync(plugin.Id) ?? plugin;
         return new PluginCredentialsDto
@@ -113,6 +257,28 @@ public class PluginService(
             ApiKey = rawApiKey,
             WebhookSecret = rawWebhookSecret,
         };
+    }
+
+    private async Task<string> ResolveAvailableSlugAsync(string baseSlug)
+    {
+        if (await pluginRepository.GetBySlugAsync(baseSlug) is null)
+        {
+            return baseSlug;
+        }
+
+        for (int suffix = 2; suffix <= 99; suffix++)
+        {
+            string suffixStr = $"-{suffix}";
+            int maxBaseLen = PluginPolicy.MaxSlugLength - suffixStr.Length;
+            string trimmedBase = baseSlug.Length > maxBaseLen ? baseSlug[..maxBaseLen].TrimEnd('-') : baseSlug;
+            string candidate = trimmedBase + suffixStr;
+            if (await pluginRepository.GetBySlugAsync(candidate) is null)
+            {
+                return candidate;
+            }
+        }
+
+        return baseSlug;
     }
 
     public async Task<PluginDto> UpdateAsync(int id, UpdatePluginRequest req)
@@ -171,7 +337,11 @@ public class PluginService(
         }
         else if (req.Config is not null)
         {
-            string? nextConfig = SerializeConfig(req.Config);
+            PluginManifestDto? storedManifest = PluginManifestValidator.ParseStored(plugin.ManifestJson);
+            Dictionary<string, JsonElement>? validated = storedManifest is not null
+                ? PluginManifestValidator.ValidateAndNormalizeConfig(storedManifest, req.Config, applyDefaults: false)
+                : req.Config;
+            string? nextConfig = SerializeConfig(validated);
             _audit.RecordChange("config", plugin.ConfigJson is not null ? "configured" : null, nextConfig is not null ? "configured" : null);
             plugin.ConfigJson = nextConfig;
         }
@@ -730,6 +900,9 @@ public class PluginService(
         WebhookUrl = plugin.WebhookUrl,
         HasWebhookSecret = !string.IsNullOrEmpty(plugin.EncryptedWebhookSecret),
         Config = PluginEventPayloadBuilder.ParseConfig(plugin.ConfigJson),
+        ManifestId = plugin.ManifestId,
+        ManifestVersion = plugin.ManifestVersion,
+        Manifest = PluginManifestValidator.ParseStored(plugin.ManifestJson),
         Enabled = plugin.Enabled,
         ConsecutiveFailures = plugin.ConsecutiveFailures,
         AutoPausedAt = plugin.AutoPausedAt,

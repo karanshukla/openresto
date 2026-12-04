@@ -2289,7 +2289,37 @@
           "warning": "Copiez ces identifiants maintenant — ils ne sont affichés qu'une seule fois.",
           "apiKeyLabel": "Clé API (en-tête X-API-Key)",
           "webhookSecretLabel": "Secret de signature webhook (X-OpenResto-Signature)",
-          "doneButton": "Terminé"
+          "doneButton": "Terminé",
+          "agentConfigLabel": "Exemple de config.json de l'agent",
+          "setupStepsLabel": "Étapes de configuration"
+        },
+        "catalogTitle": "Plugins intégrés",
+        "catalogSubtitle": "Intégrations officielles prêtes à installer en un clic, ou importez n'importe quel manifeste tiers openresto-plugin.json.",
+        "builtInBadge": "Intégré",
+        "installedCountBadge": "{{count}} installé(s)",
+        "catalogInstallButton": "Installer du catalogue",
+        "installedTitle": "Plugins installés",
+        "configureButton": "Configurer",
+        "exportManifestButton": "Exporter le manifeste",
+        "importManifestButton": "Importer un manifeste",
+        "updatedMessage": "Plugin « {{name}} » mis à jour.",
+        "exportModalTitle": "Manifeste · {{name}}",
+        "exportModalHint": "Partagez ce manifeste openresto-plugin.json pour permettre à d'autres instances OpenResto d'importer la même configuration.",
+        "replayConfirmTitle": "Rejouer cette livraison ?",
+        "replayConfirmBody": "Crée une nouvelle livraison avec un nouvel identifiant. Pour une imprimante thermique, un ticket marqué comme réimpression sera imprimé.",
+        "importModal": {
+          "title": "Importer un manifeste de plugin",
+          "catalogTitle": "Installer {{name}}",
+          "subtitle": "Collez un manifeste openresto-plugin.json ou importez un fichier .json pour vérifier ses autorisations et paramètres avant l'installation.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mon-plugin\", ... }",
+          "validateButton": "Valider le manifeste",
+          "uploadFileButton": "Choisir un fichier .json",
+          "manifestRequired": "Collez ou importez d'abord un manifeste de plugin.",
+          "piiWarning": "Ce plugin demande l'accès à l'identité des clients (noms, e-mails et demandes spéciales)."
+        },
+        "configModal": {
+          "title": "Configurer · {{name}}",
+          "saveButton": "Enregistrer"
         }
       }
     },

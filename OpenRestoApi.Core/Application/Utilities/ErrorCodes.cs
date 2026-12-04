@@ -226,4 +226,6 @@ public static class ErrorCodes
     public const string PluginTransportMismatch = "plugin.transport_mismatch";
     public const string PluginResultInvalid = "plugin.result_invalid";
     public const string PluginLeaseConflict = "plugin.lease_conflict";
+    public const string PluginManifestInvalid = "plugin.manifest_invalid";
+    public const string PluginCatalogItemNotFound = "plugin.catalog_item_not_found";
 }

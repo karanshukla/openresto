@@ -2289,7 +2289,37 @@
           "warning": "Copia estas credenciales ahora — solo se muestran una vez.",
           "apiKeyLabel": "Clave API (cabecera X-API-Key)",
           "webhookSecretLabel": "Secreto de firma del webhook (X-OpenResto-Signature)",
-          "doneButton": "Listo"
+          "doneButton": "Listo",
+          "agentConfigLabel": "Ejemplo de config.json del agente",
+          "setupStepsLabel": "Pasos de configuración"
+        },
+        "catalogTitle": "Plugins integrados",
+        "catalogSubtitle": "Integraciones oficiales listas para instalar con un clic, o importa cualquier manifiesto externo openresto-plugin.json.",
+        "builtInBadge": "Integrado",
+        "installedCountBadge": "{{count}} instalado(s)",
+        "catalogInstallButton": "Instalar del catálogo",
+        "installedTitle": "Plugins instalados",
+        "configureButton": "Configurar",
+        "exportManifestButton": "Exportar manifiesto",
+        "importManifestButton": "Importar manifiesto",
+        "updatedMessage": "Plugin \"{{name}}\" actualizado.",
+        "exportModalTitle": "Manifiesto · {{name}}",
+        "exportModalHint": "Comparte este manifiesto openresto-plugin.json para que otras instancias de OpenResto puedan importar la misma configuración.",
+        "replayConfirmTitle": "¿Reenviar esta entrega?",
+        "replayConfirmBody": "Crea una nueva entrega con un nuevo ID. En impresoras de tickets, se imprimirá marcado como reimpresión.",
+        "importModal": {
+          "title": "Importar manifiesto de plugin",
+          "catalogTitle": "Instalar {{name}}",
+          "subtitle": "Pega un manifiesto openresto-plugin.json o sube un archivo .json para validar permisos y ajustes antes de instalar.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mi-plugin\", ... }",
+          "validateButton": "Validar manifiesto",
+          "uploadFileButton": "Elegir archivo .json",
+          "manifestRequired": "Pega o sube primero un manifiesto de plugin.",
+          "piiWarning": "Este plugin solicita acceso a la identidad de los clientes (nombres, correos y notas)."
+        },
+        "configModal": {
+          "title": "Configurar · {{name}}",
+          "saveButton": "Guardar"
         }
       }
     },

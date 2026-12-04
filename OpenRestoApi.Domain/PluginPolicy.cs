@@ -57,6 +57,11 @@ public static partial class PluginPolicy
     public const int MaxConfigJsonLength = 8000;
     public const int MaxEncryptedSecretLength = 2000;
     public const int MaxTransportLength = 16;
+    public const int MaxManifestIdLength = 64;
+    public const int MaxManifestVersionLength = 32;
+    public const int MaxManifestJsonLength = 16384;
+    public const int MaxManifestConfigFields = 25;
+    public const int MaxManifestSetupSteps = 12;
 
     public const int DeliveryRefLength = 32;
     public const int LeaseTokenLength = 64;
