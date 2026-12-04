@@ -350,12 +350,12 @@ describe("BookingDrawer", () => {
       expect(sheet.marginBottom).toBeUndefined();
     });
 
-    it("keeps the backdrop transparent rather than dimming the list behind it", () => {
+    it("dims the page behind the sheet with the overlay scrim", () => {
       renderWithProviders(<BookingDrawer {...baseProps} variant="sheet" />);
       const backdrop = StyleSheet.flatten(
         screen.getByTestId("booking-drawer-backdrop", { includeHiddenElements: true }).props.style
       );
-      expect(backdrop.backgroundColor).toBe("transparent");
+      expect(backdrop.backgroundColor).toBe("rgba(0,0,0,0.45)");
     });
 
     // The keyboard and the home indicator are the browser's problem, so neither the

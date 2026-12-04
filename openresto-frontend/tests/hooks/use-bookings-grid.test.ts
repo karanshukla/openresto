@@ -93,6 +93,33 @@ describe("useBookingsGrid", () => {
     expect(dayDiff).toBe(-1);
   });
 
+  it("selectGridDate jumps directly to the picked local date and reloads", async () => {
+    const { result } = renderHook(() =>
+      useBookingsGrid({ restaurantId: 4, viewMode: "timetable" })
+    );
+    await act(async () => {
+      result.current.selectGridDate("2026-12-20");
+    });
+    expect(result.current.gridDate.getFullYear()).toBe(2026);
+    expect(result.current.gridDate.getMonth()).toBe(11);
+    expect(result.current.gridDate.getDate()).toBe(20);
+    expect(mockAdminGetTables).toHaveBeenLastCalledWith(4);
+    expect(mockGetAdminBookings).toHaveBeenLastCalledWith(4, "2026-12-20");
+  });
+
+  it("selectGridDate updates gridDate without loading when no restaurant is selected", async () => {
+    const { result } = renderHook(() =>
+      useBookingsGrid({ restaurantId: null, viewMode: "timetable" })
+    );
+    await act(async () => {
+      result.current.selectGridDate("2026-12-20");
+    });
+    expect(result.current.gridDate.getFullYear()).toBe(2026);
+    expect(result.current.gridDate.getMonth()).toBe(11);
+    expect(result.current.gridDate.getDate()).toBe(20);
+    expect(mockAdminGetTables).not.toHaveBeenCalled();
+  });
+
   it("resetToToday sets the date to today and reloads", async () => {
     const { result } = renderHook(() =>
       useBookingsGrid({ restaurantId: 4, viewMode: "timetable" })

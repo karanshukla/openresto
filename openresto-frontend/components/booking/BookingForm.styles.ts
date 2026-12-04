@@ -103,6 +103,15 @@ export const styles = StyleSheet.create({
   timezoneHintDrawer: {
     marginTop: 0,
   },
+  nextDayHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  nextDayHint: {
+    fontSize: 12,
+    flex: 1,
+  },
   textarea: {
     height: 80,
     textAlignVertical: "top",

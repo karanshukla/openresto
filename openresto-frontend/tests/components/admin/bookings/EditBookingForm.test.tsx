@@ -51,10 +51,19 @@ jest.mock("@/components/common/DatePicker", () => {
 
 jest.mock("@/components/common/TimePicker", () => {
   const { View, Text } = require("react-native");
-  return function MockTimePicker({ selectedTime }: { selectedTime?: string }) {
+  return function MockTimePicker({
+    selectedTime,
+    minTime,
+    maxTime,
+  }: {
+    selectedTime?: string;
+    minTime?: string;
+    maxTime?: string;
+  }) {
     return (
       <View>
         <Text testID="time-picker">{selectedTime ?? "no time"}</Text>
+        <Text testID="time-picker-bounds">{`${minTime ?? ""}-${maxTime ?? ""}`}</Text>
       </View>
     );
   };
@@ -193,5 +202,45 @@ describe("EditBookingForm", () => {
     render(<EditBookingForm {...baseProps} />);
     expect(screen.getByTestId("time-picker")).toBeTruthy();
     expect(screen.getByText("18:00")).toBeTruthy();
+  });
+
+  it("passes overnight bounds (15:00-02:00) and expands 24-hour bounds to the time picker", () => {
+    const { rerender } = render(
+      <EditBookingForm
+        {...baseProps}
+        selectedRestaurant={{ openTime: "15:00", closeTime: "02:00" }}
+      />
+    );
+    expect(screen.getByTestId("time-picker-bounds").props.children).toBe("15:00-02:00");
+
+    rerender(
+      <EditBookingForm
+        {...baseProps}
+        selectedRestaurant={{ openTime: "00:00", closeTime: "00:00" }}
+      />
+    );
+    expect(screen.getByTestId("time-picker-bounds").props.children).toBe("00:00-23:45");
+  });
+
+  it("shows a next-day cue only when an after-midnight time is selected for an overnight service", () => {
+    const { rerender } = render(
+      <EditBookingForm
+        {...baseProps}
+        editDate="2026-11-27"
+        editTime="18:00"
+        selectedRestaurant={{ openTime: "15:00", closeTime: "02:00" }}
+      />
+    );
+    expect(screen.queryByTestId("next-day-hint")).toBeNull();
+
+    rerender(
+      <EditBookingForm
+        {...baseProps}
+        editDate="2026-11-27"
+        editTime="00:30"
+        selectedRestaurant={{ openTime: "15:00", closeTime: "02:00" }}
+      />
+    );
+    expect(screen.getByTestId("next-day-hint").props.children).toContain("00:30");
   });
 });

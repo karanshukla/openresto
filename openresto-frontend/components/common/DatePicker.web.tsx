@@ -302,7 +302,7 @@ export default function DatePicker({
         onRequestClose={/* istanbul ignore next */ () => setOpen(false)}
       >
         <Pressable
-          style={styles.backdrop}
+          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
           testID="date-picker-backdrop"
           onPress={() => setOpen(false)}
           accessibilityRole="button"

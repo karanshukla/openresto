@@ -2,7 +2,15 @@
   "booking": {
     "calendar": {
       "heading": "ZUM KALENDER HINZUFÜGEN",
-      "icsA11y": ".ics-Datei für Apple Calendar, Thunderbird und andere herunterladen"
+      "icsA11y": ".ics-Datei für Apple Calendar, Thunderbird und andere herunterladen",
+      "eventTitle": "Reservierung bei {{name}}",
+      "eventSource": "Gebucht über: ({{url}})",
+      "eventReference": "Reservierungsnummer: {{ref}}",
+      "eventGuests": "Gäste: {{count}}",
+      "eventSection": "Bereich: {{name}}",
+      "eventTable": "Tisch: {{name}}",
+      "eventAddress": "Adresse: {{address}}",
+      "eventRequests": "Wünsche: {{requests}}"
     },
     "confirmation": {
       "loadingInlineLabel": "Reservierung wird geladen",
@@ -125,7 +133,8 @@
       "availableTimesA11y": "Verfügbare Zeiten",
       "earlierA11y": "Frühere Zeiten anzeigen",
       "empty": "Für diesen Zeitraum sind keine Zeiten verfügbar.",
-      "laterA11y": "Spätere Zeiten anzeigen"
+      "laterA11y": "Spätere Zeiten anzeigen",
+      "other": "Andere"
     },
     "result": {
       "cancelActionLabel": "Diese Reservierung stornieren",
@@ -348,7 +357,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Uhrzeit",
-      "placeholder": "Uhrzeit auswählen"
+      "placeholder": "Uhrzeit auswählen",
+      "nextDayHint": "Nach Mitternacht — diese Reservierung ist für {{date}} um {{time}}."
     },
     "tabs": {
       "home": "Startseite"
@@ -401,7 +411,8 @@
       "beyond_horizon": "Online-Buchungen sind bis zu {{days}} Tage im Voraus möglich.",
       "too_soon": "Online-Buchungen brauchen mindestens {{minutes}} Minuten Vorlauf.",
       "party_below_online_min": "Online-Buchungen sind für Gruppen ab {{min}} Personen.",
-      "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe."
+      "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe.",
+      "off_slot_interval": "Buchungen an diesem Standort beginnen alle {{minutes}} Minuten. Bitte wählen Sie ein verfügbares Zeitfenster."
     },
     "brand": {
       "accent_color_invalid": "Ungültiger Hexcode für die Akzentfarbe.",
@@ -856,8 +867,8 @@
       "timetable": {
         "previousDay": "Vorheriger Tag",
         "nextDay": "Nächster Tag",
-        "jumpToTodayLabel": "{{date}}, zu heute springen",
-        "tapForToday": "für heute tippen",
+        "today": "Heute",
+        "jumpToToday": "Zu heute springen",
         "legend": {
           "seatedNow": "Jetzt platziert",
           "booked": "Gebucht",

@@ -10,13 +10,13 @@ import { styles } from "./bookings.styles";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { hexToRgba } from "@/utils/colors";
 import { Icon } from "@/components/common/Icon";
-import { getNowInTimezone } from "@/utils/date";
 import { useMinuteTick } from "@/hooks/use-minute-tick";
 import {
   buildTimeline,
   buildUnitRows,
   formatClockMinutes,
   formatRemaining,
+  nowMinutesForGridDay,
   nowOffset,
   unitKeyFor,
   UNASSIGNED_KEY,
@@ -88,12 +88,11 @@ export function AvailabilityGrid({
 
   // `tick` is the dependency: the clock is read fresh each minute so the marker and the
   // remaining-time labels advance without a refetch.
-  const nowMinutes = useMemo(() => {
-    const local = getNowInTimezone(timezone);
-    if (gridDateIso && gridDateIso !== local.dateStr) return null;
-    return local.hours * 60 + local.minutes;
+  const nowMinutes = useMemo(
+    () => nowMinutesForGridDay(openTime, closeTime, timezone, gridDateIso),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timezone, gridDateIso, tick]);
+    [openTime, closeTime, timezone, gridDateIso, tick]
+  );
 
   const timeline = useMemo(
     () =>

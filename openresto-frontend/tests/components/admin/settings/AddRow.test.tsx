@@ -47,6 +47,35 @@ describe("AddRow", () => {
     expect(screen.getByPlaceholderText("Seats")).toBeTruthy();
   });
 
+  it("shows the selected numeric seat count and submits it when adding a table", async () => {
+    onAdd.mockResolvedValue(undefined);
+    render(
+      <AddRow
+        label="Add Table"
+        placeholder="Table name"
+        extraPlaceholder="Seats"
+        extraOptions={[
+          { label: "2 seats", value: 2 },
+          { label: "4 seats", value: 4 },
+        ]}
+        onAdd={onAdd}
+      />
+    );
+    fireEvent.press(screen.getByText("Add Table"));
+    fireEvent.changeText(screen.getByPlaceholderText("Table name"), "T1");
+    fireEvent.press(screen.getByText("Seats"));
+    await act(async () => {
+      fireEvent.press(screen.getByText("4 seats"));
+    });
+    expect(screen.getByText("4 seats")).toBeTruthy();
+    expect(screen.queryByText("Seats")).toBeNull();
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Add"));
+    });
+    expect(onAdd).toHaveBeenCalledWith("T1", "4");
+  });
+
   it("does not show extra input without extraPlaceholder", () => {
     render(<AddRow label="Add Item" placeholder="Item name" onAdd={onAdd} />);
     fireEvent.press(screen.getByText("Add Item"));

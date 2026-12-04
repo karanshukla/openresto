@@ -230,6 +230,20 @@ public class Restaurant
     public bool IsAcceptingBookingsAt(DateTime utc) => ServiceWindowHelper.IsAcceptingBookingsAt(this, utc);
 
     /// <summary>
+    /// Stored slot interval when positive, otherwise the 30-minute default — keeps every caller
+    /// (availability, cover pacing, and start-time alignment) on the same step even for a stale row.
+    /// </summary>
+    public int EffectiveSlotIntervalMinutes()
+        => BookingSlotIntervalMinutes > 0 ? BookingSlotIntervalMinutes : 30;
+
+    /// <summary>
+    /// True when <paramref name="utc"/> lands on a start time the location's availability grid
+    /// offers, measured in <see cref="EffectiveSlotIntervalMinutes"/> steps from the opening of
+    /// the service covering it. Enforced for online holds and bookings; staff bookings are exempt.
+    /// </summary>
+    public bool IsOnBookingSlotInterval(DateTime utc) => ServiceWindowHelper.IsOnBookingSlotInterval(this, utc);
+
+    /// <summary>
     /// True when a sitting at <paramref name="bookingUtc"/> is further ahead than
     /// <see cref="MaxBookingDaysAhead"/> allows, measured in local calendar days from today.
     /// </summary>

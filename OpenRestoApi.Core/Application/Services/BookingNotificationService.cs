@@ -17,6 +17,7 @@ public sealed class BookingNotificationService(
     IAdminPushSubscriptionRepository pushSubscriptionRepository,
     ITableRepository tableRepository,
     IBookingRepository bookingRepository,
+    IRestaurantRepository restaurantRepository,
     IOptions<VapidSettings> vapidOptions,
     IWebPushClient webPushClient,
     ILogger<BookingNotificationService> logger,
@@ -26,6 +27,7 @@ public sealed class BookingNotificationService(
     private readonly IAdminPushSubscriptionRepository _pushSubscriptionRepository = pushSubscriptionRepository;
     private readonly ITableRepository _tableRepository = tableRepository;
     private readonly IBookingRepository _bookingRepository = bookingRepository;
+    private readonly IRestaurantRepository _restaurantRepository = restaurantRepository;
     private readonly VapidSettings _vapid = vapidOptions.Value;
     private readonly IWebPushClient _webPushClient = webPushClient;
     private readonly ILogger<BookingNotificationService> _log = logger;
@@ -62,7 +64,8 @@ public sealed class BookingNotificationService(
         await _notificationRepository.AddAsync(notification);
         _log.LogInformation("[Notif] BookingCreated saved id={Id}", notification.Id);
 
-        string localTime = FormatUtcAsLocalTime(booking.Date);
+        Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(booking.RestaurantId);
+        string localTime = FormatUtcAsLocalTime(booking.Date, restaurant?.Timezone);
         await SendPushAsync(
             booking.RestaurantId,
             notification.Id,
@@ -99,7 +102,8 @@ public sealed class BookingNotificationService(
         await _notificationRepository.AddAsync(notification);
         _log.LogInformation("[Notif] BookingCancelled saved id={Id}", notification.Id);
 
-        string localTime = FormatUtcAsLocalTime(booking.Date);
+        Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(booking.RestaurantId);
+        string localTime = FormatUtcAsLocalTime(booking.Date, restaurant?.Timezone);
         await SendPushAsync(
             booking.RestaurantId,
             notification.Id,
@@ -277,6 +281,7 @@ public sealed class BookingNotificationService(
         await _notificationRepository.SaveChangesAsync();
     }
 
-    private static string FormatUtcAsLocalTime(DateTime utc) =>
-        utc.ToString("ddd d MMM 'at' h:mm tt", CultureInfo.InvariantCulture);
+    private static string FormatUtcAsLocalTime(DateTime utc, string? timezone) =>
+        TimeZoneHelper.ConvertUtcToLocal(utc, timezone ?? "UTC")
+            .ToString("ddd d MMM 'at' h:mm tt", CultureInfo.InvariantCulture);
 }

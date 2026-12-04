@@ -12,8 +12,12 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "../themed-text";
 import { TimeSlotDto } from "@/api/availability";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { Icon } from "@/components/common/Icon";
 import { IconButton } from "@/components/common/IconButton";
+import TimePicker from "@/components/common/TimePicker";
+import { parseTimeMinutes } from "@/utils/clockTime";
 import { getNowInTimezone } from "@/utils/date";
+import { bookingSlotToServiceDayMinutes } from "@/utils/openingHours";
 import { haptics } from "@/utils/haptics";
 import { styles } from "./PopularTimesPicker.styles";
 
@@ -23,6 +27,11 @@ interface PopularTimesPickerProps {
   onSelectTime: (time: string) => void;
   selectedDate?: string;
   timezone?: string;
+  /** Bounds, step, and past-slot cutoff for the dropdown shown under the "Other" tab. */
+  minTime?: string;
+  maxTime?: string;
+  intervalMinutes?: number;
+  hideBeforeMinutes?: number;
   /**
    * Wrap the chips onto multiple rows instead of scrolling them horizontally. The
    * booking drawer is only 460px wide, where the scroller's overlay arrow lands on
@@ -31,53 +40,63 @@ interface PopularTimesPickerProps {
   wrap?: boolean;
 }
 
-type Category = "Lunch" | "Dinner" | "All";
+type Category = "Lunch" | "Dinner" | "Other";
 
+/**
+ * Guest booking time selector: Lunch and Dinner show available start-time pills, while "Other"
+ * reveals the interval-aligned time dropdown (issue #577) instead of a wall of chips or a second
+ * always-visible dropdown.
+ *
+ * @see [PopularTimesPicker.test.tsx](../../tests/components/PopularTimesPicker.test.tsx) — pins
+ * the Lunch/Dinner pill filtering, the "Other" tab dropdown, and category auto-fallback.
+ */
 export default function PopularTimesPicker({
   slots,
   selectedTime,
   onSelectTime,
   selectedDate,
   timezone,
+  minTime,
+  maxTime,
+  intervalMinutes,
+  hideBeforeMinutes,
   wrap = false,
 }: PopularTimesPickerProps) {
   const { colors, primaryColor: PRIMARY } = useAppTheme();
   const { t } = useTranslation();
   const [activeCategory, setActiveCategory] = useState<Category>("Lunch");
+  const userSelectedTabRef = useRef(false);
 
   const categoryLabel = (cat: Category): string =>
     cat === "Lunch"
       ? t("restaurant.filterBar.lunch")
       : cat === "Dinner"
         ? t("restaurant.filterBar.dinner")
-        : t("restaurant.filterBar.all");
+        : t("booking.popularTimes.other");
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [scrollPos, setScrollPos] = useState(0);
   const [contentWidth, setContentWidth] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
 
-  const categories: Category[] = ["Lunch", "Dinner", "All"];
+  const categories: Category[] = ["Lunch", "Dinner", "Other"];
 
   const slotsInView = useMemo(() => {
     if (!slots?.length || !selectedDate || !timezone) return slots ?? [];
     const { dateStr: todayStr, hours, minutes } = getNowInTimezone(timezone);
     if (selectedDate !== todayStr) return slots;
     const nowMins = hours * 60 + minutes;
-    return slots.filter((s) => {
-      const [h, m] = s.time.split(":").map(Number);
-      return h * 60 + m >= nowMins - 5;
-    });
+    const serviceStart = slots[0].time;
+    return slots.filter((s) => bookingSlotToServiceDayMinutes(s.time, serviceStart) >= nowMins - 5);
   }, [slots, selectedDate, timezone]);
 
   const filteredSlots = useMemo(() => {
-    const available = slotsInView.filter((s) => s.isAvailable);
-    if (activeCategory === "All") return available;
-    return available.filter((s) => s.category === activeCategory);
+    if (activeCategory === "Other") return [];
+    return slotsInView.filter((s) => s.isAvailable && s.category === activeCategory);
   }, [slotsInView, activeCategory]);
 
   const isCategoryDisabled = (cat: Category): boolean => {
-    if (cat === "All") return false;
+    if (cat === "Other") return false;
     if (!selectedDate || !timezone) return false;
     const { dateStr: todayStr } = getNowInTimezone(timezone);
     if (selectedDate !== todayStr) return false;
@@ -85,18 +104,35 @@ export default function PopularTimesPicker({
   };
 
   useEffect(() => {
+    if (!slotsInView.some((s) => s.isAvailable)) return;
+
+    if (!userSelectedTabRef.current && selectedTime) {
+      const matchingSlot = slotsInView.find((s) => s.isAvailable && s.time === selectedTime);
+      if (matchingSlot) {
+        const targetCategory: Category =
+          matchingSlot.category === "Lunch" || matchingSlot.category === "Dinner"
+            ? matchingSlot.category
+            : "Other";
+        if (targetCategory !== activeCategory) {
+          // eslint-disable-next-line react-hooks/set-state-in-effect
+          setActiveCategory(targetCategory);
+        }
+        return;
+      }
+    }
+
+    if (activeCategory === "Other") return;
+
     const hasAvailableInCategory = slotsInView.some(
       (s) => s.isAvailable && s.category === activeCategory
     );
-    if (
-      !hasAvailableInCategory &&
-      activeCategory !== "All" &&
-      slotsInView.some((s) => s.isAvailable)
-    ) {
+    if (!hasAvailableInCategory) {
+      const otherMeal: Category = activeCategory === "Lunch" ? "Dinner" : "Lunch";
+      const hasOtherMeal = slotsInView.some((s) => s.isAvailable && s.category === otherMeal);
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveCategory("All");
+      setActiveCategory(hasOtherMeal ? otherMeal : "Other");
     }
-  }, [slotsInView, activeCategory]);
+  }, [slotsInView, activeCategory, selectedTime]);
 
   /* istanbul ignore next */
   useEffect(() => {
@@ -177,6 +213,7 @@ export default function PopularTimesPicker({
         key={cat}
         onPress={() => {
           if (!disabled) {
+            userSelectedTabRef.current = true;
             haptics.selection();
             setActiveCategory(cat);
           }
@@ -206,6 +243,28 @@ export default function PopularTimesPicker({
     );
   });
 
+  const serviceStartMins = slots?.[0]?.time ? parseTimeMinutes(slots[0].time) : NaN;
+
+  if (activeCategory === "Other") {
+    return (
+      <View style={styles.container}>
+        <View style={styles.tabs} accessibilityRole="tablist">
+          {categoryTabs}
+        </View>
+        <View style={styles.otherPicker}>
+          <TimePicker
+            selectedTime={selectedTime}
+            onSelect={onSelectTime}
+            minTime={minTime}
+            maxTime={maxTime}
+            intervalMinutes={intervalMinutes}
+            hideBeforeMinutes={hideBeforeMinutes}
+          />
+        </View>
+      </View>
+    );
+  }
+
   const slotChips =
     filteredSlots.length === 0 ? (
       <ThemedText style={styles.emptyText} role="status" accessibilityLiveRegion="polite">
@@ -214,9 +273,11 @@ export default function PopularTimesPicker({
     ) : (
       filteredSlots.map((slot) => {
         const isSelected = selectedTime === slot.time;
-        return (
+        const isAfterMidnight =
+          !Number.isNaN(serviceStartMins) && parseTimeMinutes(slot.time) < serviceStartMins;
+        const chip = (
           <Pressable
-            key={slot.time}
+            key={wrap ? undefined : slot.time}
             onPress={() => {
               haptics.selection();
               onSelectTime(slot.time);
@@ -226,6 +287,7 @@ export default function PopularTimesPicker({
             accessibilityState={{ checked: isSelected, selected: isSelected }}
             style={[
               styles.slotChip,
+              wrap && styles.wrappedSlotChip,
               { borderColor: colors.border, backgroundColor: colors.input },
               isSelected && {
                 backgroundColor: PRIMARY,
@@ -233,10 +295,23 @@ export default function PopularTimesPicker({
               },
             ]}
           >
-            <ThemedText style={[styles.slotText, isSelected && { color: "#fff" }]}>
+            {isAfterMidnight && (
+              <Icon name="moon-outline" size="xs" color={isSelected ? "#fff" : colors.muted} />
+            )}
+            <ThemedText
+              numberOfLines={1}
+              style={[styles.slotText, isSelected && { color: "#fff" }]}
+            >
               {slot.time}
             </ThemedText>
           </Pressable>
+        );
+        return wrap ? (
+          <View key={slot.time} style={styles.wrappedSlotCell}>
+            {chip}
+          </View>
+        ) : (
+          chip
         );
       })
     );
@@ -247,13 +322,17 @@ export default function PopularTimesPicker({
         <View style={styles.tabs} accessibilityRole="tablist">
           {categoryTabs}
         </View>
-        <View
-          style={styles.wrappedSlots}
-          role="radiogroup"
-          accessibilityLabel={t("booking.popularTimes.availableTimesA11y")}
-        >
-          {slotChips}
-        </View>
+        {filteredSlots.length === 0 ? (
+          slotChips
+        ) : (
+          <View
+            style={styles.wrappedSlots}
+            role="radiogroup"
+            accessibilityLabel={t("booking.popularTimes.availableTimesA11y")}
+          >
+            {slotChips}
+          </View>
+        )}
       </View>
     );
   }

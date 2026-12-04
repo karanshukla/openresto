@@ -3,6 +3,8 @@ import {
   Pressable,
   ScrollView,
   View,
+  type StyleProp,
+  type TextStyle,
   type ViewInstance,
   type ScrollViewInstance,
 } from "react-native";
@@ -32,6 +34,8 @@ const HIGHLIGHT_TINT = 0.16;
 export interface SelectOption {
   label: string;
   value: string | number;
+  icon?: IconName;
+  labelStyle?: StyleProp<TextStyle>;
 }
 
 /**
@@ -214,14 +218,24 @@ export default function Select({
                   // arrowing the highlight, not by tabbing through fifty of them.
                   tabIndex={-1}
                 >
-                  <ThemedText
-                    style={[
-                      styles.optionText,
-                      isSelected && { color: primaryColor, fontWeight: "600" },
-                    ]}
-                  >
-                    {item.label}
-                  </ThemedText>
+                  <View style={styles.optionLead}>
+                    {item.icon && (
+                      <Icon
+                        name={item.icon}
+                        size="xs"
+                        color={isSelected ? primaryColor : colors.muted}
+                      />
+                    )}
+                    <ThemedText
+                      style={[
+                        styles.optionText,
+                        !isSelected && item.labelStyle,
+                        isSelected && { color: primaryColor, fontWeight: "600" },
+                      ]}
+                    >
+                      {item.label}
+                    </ThemedText>
+                  </View>
                   {isSelected && (
                     <ThemedText
                       style={[styles.checkmark, { color: primaryColor }]}
@@ -263,9 +277,13 @@ export default function Select({
           "aria-haspopup": "listbox",
         })}
       >
-        {icon ? (
+        {icon || selectedOption?.icon ? (
           <View style={styles.triggerLead}>
-            <Icon name={icon} size="md" color={colors.muted} />
+            <Icon
+              name={(icon ?? selectedOption?.icon)!}
+              size={icon ? "md" : "xs"}
+              color={colors.muted}
+            />
             <ThemedText
               numberOfLines={1}
               style={[styles.triggerText, !selectedOption && { color: colors.muted }]}

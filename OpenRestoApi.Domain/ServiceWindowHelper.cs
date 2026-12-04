@@ -128,6 +128,64 @@ public static class ServiceWindowHelper
     }
 
     /// <summary>
+    /// UTC range <c>[Start, End)</c> belonging to the service day <paramref name="referenceDate"/>.
+    /// When the previous day ran an overnight service, this day starts where that overnight tail
+    /// closed (instead of midnight) so yesterday's after-midnight sittings stay on yesterday's
+    /// timetable; when this day itself runs past midnight, the range extends to its closing time
+    /// on the following morning. Daytime, 24-hour, and closed days fall back to midnight
+    /// boundaries, matching <see cref="TimeZoneHelper.GetUtcRangeForLocalDay"/>.
+    /// </summary>
+    /// <seealso>ServiceWindowHelperTests.UtcRangeForServiceDay_IncludesAfterMidnightTailAndExcludesPreviousDaysTail</seealso>
+    /// <seealso>ServiceWindowHelperTests.UtcRangeForServiceDay_MatchesCalendarDayForDaytimeSchedule</seealso>
+    public static (DateTime Start, DateTime End) UtcRangeForServiceDay(Restaurant restaurant, DateTime referenceDate)
+    {
+        TimeZoneInfo tz = TimeZoneHelper.Resolve(restaurant.Timezone);
+        DateTime localDay = referenceDate.Kind == DateTimeKind.Utc
+            ? TimeZoneInfo.ConvertTimeFromUtc(referenceDate, tz).Date
+            : referenceDate.Date;
+
+        DateTime localStart = DateTime.SpecifyKind(ServiceDayBoundaryLocal(restaurant, localDay), DateTimeKind.Unspecified);
+        DateTime localEnd = DateTime.SpecifyKind(ServiceDayBoundaryLocal(restaurant, localDay.AddDays(1)), DateTimeKind.Unspecified);
+
+        return (ToValidUtc(localStart, tz), ToValidUtc(localEnd, tz));
+    }
+
+    private static DateTime ServiceDayBoundaryLocal(Restaurant restaurant, DateTime localDate)
+    {
+        DaySchedule prev = ScheduleFor(restaurant, localDate.AddDays(-1));
+        if (!prev.IsOpen || prev.Close >= prev.Open)
+        {
+            return localDate.Date;
+        }
+
+        DaySchedule curr = ScheduleFor(restaurant, localDate);
+        if (curr.IsOpen)
+        {
+            if (curr.Open == curr.Close)
+            {
+                return localDate.Date;
+            }
+
+            if (curr.Open < prev.Close)
+            {
+                return localDate.Date + curr.Open;
+            }
+        }
+
+        return localDate.Date + prev.Close;
+    }
+
+    private static DateTime ToValidUtc(DateTime local, TimeZoneInfo tz)
+    {
+        while (tz.IsInvalidTime(local))
+        {
+            local = local.AddMinutes(30);
+        }
+
+        return TimeZoneInfo.ConvertTimeToUtc(local, tz);
+    }
+
+    /// <summary>
     /// Whether a new online booking may start at <paramref name="utc"/>: the instant has to be
     /// inside a service, as <see cref="IsServingAt"/> judges it, and at or before that service's
     /// last booking time when it has one. A service's cutoff belongs to the day the service
@@ -146,6 +204,34 @@ public static class ServiceWindowHelper
                 && IsBeforeCutoff(restaurant, local.Date, local))
             || (SpillsPastMidnightOnto(restaurant, dayBefore, local.TimeOfDay)
                 && IsBeforeCutoff(restaurant, dayBefore, local));
+    }
+
+    /// <summary>
+    /// Whether <paramref name="utc"/> lands on a start time the availability grid offers — an
+    /// exact multiple of <see cref="Restaurant.EffectiveSlotIntervalMinutes"/> from the opening
+    /// of the service covering it, with no sub-minute remainder. Checks both the service opening
+    /// on <paramref name="utc"/>'s local date and the previous day's overnight tail.
+    /// </summary>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_AcceptsSlotsOnTheConfiguredInterval</seealso>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_RejectsOffIntervalAndSubMinuteTimes</seealso>
+    /// <seealso>ServiceWindowHelperTests.IsOnBookingSlotInterval_MeasuresAnAfterMidnightSittingFromTheOpeningDay</seealso>
+    public static bool IsOnBookingSlotInterval(Restaurant restaurant, DateTime utc)
+    {
+        DateTime local = TimeZoneHelper.ConvertUtcToLocal(utc, restaurant.Timezone);
+        DateTime dayBefore = local.Date.AddDays(-1);
+        long intervalTicks = TimeSpan.FromMinutes(restaurant.EffectiveSlotIntervalMinutes()).Ticks;
+
+        return (OpensOntoTimeOfDay(restaurant, local.Date, local.TimeOfDay)
+                && IsAlignedToServiceStart(restaurant, local.Date, local, intervalTicks))
+            || (SpillsPastMidnightOnto(restaurant, dayBefore, local.TimeOfDay)
+                && IsAlignedToServiceStart(restaurant, dayBefore, local, intervalTicks));
+    }
+
+    private static bool IsAlignedToServiceStart(Restaurant restaurant, DateTime serviceDate, DateTime local, long intervalTicks)
+    {
+        DateTime start = LocalWindowFor(restaurant, serviceDate).Start;
+        long elapsedTicks = (local - start).Ticks;
+        return elapsedTicks >= 0 && elapsedTicks % intervalTicks == 0;
     }
 
     /// <summary>

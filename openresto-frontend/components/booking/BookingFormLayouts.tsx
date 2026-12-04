@@ -16,7 +16,6 @@ import { styles } from "./BookingForm.styles";
 export interface BookingFormParts {
   guestsField: (label?: string) => ReactNode;
   dateField: ReactNode;
-  timePickerField: (label?: string) => ReactNode;
   sectionField: ReactNode;
   tableField: ReactNode;
   nameField: ReactNode;
@@ -86,7 +85,6 @@ export function BookingFormDrawerLayout({
       {!bookingBlocked && (
         <>
           {parts.timezoneHint}
-          {parts.timePickerField(t("booking.drawer.exactTimeLabel"))}
           {parts.largePartyBanner}
         </>
       )}
@@ -207,22 +205,18 @@ export function BookingFormInlineLayout({
     <View style={styles.form}>
       <WalkInDaysBanner restaurant={restaurant} />
       {parts.timesBlock(t("booking.form.popularTimesLabel"))}
+      {parts.timezoneHint}
 
       {partyAndDate}
 
       {parts.largePartyBanner}
 
       <View testID="booking-field-row" style={rowStyle}>
-        <View style={half}>{parts.timePickerField()}</View>
         <View style={half}>{parts.sectionField}</View>
-      </View>
-
-      {parts.timezoneHint}
-
-      <View testID="booking-field-row" style={rowStyle}>
         <View style={half}>{parts.tableField}</View>
-        <View style={half}>{parts.nameField}</View>
       </View>
+
+      {parts.nameField}
 
       <View
         testID="booking-field-row"
