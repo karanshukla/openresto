@@ -1,6 +1,7 @@
 /**
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
+import i18n from "@/i18n";
 import { Platform } from "react-native";
 import { buildCalendarUrls, buildIcs, deliverIcs, fmtCal } from "@/utils/calendar";
 import { File, Paths } from "expo-file-system";
@@ -159,5 +160,29 @@ describe("calendar utility - deliverIcs", () => {
       mimeType: "text/calendar",
       UTI: "com.apple.ical.ics",
     });
+  });
+});
+
+describe("localized calendar exports", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it.each([
+    ["nl", "Reservering bij Test Resto", "Gasten: 2"],
+    ["fr", "Réservation chez Test Resto", "Convives : 2"],
+    ["de", "Reservierung bei Test Resto", "Gäste: 2"],
+    ["es", "Reserva en Test Resto", "Comensales: 2"],
+    ["en", "Reservation at Test Resto", "Guests: 2"],
+  ])("uses %s for ICS and calendar links", async (language, title, guests) => {
+    await i18n.changeLanguage(language);
+    expect(buildIcs(input)).toContain(`SUMMARY:${title}`);
+    const { googleUrl, outlookUrl } = buildCalendarUrls(input);
+    expect(googleUrl).toContain(encodeURIComponent(title));
+    expect(outlookUrl).toContain(encodeURIComponent(title));
+    expect(buildIcs(input).replace(/\r\n /g, "")).toContain(guests);
+    expect(new URL(googleUrl).searchParams.get("details")).toContain(guests);
+    expect(new URL(outlookUrl).searchParams.get("body")).toContain(guests);
+    expect(buildIcs(input)).toContain("DTSTART:20261010T120000Z");
   });
 });

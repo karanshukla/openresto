@@ -2,7 +2,15 @@
   "booking": {
     "calendar": {
       "heading": "ADD TO CALENDAR",
-      "icsA11y": "Download .ics for Apple Calendar, Thunderbird and others"
+      "icsA11y": "Download .ics for Apple Calendar, Thunderbird and others",
+      "eventTitle": "Reservation at {{name}}",
+      "eventSource": "Booked via the URL: ({{url}})",
+      "eventReference": "Booking reference: {{ref}}",
+      "eventGuests": "Guests: {{count}}",
+      "eventSection": "Section: {{name}}",
+      "eventTable": "Table: {{name}}",
+      "eventAddress": "Address: {{address}}",
+      "eventRequests": "Requests: {{requests}}"
     },
     "confirmation": {
       "loadingInlineLabel": "Loading booking",

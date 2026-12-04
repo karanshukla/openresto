@@ -2,6 +2,7 @@ import {
   Modal,
   Pressable,
   ScrollView,
+  StyleSheet,
   View,
   ActivityIndicator,
   type ViewInstance,
@@ -45,7 +46,8 @@ import { Icon } from "@/components/common/Icon";
 /**
  * @see [BookingDetailPopup.test.tsx](../../../tests/components/admin/bookings/BookingDetailPopup.test.tsx)
  * — pins that the actions stay busy while a cancel is in flight and come back live for the next
- * booking the same mounted popup is opened on.
+ * booking the same mounted popup is opened on, and that the dialog surface sits beside (not
+ * inside) the backdrop dismiss Pressable so its text stays selectable on web.
  */
 export function BookingDetailPopup({
   bookingId,
@@ -402,19 +404,21 @@ export function BookingDetailPopup({
 
   return (
     <Modal transparent animationType="fade" visible={bookingId !== null} onRequestClose={onClose}>
-      <Pressable
+      <View
         style={{
           flex: 1,
           backgroundColor: colors.overlay,
           alignItems: "center",
           justifyContent: "center",
         }}
-        onPress={onClose}
-        accessibilityRole="button"
-        accessibilityLabel={t("admin.bookings.detail.closeLabel")}
       >
         <Pressable
-          onPress={/* istanbul ignore next */ (e) => e.stopPropagation?.()}
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={t("admin.bookings.detail.closeLabel")}
+        />
+        <View
           role="dialog"
           aria-modal
           accessibilityViewIsModal
@@ -596,8 +600,8 @@ export function BookingDetailPopup({
               </>
             )}
           </ScrollView>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
 
       <ConfirmModal
         visible={showDeleteConfirm}

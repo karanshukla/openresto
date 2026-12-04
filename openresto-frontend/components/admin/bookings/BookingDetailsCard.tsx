@@ -141,6 +141,7 @@ export function BookingDetailsCard({
           <View style={styles.row}>
             <ThemedText style={[styles.rowLabel, { color: mutedColor }]}>{label}</ThemedText>
             <ThemedText
+              selectable
               style={[
                 styles.rowValue,
                 key === "status" && { color: theme.colors.error, fontWeight: "700" },

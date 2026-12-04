@@ -2,7 +2,15 @@
   "booking": {
     "calendar": {
       "heading": "TOEVOEGEN AAN AGENDA",
-      "icsA11y": "Download een .ics-bestand voor Apple Agenda, Thunderbird en andere agenda's"
+      "icsA11y": "Download een .ics-bestand voor Apple Agenda, Thunderbird en andere agenda's",
+      "eventTitle": "Reservering bij {{name}}",
+      "eventSource": "Gereserveerd via: ({{url}})",
+      "eventReference": "Reserveringsnummer: {{ref}}",
+      "eventGuests": "Gasten: {{count}}",
+      "eventSection": "Ruimte: {{name}}",
+      "eventTable": "Tafel: {{name}}",
+      "eventAddress": "Adres: {{address}}",
+      "eventRequests": "Wensen: {{requests}}"
     },
     "confirmation": {
       "loadingInlineLabel": "Reservering laden",
