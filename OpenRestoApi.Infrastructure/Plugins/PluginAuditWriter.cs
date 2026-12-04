@@ -10,7 +10,6 @@ namespace OpenRestoApi.Infrastructure.Plugins;
 /// <c>DbContext</c>), matching the isolation guarantee of <c>AuditLogMiddleware</c>.
 /// </summary>
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
-[OnlyAccessibleBy("OpenRestoApi.Tests.*")]
 [ExternalAccessAllowed]
 internal sealed class PluginAuditWriter(
     IServiceScopeFactory scopeFactory,

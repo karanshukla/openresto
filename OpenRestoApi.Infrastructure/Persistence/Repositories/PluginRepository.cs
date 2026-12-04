@@ -6,7 +6,7 @@ using OpenRestoApi.Core.Domain;
 namespace OpenRestoApi.Infrastructure.Persistence.Repositories;
 
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
-[OnlyAccessibleBy("OpenRestoApi.Tests.*")]
+[OnlyAccessibleBy("OpenRestoApi.Tests.Services.PluginServicesTests")]
 [ExternalAccessAllowed]
 internal class PluginRepository(AppDbContext db) : IPluginRepository
 {

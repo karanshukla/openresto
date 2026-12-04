@@ -14,7 +14,6 @@ namespace OpenRestoApi.Infrastructure.Plugins;
 /// </summary>
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
 [OnlyAccessibleBy("OpenRestoApi.Infrastructure.Plugins.*")]
-[OnlyAccessibleBy("OpenRestoApi.Tests.*")]
 [ExternalAccessAllowed]
 internal sealed class PluginWebhookConnector(
     IOptions<PluginSettings> settings,

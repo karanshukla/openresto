@@ -5,7 +5,6 @@ using OpenRestoApi.Core.Application.Interfaces;
 namespace OpenRestoApi.Infrastructure.Plugins;
 
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
-[OnlyAccessibleBy("OpenRestoApi.Tests.*")]
 [ExternalAccessAllowed]
 internal sealed class PluginSecretProtector(IDataProtectionProvider provider) : IPluginSecretProtector
 {

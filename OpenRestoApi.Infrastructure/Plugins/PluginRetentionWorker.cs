@@ -4,7 +4,6 @@ using OpenRestoApi.Core.Application.Services;
 namespace OpenRestoApi.Infrastructure.Plugins;
 
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
-[OnlyAccessibleBy("OpenRestoApi.Tests.*")]
 [ExternalAccessAllowed]
 internal sealed class PluginRetentionWorker(
     IServiceScopeFactory scopeFactory,
