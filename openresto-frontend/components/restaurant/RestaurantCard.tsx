@@ -9,7 +9,13 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { fetchAvailability, TimeSlotDto } from "@/api/availability";
-import { getHoursForDate, hasCustomHours, isOpenNow, isOpenOnDate } from "@/utils/openingHours";
+import {
+  getHoursForDate,
+  hasCustomHours,
+  isOpenNow,
+  isOpenOnDate,
+  bookingSlotToServiceDayMinutes,
+} from "@/utils/openingHours";
 import { isWalkInOnlyOnDate, walkInBadgeLabel } from "@/utils/walkIn";
 import { hexToRgb } from "@/utils/colors";
 import { getRestaurantDate, getRestaurantNow } from "@/utils/restaurantTime";
@@ -81,10 +87,10 @@ export default function RestaurantCard({
     }
     fetchAvailability(restaurant.id, date, party).then((data) => {
       if (data && Array.isArray(data.slots)) {
+        const serviceStart = data.slots[0]?.time;
         const future = data.slots.filter((s) => {
-          if (!s.isAvailable) return false;
-          const [h, m] = s.time.split(":").map(Number);
-          return h * 60 + (m || 0) > totalMins;
+          if (!s.isAvailable || !serviceStart) return false;
+          return bookingSlotToServiceDayMinutes(s.time, serviceStart) > totalMins;
         });
         setSlots(future.slice(0, 5));
       } else {

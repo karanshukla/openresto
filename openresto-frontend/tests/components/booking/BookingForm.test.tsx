@@ -99,9 +99,32 @@ jest.mock("@/components/booking/LargePartyNoticeModal", () => ({
 
 jest.mock("@/components/booking/PopularTimesPicker", () => ({
   __esModule: true,
-  default: () => {
-    const { Text } = require("react-native");
-    return <Text>PopularTimesPicker</Text>;
+  default: ({
+    selectedTime,
+    minTime,
+    maxTime,
+    intervalMinutes,
+    hideBeforeMinutes,
+  }: {
+    selectedTime: string;
+    minTime?: string;
+    maxTime?: string;
+    intervalMinutes?: number;
+    hideBeforeMinutes?: number;
+  }) => {
+    const { Text, View } = require("react-native");
+    return (
+      <View>
+        <Text>PopularTimesPicker</Text>
+        <Text testID="time-picker">
+          {selectedTime}|{minTime}|{maxTime}
+        </Text>
+        <Text testID="time-picker-interval">{String(intervalMinutes ?? "")}</Text>
+        <Text testID="time-picker-hide-before">
+          {hideBeforeMinutes === undefined ? "none" : String(hideBeforeMinutes)}
+        </Text>
+      </View>
+    );
   },
 }));
 
@@ -127,28 +150,6 @@ jest.mock("@/components/common/Button", () => ({
       <Pressable onPress={onPress} disabled={disabled} testID="submit-btn">
         <Text>{children}</Text>
       </Pressable>
-    );
-  },
-}));
-
-// TimePicker mock also surfaces minTime/maxTime so tests can assert the
-// after-midnight-closing fallback (maxPickerTime -> "23:45").
-jest.mock("@/components/common/TimePicker", () => ({
-  __esModule: true,
-  default: ({
-    selectedTime,
-    minTime,
-    maxTime,
-  }: {
-    selectedTime: string;
-    minTime?: string;
-    maxTime?: string;
-  }) => {
-    const { Text } = require("react-native");
-    return (
-      <Text testID="time-picker">
-        {selectedTime}|{minTime}|{maxTime}
-      </Text>
     );
   },
 }));
@@ -203,6 +204,7 @@ jest.mock("@/components/common/DatePicker", () => ({
 
 // Select mock: exposes section selector via testID
 jest.mock("@/utils/date", () => ({
+  ...jest.requireActual("@/utils/date"),
   getNowInTimezone: jest.fn(() => ({ dateStr: "2026-06-23", hours: 10, minutes: 0 })),
   formatCurrentTimeInTimezone: jest.fn(() => "10:00 AM"),
   isViewerInTimezone: jest.fn(() => false),
@@ -618,10 +620,52 @@ describe("BookingForm", () => {
     expect(screen.getByTestId("time-picker").props.children[0]).toBe("10:15");
   });
 
-  it("falls back to 23:45 as the max picker time when closing wraps past midnight", () => {
+  it("passes the after-midnight close time to the picker when closing wraps past midnight", () => {
     render(<BookingForm restaurant={mockRestaurantLateNight} onSubmit={jest.fn()} />);
     const text = screen.getByTestId("time-picker").props.children.join("");
-    expect(text).toContain("|23:45");
+    expect(text).toContain("|18:00|02:00");
+  });
+
+  it("caps an overnight picker at an after-midnight last booking time", () => {
+    render(
+      <BookingForm
+        restaurant={{ ...mockRestaurantLateNight, lastBookingTime: "00:30" }}
+        onSubmit={jest.fn()}
+      />
+    );
+    const text = screen.getByTestId("time-picker").props.children.join("");
+    expect(text).toContain("|18:00|00:30");
+  });
+
+  it("rolls an after-midnight slot onto the next calendar day when holding and submitting", async () => {
+    mockHoldStatus = "held";
+    mockFetchAvailability.mockResolvedValue({
+      slots: [
+        { time: "18:00", isAvailable: true, availableTableIds: [100], category: "Dinner" },
+        { time: "00:30", isAvailable: true, availableTableIds: [100], category: "Off-Peak" },
+      ],
+    });
+    const onSubmit = jest.fn();
+    render(
+      <BookingForm restaurant={mockRestaurantLateNight} initialTime="00:30" onSubmit={onSubmit} />
+    );
+
+    fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Late Diner");
+    fireEvent.changeText(screen.getByPlaceholderText("your@email.com"), "late@example.com");
+
+    expect(screen.getByTestId("next-day-hint").props.children).toContain("00:30");
+    expect(mockHoldParams).toEqual(expect.objectContaining({ date: "2026-06-24", time: "00:30" }));
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Confirm Booking"));
+    });
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: "2026-06-24",
+        time: "00:30",
+      })
+    );
   });
 
   it("caps the picker at the day's last booking time", () => {
@@ -1027,7 +1071,7 @@ describe("BookingForm responsive layout", () => {
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     const directions = rowFlexDirections();
-    expect(directions).toHaveLength(4);
+    expect(directions).toHaveLength(3);
     expect(directions.every((d) => d === "row")).toBe(true);
   });
 
@@ -1037,7 +1081,7 @@ describe("BookingForm responsive layout", () => {
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     const directions = rowFlexDirections();
-    expect(directions).toHaveLength(4);
+    expect(directions).toHaveLength(3);
     // No row lays out horizontally, so Email and Special Requests each get the
     // full width instead of sharing a ~180px column.
     expect(directions.every((d) => d === undefined)).toBe(true);
@@ -1167,17 +1211,18 @@ describe("BookingForm drawer layout", () => {
     expect(screen.queryByText("Choose a section or table")).toBeNull();
   });
 
-  it("groups the drawer into labelled sections and does not label two things 'Time'", async () => {
-    renderDrawer();
+  it("groups the drawer into labelled sections without a redundant separate time dropdown", async () => {
+    renderDrawer({ restaurant: { ...mockRestaurantAllDays, bookingSlotIntervalMinutes: 60 } });
     await waitFor(() => expect(mockFetchAvailability).toHaveBeenCalled());
 
     expect(screen.getByText("Party & date")).toBeTruthy();
     expect(screen.getByText("Your details")).toBeTruthy();
 
-    // The exact-time picker sits under the chips that are already the times on offer,
-    // so it must not be labelled "Time" as well.
-    expect(screen.getByText("Exact time")).toBeTruthy();
+    // The time dropdown now lives inside PopularTimesPicker's "Other" tab rather than as a
+    // second always-visible dropdown below the chips (#577).
+    expect(screen.queryByText("Exact time")).toBeNull();
     expect(screen.queryAllByText("Time")).toHaveLength(0);
+    expect(screen.getByTestId("time-picker-interval").props.children).toBe("60");
   });
 
   it("shows the same privacy note as the inline form, in full and without a toggle", async () => {
@@ -1494,5 +1539,38 @@ describe("BookingForm online booking limits", () => {
     );
     expect(screen.queryByText("PopularTimesPicker")).toBeNull();
     expect(mockFetchAvailability).not.toHaveBeenCalled();
+  });
+
+  it("hides past times in the exact time picker on today's date, but shows all slots on a future date", () => {
+    (getNowInTimezone as jest.Mock).mockReturnValue({
+      dateStr: "2026-06-23",
+      hours: 18,
+      minutes: 34,
+    });
+    const overnightRestaurant = {
+      ...mockRestaurantAllDays,
+      openTime: "15:00",
+      closeTime: "02:00",
+    };
+
+    const { rerender } = render(
+      <BookingForm
+        restaurant={overnightRestaurant}
+        onSubmit={jest.fn()}
+        date="2026-06-23"
+        onDateChange={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId("time-picker-hide-before").props.children).toBe(String(18 * 60 + 34));
+
+    rerender(
+      <BookingForm
+        restaurant={overnightRestaurant}
+        onSubmit={jest.fn()}
+        date="2026-06-24"
+        onDateChange={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId("time-picker-hide-before").props.children).toBe("none");
   });
 });

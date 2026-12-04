@@ -80,6 +80,15 @@ export default function SlidePanel({
   }, [onDismiss]);
 
   const dragY = useRef(new Animated.Value(0)).current;
+  const backdropOpacity = useMemo(
+    () =>
+      dragY.interpolate({
+        inputRange: [0, SHEET_EXIT_DISTANCE],
+        outputRange: [1, 0],
+        extrapolate: "clamp",
+      }),
+    [dragY]
+  );
   const nativeDriver = Platform.OS !== "web";
   /**
    * Whether the body is scrolled to its top, which is what decides who owns a downward drag.
@@ -144,16 +153,25 @@ export default function SlidePanel({
   // Entrance plays once, the moment the panel mounts (the transition out of idle) — it
   // stays mounted across later lookups, so a second search doesn't replay the slide-in.
   const sideRef = useRef<ViewInstance>(null);
+  const sheetRef = useRef<ViewInstance>(null);
   useLayoutEffect(() => {
-    if (variant !== "side") return;
-    animateNode(
-      sideRef.current,
-      [
-        { opacity: 0, transform: `translateX(${SIDE_ENTER_DISTANCE}px)` },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
-    );
+    if (variant === "side") {
+      animateNode(
+        sideRef.current,
+        [
+          { opacity: 0, transform: `translateX(${SIDE_ENTER_DISTANCE}px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
+      );
+    } else if (Platform.OS === "web") {
+      // The Modal fades the dark backdrop in place while the sheet itself slides up.
+      animateNode(
+        sheetRef.current,
+        [{ transform: "translateY(100%)" }, { transform: "translateY(0px)" }],
+        { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
+      );
+    }
   }, [variant]);
 
   const dismissWithHaptic = useCallback(() => {
@@ -186,20 +204,25 @@ export default function SlidePanel({
 
   if (variant === "sheet") {
     return (
-      <Modal visible transparent animationType="slide" onRequestClose={dismissWithHaptic}>
+      <Modal visible transparent animationType="fade" onRequestClose={dismissWithHaptic}>
         {/* Its own provider: a Modal covers the whole window, tab bar included, so the inset
             it steps over is the window's home indicator and not the tab's bar. The page
             underneath sits inside a tab, whose insets include that bar (GuestTabStack). */}
         <SafeAreaProvider>
           <View style={styles.sheetRoot}>
-            <Pressable
-              testID={`${testID}-backdrop`}
-              accessibilityRole="button"
-              accessibilityLabel={t("common.slidePanel.closeLabel", { label: accessibilityLabel })}
-              style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-              onPress={dismissWithHaptic}
-            />
+            <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+              <Pressable
+                testID={`${testID}-backdrop`}
+                accessibilityRole="button"
+                accessibilityLabel={t("common.slidePanel.closeLabel", {
+                  label: accessibilityLabel,
+                })}
+                style={[styles.backdropFill, { backgroundColor: colors.overlay }]}
+                onPress={dismissWithHaptic}
+              />
+            </Animated.View>
             <Animated.View
+              ref={sheetRef}
               {...bodyResponder.panHandlers}
               testID={testID}
               role="dialog"
@@ -208,7 +231,10 @@ export default function SlidePanel({
               accessibilityLabel={accessibilityLabel}
               style={[
                 styles.sheet,
-                { backgroundColor: colors.card, borderTopColor: colors.border },
+                {
+                  backgroundColor: colors.card,
+                  borderTopColor: isDark ? colors.borderStrong : colors.border,
+                },
                 { transform: [{ translateY: dragY }] },
               ]}
             >

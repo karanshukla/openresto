@@ -5,3 +5,6 @@
  * resolve to itself.
  */
 export const DEFAULT_DAYS_AHEAD = 29;
+
+/** Future horizon for admin date controls (timetable jump and new-booking modal). */
+export const ADMIN_MAX_DAYS_AHEAD = 365;

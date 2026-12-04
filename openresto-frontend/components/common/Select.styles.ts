@@ -35,6 +35,13 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 13,
   },
+  optionLead: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xs,
+    minWidth: 0,
+  },
   optionText: {
     fontSize: 15,
   },

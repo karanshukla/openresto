@@ -24,6 +24,10 @@ export const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     ...ownsTheGesture,
+    ...(Platform.OS === "web" ? ({ backdropFilter: "blur(2px)" } as object) : null),
+  },
+  backdropFill: {
+    flex: 1,
   },
   sheet: {
     // The sheet grows with its content up to the cap, then the body scrolls inside it.
@@ -34,6 +38,7 @@ export const styles = StyleSheet.create({
     borderTopLeftRadius: theme.borderRadius.modal,
     borderTopRightRadius: theme.borderRadius.modal,
     overflow: "hidden",
+    ...theme.shadows.sheet,
   },
   // Dragging down is the only way out of this sheet — it carries no close button — so the
   // handle's strip is padded out to the 44px touch target rather than the 24px that hugging

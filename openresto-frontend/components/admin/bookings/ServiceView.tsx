@@ -18,7 +18,6 @@ import { useAppTheme } from "@/hooks/use-app-theme";
 import { useMinuteTick } from "@/hooks/use-minute-tick";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
 import { hexToRgba } from "@/utils/colors";
-import { getNowInTimezone } from "@/utils/date";
 import type { BookingDetailDto, SectionWithTables } from "@/api/admin";
 import type { TableGroupDto } from "@/api/restaurants";
 import {
@@ -26,6 +25,7 @@ import {
   buildUnitRows,
   clockMinutesAt,
   formatClockMinutes,
+  nowMinutesForGridDay,
   nowOffset,
   unitKeyFor,
   UNASSIGNED_KEY,
@@ -89,12 +89,11 @@ export function ServiceView({
 
   // `tick` is the dependency: the clock is read fresh each minute so a floor left on "now"
   // advances through service without a refetch.
-  const nowMinutes = useMemo(() => {
-    const local = getNowInTimezone(timezone);
-    if (gridDateIso && gridDateIso !== local.dateStr) return null;
-    return local.hours * 60 + local.minutes;
+  const nowMinutes = useMemo(
+    () => nowMinutesForGridDay(openTime, closeTime, timezone, gridDateIso),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [timezone, gridDateIso, tick]);
+    [openTime, closeTime, timezone, gridDateIso, tick]
+  );
 
   const timeline = useMemo(
     () =>

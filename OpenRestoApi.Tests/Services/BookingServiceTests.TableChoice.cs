@@ -20,7 +20,7 @@ public partial class BookingServiceTests
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => CreateService(db).CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, SectionId = 1, TableId = 1, CustomerEmail = "guest@example.com",
-            Seats = 2, Date = DateTime.UtcNow.AddDays(3),
+            Seats = 2, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         }));
 
         Assert.Equal(ErrorCodes.BookingTableChoiceDisabled, ex.Code);
@@ -38,7 +38,7 @@ public partial class BookingServiceTests
         ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => CreateService(db).CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, TableGroupId = 1, CustomerEmail = "guest@example.com",
-            Seats = 6, Date = DateTime.UtcNow.AddDays(3),
+            Seats = 6, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         }));
 
         Assert.Equal(ErrorCodes.BookingTableChoiceDisabled, ex.Code);
@@ -55,7 +55,7 @@ public partial class BookingServiceTests
         BookingDto result = await CreateService(db).CreateBookingAsync(new BookingDto
         {
             RestaurantId = 1, SectionId = 2, CustomerEmail = "guest@example.com",
-            Seats = 2, Date = DateTime.UtcNow.AddDays(3),
+            Seats = 2, Date = DateTime.UtcNow.Date.AddDays(3).AddHours(12),
         });
 
         Assert.Equal(2, result.SectionId);

@@ -4,7 +4,6 @@ import Input from "../common/Input";
 import Select, { type SelectOption } from "../common/Select";
 import Stepper from "../common/Stepper";
 import DatePicker from "../common/DatePicker";
-import TimePicker from "../common/TimePicker";
 import { ThemedText } from "../themed-text";
 import { styles } from "./BookingForm.styles";
 
@@ -111,26 +110,6 @@ export function DateField({
         maxDaysAhead={maxDaysAhead}
         unavailableReason={t("booking.form.walkInsOnlyReason")}
       />
-    </Field>
-  );
-}
-
-export function TimeField({
-  label,
-  time,
-  minTime,
-  maxTime,
-  onChange,
-}: {
-  label: string;
-  time: string;
-  minTime: string;
-  maxTime: string;
-  onChange: (time: string) => void;
-}) {
-  return (
-    <Field label={label}>
-      <TimePicker selectedTime={time} onSelect={onChange} minTime={minTime} maxTime={maxTime} />
     </Field>
   );
 }

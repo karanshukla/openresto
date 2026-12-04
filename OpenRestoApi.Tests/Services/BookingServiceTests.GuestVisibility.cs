@@ -27,7 +27,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         BookingService svc = CreateService(db, currentUser: FakeCurrentUser.ApiKey((ApiKeyScopes.Bookings, ApiKeyScopes.Read)));
@@ -52,7 +52,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         BookingService svc = CreateService(db, currentUser: FakeCurrentUser.ApiKey(
@@ -79,7 +79,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         BookingService svc = CreateService(db, currentUser: FakeCurrentUser.Anonymous());
@@ -106,7 +106,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         BookingService svc = CreateService(db, currentUser: FakeCurrentUser.ApiKey((ApiKeyScopes.Bookings, ApiKeyScopes.Read)));
@@ -131,7 +131,7 @@ public partial class BookingServiceTests
             CustomerEmail = "guest@example.com",
             CustomerName = "Guest Name",
             Seats = 2,
-            Date = DateTime.UtcNow.AddDays(7),
+            Date = DateTime.UtcNow.Date.AddDays(7).AddHours(12),
         });
 
         BookingService svc = CreateService(db, currentUser: FakeCurrentUser.ApiKey((ApiKeyScopes.Bookings, ApiKeyScopes.Read)));

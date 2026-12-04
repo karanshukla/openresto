@@ -5,7 +5,7 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { Modal, Text } from "react-native";
 import { AnchoredPanel } from "@/components/common/AnchoredPanel";
-import { backdropStyleFor, panelStyleFor } from "@/components/common/AnchoredPanel.styles";
+import { backdropStyleFor, panelStyleFor, styles } from "@/components/common/AnchoredPanel.styles";
 
 jest.mock("@/hooks/use-app-theme", () => ({
   useAppTheme: () => ({
@@ -51,6 +51,11 @@ describe("AnchoredPanel", () => {
     );
 
     expect(screen.queryByText("A row")).toBeNull();
+  });
+
+  it("renders children directly when anchored to a measured trigger", () => {
+    renderPanel({ position: { top: 100, left: 50, width: 240, maxHeight: 300 } });
+    expect(screen.getByText("A row")).toBeTruthy();
   });
 
   it("closes on a press outside", () => {
@@ -139,7 +144,12 @@ describe("shape", () => {
    */
   it("dims the page behind a centred sheet and not behind a dropdown", () => {
     expect(backdropStyleFor(false)).toHaveProperty("justifyContent", "center");
-    expect(backdropStyleFor(true)).not.toHaveProperty("justifyContent");
+    expect(backdropStyleFor(false, "rgba(0,0,0,0.65)")).toMatchObject({
+      justifyContent: "center",
+      backgroundColor: "rgba(0,0,0,0.65)",
+    });
+    expect(backdropStyleFor(true, "rgba(0,0,0,0.65)")).not.toHaveProperty("justifyContent");
+    expect(backdropStyleFor(true, "rgba(0,0,0,0.65)")).not.toHaveProperty("backgroundColor");
   });
 
   it("hangs the panel off the measured trigger", () => {
@@ -168,10 +178,16 @@ describe("shape", () => {
     expect(positioned).not.toHaveProperty("top");
   });
 
-  it("centres the sheet when there is no anchor", () => {
-    const centred = panelStyleFor(null, "#ccc") as object[];
+  it("centres the sheet when there is no anchor and raises it with an unclipped shadow", () => {
+    const centred = panelStyleFor(null, "#ccc") as Record<string, unknown>[];
 
     expect(centred).toContainEqual(expect.objectContaining({ borderColor: "#ccc" }));
     expect(centred.some((s) => "top" in s)).toBe(false);
+    expect(centred[0]).toEqual(
+      expect.objectContaining({ shadowOpacity: expect.any(Number), elevation: expect.any(Number) })
+    );
+    expect(centred[0]).not.toHaveProperty("overflow", "hidden");
+    expect(styles.clipSheet).toHaveProperty("overflow", "hidden");
+    expect(styles.panel).toHaveProperty("overflow", "hidden");
   });
 });

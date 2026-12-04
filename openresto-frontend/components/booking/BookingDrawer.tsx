@@ -140,6 +140,15 @@ export default function BookingDrawer({
   }, [onClose]);
 
   const dragY = useRef(new Animated.Value(0)).current;
+  const backdropOpacity = useMemo(
+    () =>
+      dragY.interpolate({
+        inputRange: [0, SHEET_EXIT_DISTANCE],
+        outputRange: [1, 0],
+        extrapolate: "clamp",
+      }),
+    [dragY]
+  );
   // The drag and the exit only move a transform, which the native driver can run off the JS
   // thread; react-native-web has no such driver and warns when asked for one.
   const nativeDriver = Platform.OS !== "web";
@@ -181,16 +190,25 @@ export default function BookingDrawer({
   // moment onClose fires, so anything that wants an exit animation has to finish it
   // before handing control back.
   const sideRef = useRef<ViewInstance>(null);
+  const sheetRef = useRef<ViewInstance>(null);
   useLayoutEffect(() => {
-    if (variant !== "side") return;
-    animateNode(
-      sideRef.current,
-      [
-        { opacity: 0, transform: `translateX(${SIDE_ENTER_DISTANCE}px)` },
-        { opacity: 1, transform: "none" },
-      ],
-      { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
-    );
+    if (variant === "side") {
+      animateNode(
+        sideRef.current,
+        [
+          { opacity: 0, transform: `translateX(${SIDE_ENTER_DISTANCE}px)` },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
+      );
+    } else if (Platform.OS === "web") {
+      // The Modal fades the dark backdrop in place while the sheet itself slides up.
+      animateNode(
+        sheetRef.current,
+        [{ transform: "translateY(100%)" }, { transform: "translateY(0px)" }],
+        { duration: SIDE_ENTER_MS, easing: EASE_ENTER }
+      );
+    }
   }, [variant]);
 
   const closeWithHaptic = useCallback(() => {
@@ -392,16 +410,19 @@ export default function BookingDrawer({
   // neither a KeyboardAvoider nor a bottom inset survives here.
   if (variant === "sheet") {
     return (
-      <Modal visible transparent animationType="slide" onRequestClose={onClose}>
+      <Modal visible transparent animationType="fade" onRequestClose={onClose}>
         <View style={styles.sheetRoot}>
-          <Pressable
-            testID="booking-drawer-backdrop"
-            accessibilityRole="button"
-            accessibilityLabel={t("booking.drawer.closePanelLabel")}
-            style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-            onPress={closeWithHaptic}
-          />
+          <Animated.View style={[styles.backdrop, { opacity: backdropOpacity }]}>
+            <Pressable
+              testID="booking-drawer-backdrop"
+              accessibilityRole="button"
+              accessibilityLabel={t("booking.drawer.closePanelLabel")}
+              style={[styles.backdropFill, { backgroundColor: colors.overlay }]}
+              onPress={closeWithHaptic}
+            />
+          </Animated.View>
           <Animated.View
+            ref={sheetRef}
             testID="booking-drawer"
             role="dialog"
             aria-modal
@@ -409,7 +430,10 @@ export default function BookingDrawer({
             accessibilityLabel={panelLabel}
             style={[
               styles.sheet,
-              { backgroundColor: colors.card, borderTopColor: colors.border },
+              {
+                backgroundColor: colors.card,
+                borderTopColor: isDark ? colors.borderStrong : colors.border,
+              },
               { transform: [{ translateY: dragY }] },
             ]}
           >

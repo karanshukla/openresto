@@ -54,14 +54,17 @@ jest.mock("@/components/common/DatePicker", () => {
       selectedDate,
       onSelect,
       allowPast,
+      maxDaysAhead,
     }: {
       selectedDate?: string;
       onSelect: (v: string) => void;
       allowPast?: boolean;
+      maxDaysAhead?: number;
     }) => (
       <View>
         <Text testID="date-picker">{selectedDate ?? "no date"}</Text>
         <Text testID="date-picker-allowpast">{allowPast ? "true" : "false"}</Text>
+        <Text testID="date-picker-maxdays">{String(maxDaysAhead ?? "")}</Text>
         <Pressable
           testID="date-picker-past"
           onPress={() => {
@@ -97,9 +100,23 @@ jest.mock("@/components/common/TimePicker", () => {
   const { View, Text } = require("react-native");
   return {
     __esModule: true,
-    default: ({ selectedTime }: { selectedTime?: string }) => (
+    default: ({
+      selectedTime,
+      minTime,
+      maxTime,
+      mutedBeforeMinutes,
+    }: {
+      selectedTime?: string;
+      minTime?: string;
+      maxTime?: string;
+      mutedBeforeMinutes?: number;
+    }) => (
       <View>
         <Text testID="time-picker">{selectedTime ?? "no time"}</Text>
+        <Text testID="time-picker-bounds">{`${minTime ?? ""}-${maxTime ?? ""}`}</Text>
+        <Text testID="time-picker-muted-before">
+          {mutedBeforeMinutes === undefined ? "none" : String(mutedBeforeMinutes)}
+        </Text>
       </View>
     ),
   };
@@ -140,7 +157,7 @@ jest.mock("@/components/common/Button", () => {
   };
 });
 
-// Mirrors NewBookingModal.nextSlotTime's local-time rounding so the next-slot
+// Mirrors NewBookingModal.nextSlotFrom's local-time rounding so the next-slot
 // assertions are deterministic regardless of the host machine's timezone.
 // The component displays wall-clock (local) time, so the expected value must
 // be derived from the same local-time interpretation of the setSystemTime instant.
@@ -527,5 +544,269 @@ describe("NewBookingModal", () => {
     await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
     const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
     expect(payload.customerName).toBe("Jane Doe");
+  });
+
+  it("preserves overnight bounds (15:00-02:00) and computes next slot inside an overnight service", async () => {
+    jest.useFakeTimers();
+    const evening = new Date(2026, 0, 5, 18, 20, 0);
+    jest.setSystemTime(evening);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
+    ]);
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() =>
+        expect(screen.getByTestId("time-picker-bounds").props.children).toBe("15:00-02:00")
+      );
+      expect(screen.getByTestId("time-picker").props.children).toBe("18:30");
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe(
+        String(18 * 60 + 20)
+      );
+
+      fireEvent.press(screen.getByTestId("date-picker-future"));
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe("none");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("pre-selects yesterday's service date and next slot when opened after midnight, and submits today's timestamp", async () => {
+    jest.useFakeTimers();
+    const lateNight = new Date(2026, 0, 5, 0, 20, 0);
+    jest.setSystemTime(lateNight);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
+    ]);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 101 });
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("00:30"));
+      expect(screen.getByTestId("date-picker").props.children).toBe("2026-01-04");
+      expect(screen.getByTestId("time-picker-muted-before").props.children).toBe(
+        String(24 * 60 + 20)
+      );
+      expect(screen.getByTestId("next-day-hint")).toBeTruthy();
+
+      fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "late@example.com");
+      await act(async () => {
+        fireEvent.press(screen.getByText("Create Booking"));
+      });
+      await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+      const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+      expect(payload.date).toBe(new Date("2026-01-05T00:30:00").toISOString());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("advances across midnight at 23:50 on an overnight service and submits tomorrow 00:00", async () => {
+    jest.useFakeTimers();
+    const beforeMidnight = new Date(2026, 0, 5, 23, 50, 0);
+    jest.setSystemTime(beforeMidnight);
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7" },
+    ]);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 102 });
+    try {
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("00:00"));
+      expect(screen.getByTestId("date-picker").props.children).toBe("2026-01-05");
+      expect(screen.getByTestId("next-day-hint")).toBeTruthy();
+
+      fireEvent.changeText(
+        screen.getByPlaceholderText("guest@example.com"),
+        "midnight@example.com"
+      );
+      await act(async () => {
+        fireEvent.press(screen.getByText("Create Booking"));
+      });
+      await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+      const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+      expect(payload.date).toBe(new Date("2026-01-06T00:00:00").toISOString());
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it("expands 24-hour bounds (00:00-00:00) to 00:00-23:45", async () => {
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "00:00", closeTime: "00:00" },
+    ]);
+    render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() =>
+      expect(screen.getByTestId("time-picker-bounds").props.children).toBe("00:00-23:45")
+    );
+  });
+
+  it("pre-selects the location matching initialRestaurantId along with its section and table", async () => {
+    const twoRestaurants = [
+      mockRestaurants[0],
+      {
+        ...mockRestaurants[0],
+        id: 2,
+        name: "Harbour Branch",
+        sections: [
+          {
+            id: 20,
+            name: "Terrace",
+            tables: [{ id: 200, name: "Terrace 1", seats: 6 }],
+          },
+        ],
+      },
+    ];
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 77 });
+
+    render(
+      <NewBookingModal visible initialRestaurantId={2} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Terrace")).toBeTruthy());
+    expect(screen.getByText("Terrace 1 (6 seats)")).toBeTruthy();
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({
+        restaurantId: 2,
+        sectionId: 20,
+        tableId: 200,
+      })
+    );
+  });
+
+  it("falls back to the first location when initialRestaurantId is not in the fetched list", async () => {
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 78 });
+
+    render(
+      <NewBookingModal visible initialRestaurantId={999} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Main")).toBeTruthy());
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({
+        restaurantId: 1,
+        sectionId: 10,
+        tableId: 100,
+      })
+    );
+  });
+
+  it("clears previous section and table when reopened on a location with no sections", async () => {
+    const twoRestaurants = [
+      mockRestaurants[0],
+      {
+        ...mockRestaurants[0],
+        id: 2,
+        name: "Empty Branch",
+        sections: [],
+      },
+    ];
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
+
+    const { rerender } = render(
+      <NewBookingModal visible initialRestaurantId={1} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByText("Main")).toBeTruthy());
+
+    rerender(
+      <NewBookingModal
+        visible={false}
+        initialRestaurantId={2}
+        onClose={onClose}
+        onCreated={onCreated}
+      />
+    );
+    rerender(
+      <NewBookingModal visible initialRestaurantId={2} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    fireEvent.press(screen.getByText("Create Booking"));
+    expect(adminApi.adminCreateBooking).not.toHaveBeenCalled();
+  });
+
+  it("pre-selects initialDate and submits the booking on that day", async () => {
+    const future = new Date();
+    future.setDate(future.getDate() + 14);
+    const futureDate = `${future.getFullYear()}-${String(future.getMonth() + 1).padStart(2, "0")}-${String(future.getDate()).padStart(2, "0")}`;
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 91 });
+
+    render(
+      <NewBookingModal visible initialDate={futureDate} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(futureDate));
+    expect(screen.getByTestId("date-picker-maxdays").props.children).toBe("365");
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+    const submitted = new Date(payload.date);
+    expect(submitted.getFullYear()).toBe(future.getFullYear());
+    expect(submitted.getMonth()).toBe(future.getMonth());
+    expect(submitted.getDate()).toBe(future.getDate());
+  });
+
+  it("uses the restaurant opening hour when opened with a past initialDate", async () => {
+    const past = new Date();
+    past.setDate(past.getDate() - 3);
+    const pastDate = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, "0")}-${String(past.getDate()).padStart(2, "0")}`;
+    (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], openTime: "11:30", closeTime: "22:00" },
+    ]);
+
+    render(
+      <NewBookingModal visible initialDate={pastDate} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(pastDate));
+    await waitFor(() => expect(screen.getByTestId("time-picker").props.children).toBe("11:30"));
+  });
+
+  it("updates the pre-selected date when closed and reopened on a different day", async () => {
+    const dayA = new Date();
+    dayA.setDate(dayA.getDate() + 5);
+    const dayB = new Date();
+    dayB.setDate(dayB.getDate() + 14);
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+    const { rerender } = render(
+      <NewBookingModal visible initialDate={fmt(dayA)} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(fmt(dayA)));
+
+    rerender(
+      <NewBookingModal
+        visible={false}
+        initialDate={fmt(dayB)}
+        onClose={onClose}
+        onCreated={onCreated}
+      />
+    );
+    rerender(
+      <NewBookingModal visible initialDate={fmt(dayB)} onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(fmt(dayB)));
+  });
+
+  it("falls back to today when initialDate is omitted", async () => {
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+
+    render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(todayStr));
   });
 });

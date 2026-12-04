@@ -177,6 +177,8 @@ public class BookingService(
     /// <seealso>BookingServiceTests.CreateBookingAsync_RejectsABookingOnAWalkInOnlyDate</seealso>
     /// <seealso>BookingServiceTests.CreateBookingAsync_RejectsABookingOutsideOpeningHours_WithoutAHold</seealso>
     /// <seealso>BookingServiceTests.CreateBookingAsync_AcceptsABookingInsideOpeningHours_WithoutAHold</seealso>
+    /// <seealso>BookingServiceTests.CreateBookingAsync_RejectsABookingOffTheSlotInterval</seealso>
+    /// <seealso>BookingServiceTests.CreateBookingAsync_AcceptsABookingOnTheSlotInterval</seealso>
     private static void RejectIfClosedToOnlineBookings(Restaurant restaurant, DateTime bookingDate, int seats)
     {
         DateTime nowUtc = DateTime.UtcNow;
@@ -213,6 +215,12 @@ public class BookingService(
         {
             LastBookingHelper.Rejection cutoff = LastBookingHelper.RejectionFor(restaurant, bookingDate);
             throw new ConflictException(cutoff.Message) { Code = cutoff.Code, Args = cutoff.Args };
+        }
+
+        if (!restaurant.IsOnBookingSlotInterval(bookingDate))
+        {
+            SlotIntervalHelper.Rejection interval = SlotIntervalHelper.RejectionFor(restaurant);
+            throw new ConflictException(interval.Message) { Code = interval.Code, Args = interval.Args };
         }
     }
 

@@ -6,8 +6,12 @@ import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
 import DatePicker from "@/components/common/DatePicker";
 import TimePicker from "@/components/common/TimePicker";
+import { Icon } from "@/components/common/Icon";
 import { bookingDetailStyles as styles } from "./booking-detail.styles";
-import { getHoursForDate } from "@/utils/openingHours";
+import { bookingTimePickerBounds, getHoursForDate } from "@/utils/openingHours";
+import { ServiceDateTime } from "@/utils/serviceDateTime";
+import { fmtDateString } from "@/utils/formatters";
+import { useAppTheme } from "@/hooks/use-app-theme";
 
 interface RestaurantDto {
   openTime?: string;
@@ -71,6 +75,16 @@ export function EditBookingForm({
   handleSectionChange,
 }: EditBookingFormProps) {
   const { t } = useTranslation();
+  const { colors } = useAppTheme();
+  const selectedDayHours = getHoursForDate(selectedRestaurant ?? {}, editDate);
+  const timePickerBounds = bookingTimePickerBounds({
+    ...selectedDayHours,
+    lastBooking: null,
+  });
+  const slotDateTime =
+    editDate && editTime
+      ? ServiceDateTime.fromService(editDate, editTime, selectedRestaurant ?? {})
+      : null;
   return (
     <View style={[styles.section, { borderColor }]}>
       {loadingRestaurants ? (
@@ -113,11 +127,26 @@ export function EditBookingForm({
               <TimePicker
                 selectedTime={editTime}
                 onSelect={setEditTime}
-                minTime={getHoursForDate(selectedRestaurant ?? {}, editDate).open}
-                maxTime={getHoursForDate(selectedRestaurant ?? {}, editDate).close}
+                minTime={timePickerBounds.min}
+                maxTime={timePickerBounds.max}
               />
             </View>
           </View>
+
+          {slotDateTime?.isNextDay && (
+            <View style={styles.nextDayHintRow}>
+              <Icon name="moon-outline" size="xs" color={colors.muted} />
+              <ThemedText
+                testID="next-day-hint"
+                style={[styles.nextDayHint, { color: colors.muted }]}
+              >
+                {t("common.timePicker.nextDayHint", {
+                  date: fmtDateString(slotDateTime.calendarDate),
+                  time: slotDateTime.time,
+                })}
+              </ThemedText>
+            </View>
+          )}
 
           <View style={styles.fieldRow}>
             <View style={styles.fieldHalf}>

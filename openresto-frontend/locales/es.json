@@ -2,7 +2,15 @@
   "booking": {
     "calendar": {
       "heading": "AÑADIR AL CALENDARIO",
-      "icsA11y": "Descargar el archivo .ics para Apple Calendar, Thunderbird y otros"
+      "icsA11y": "Descargar el archivo .ics para Apple Calendar, Thunderbird y otros",
+      "eventTitle": "Reserva en {{name}}",
+      "eventSource": "Reserva realizada a través de: ({{url}})",
+      "eventReference": "Referencia de reserva: {{ref}}",
+      "eventGuests": "Comensales: {{count}}",
+      "eventSection": "Zona: {{name}}",
+      "eventTable": "Mesa: {{name}}",
+      "eventAddress": "Dirección: {{address}}",
+      "eventRequests": "Peticiones: {{requests}}"
     },
     "confirmation": {
       "loadingInlineLabel": "Cargando la reserva",
@@ -125,7 +133,8 @@
       "availableTimesA11y": "Horarios disponibles",
       "earlierA11y": "Mostrar horarios más tempranos",
       "empty": "No hay horarios disponibles para este periodo.",
-      "laterA11y": "Mostrar horarios más tardíos"
+      "laterA11y": "Mostrar horarios más tardíos",
+      "other": "Otro"
     },
     "result": {
       "cancelActionLabel": "Cancelar esta reserva",
@@ -348,7 +357,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Hora",
-      "placeholder": "Selecciona una hora"
+      "placeholder": "Selecciona una hora",
+      "nextDayHint": "Después de medianoche — esta reserva es para {{date}} a las {{time}}."
     },
     "tabs": {
       "home": "Inicio"
@@ -401,7 +411,8 @@
       "beyond_horizon": "Las reservas en línea pueden hacerse hasta con {{days}} días de antelación.",
       "too_soon": "Las reservas en línea necesitan al menos {{minutes}} minutos de antelación.",
       "party_below_online_min": "Las reservas en línea son para grupos de {{min}} o más personas.",
-      "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor."
+      "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor.",
+      "off_slot_interval": "Las reservas en este local comienzan cada {{minutes}} minutos. Elija un horario disponible."
     },
     "brand": {
       "accent_color_invalid": "Código hexadecimal de color de acento no válido.",
@@ -856,8 +867,8 @@
       "timetable": {
         "previousDay": "Día anterior",
         "nextDay": "Día siguiente",
-        "jumpToTodayLabel": "{{date}}, ir a hoy",
-        "tapForToday": "toca para ir a hoy",
+        "today": "Hoy",
+        "jumpToToday": "Ir a hoy",
         "legend": {
           "seatedNow": "Sentados ahora",
           "booked": "Reservado",

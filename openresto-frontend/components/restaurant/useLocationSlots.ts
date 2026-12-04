@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { fetchAvailability, TimeSlotDto } from "@/api/availability";
+import { bookingSlotToServiceDayMinutes } from "@/utils/openingHours";
 import { getRestaurantNow } from "@/utils/restaurantTime";
 import type { MealWindow } from "@/components/restaurant/LocationsFilterBar";
 
@@ -49,7 +50,7 @@ export function useLocationSlots({
     fetchAvailability(restaurantId, date, seats)
       .then((data) => {
         if (cancelled) return;
-        setSlots(data && Array.isArray(data.slots) ? data.slots.filter((s) => s.isAvailable) : []);
+        setSlots(data && Array.isArray(data.slots) ? data.slots : []);
         setSlotsLoading(false);
       })
       .catch(() => {
@@ -64,13 +65,12 @@ export function useLocationSlots({
   }, [restaurantId, date, seats, bookable]);
 
   const usableSlots = useMemo(() => {
-    const inWindow = meal === "All" ? slots : slots.filter((s) => s.category === meal);
-    if (!isToday) return inWindow;
+    const serviceStart = slots[0]?.time;
+    const available = slots.filter((s) => s.isAvailable);
+    const inWindow = meal === "All" ? available : available.filter((s) => s.category === meal);
+    if (!isToday || !serviceStart) return inWindow;
     const { totalMins } = getRestaurantNow(timezone);
-    return inWindow.filter((s) => {
-      const [h, m] = s.time.split(":").map(Number);
-      return h * 60 + (m || 0) > totalMins;
-    });
+    return inWindow.filter((s) => bookingSlotToServiceDayMinutes(s.time, serviceStart) > totalMins);
   }, [slots, meal, isToday, timezone]);
 
   useEffect(() => {
