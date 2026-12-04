@@ -23,6 +23,12 @@ describe("roles", () => {
       expect(roleCan(ROLES.manager, "manage:api-keys")).toBe(false);
     });
 
+    it("lets only an Owner manage plugins", () => {
+      expect(roleCan(ROLES.owner, "manage:plugins")).toBe(true);
+      expect(roleCan(ROLES.legacyAdmin, "manage:plugins")).toBe(true);
+      expect(roleCan(ROLES.manager, "manage:plugins")).toBe(false);
+    });
+
     it("lets only an Owner delete a location", () => {
       expect(roleCan(ROLES.owner, "delete:location")).toBe(true);
       expect(roleCan(ROLES.legacyAdmin, "delete:location")).toBe(true);

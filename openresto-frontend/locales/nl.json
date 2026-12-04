@@ -729,7 +729,8 @@
         "brand": "Huisstijl",
         "email": "E-mail",
         "media": "Media",
-        "waitlist": "Wachtlijst"
+        "waitlist": "Wachtlijst",
+        "plugins": "Plugins"
       },
       "error": {
         "title": "Er ging iets mis",
@@ -814,7 +815,20 @@
         "waitlistNotify": "Wachtende gasten opgeroepen",
         "waitlistSeat": "Wachtende gasten aan tafel geplaatst",
         "waitlistRemove": "Gasten van wachtlijst verwijderd",
-        "embedSettingsUpdate": "Toegestane websites voor de reserveringswidget bijgewerkt"
+        "embedSettingsUpdate": "Toegestane websites voor de reserveringswidget bijgewerkt",
+        "pluginInstall": "Plugin geïnstalleerd",
+        "pluginUpdate": "Plugin bijgewerkt",
+        "pluginEnable": "Plugin ingeschakeld",
+        "pluginDisable": "Plugin uitgeschakeld",
+        "pluginRotateCredentials": "Plugin-inloggegevens geroteerd",
+        "pluginUninstall": "Plugin verwijderd",
+        "pluginTest": "Plugin-testgebeurtenis in wachtrij gezet",
+        "pluginReplay": "Plugin-bezorging opnieuw verstuurd",
+        "pluginDeliverySent": "Plugin heeft gebeurtenis bezorgd",
+        "pluginDeliveryUncertain": "Plugin-bezorging onzeker",
+        "pluginDeliveryFailed": "Plugin-bezorging mislukt",
+        "pluginDeliveryExpired": "Plugin-bezorgingen verlopen",
+        "pluginAutoPaused": "Plugin automatisch gepauzeerd"
       }
     },
     "bookings": {
@@ -2230,6 +2244,94 @@
         "replaceHint": "Die datum staat al in de lijst. Opnieuw toevoegen vervangt de eerdere invoer.",
         "cancelLabel": "Toevoegen annuleren",
         "addAction": "Toevoegen"
+      },
+      "pluginsRoute": {
+        "title": "Plugins",
+        "subtitle": "Verbind externe agents en webhooks zonder kernregels voor reserveringen te wijzigen."
+      },
+      "plugins": {
+        "title": "Geïnstalleerde plugins",
+        "subtitle": "Pull-agents met lease (voor lokale bridges) en ondertekende uitgaande webhooks. Standaard uitgeschakeld.",
+        "empty": "Nog geen plugins geïnstalleerd.",
+        "loadFailed": "Kon plugins niet laden.",
+        "addButton": "Plugin installeren",
+        "nameLabel": "Naam",
+        "namePlaceholder": "bijv. Keuken-bridge of Kassa-webhook",
+        "nameRequired": "Plugin-naam is verplicht.",
+        "descriptionLabel": "Beschrijving (optioneel)",
+        "descriptionPlaceholder": "Wat deze integratie doet",
+        "transportLabel": "Bezorgingsmethode",
+        "transportPull": "Pull-agent",
+        "transportWebhook": "Webhook",
+        "webhookUrlLabel": "Webhook-URL (HTTPS)",
+        "webhookUrlRequired": "Webhook-URL is verplicht voor webhook-plugins.",
+        "locationLabel": "Locatiebereik",
+        "allLocations": "Alle locaties",
+        "eventsLabel": "Geabonneerde gebeurtenissen",
+        "eventsRequired": "Selecteer minstens één gebeurtenis.",
+        "includeGuestPiiLabel": "Contactgegevens van gasten meesturen",
+        "includeGuestPiiHint": "Verleent guests:read zodat naam, e-mail en opmerkingen van gasten worden meegestuurd.",
+        "installSubmit": "Installeren",
+        "installedMessage": "Plugin \"{{name}}\" geïnstalleerd. Kopieer de inloggegevens voordat je sluit.",
+        "uninstalledMessage": "Plugin \"{{name}}\" verwijderd.",
+        "testButton": "Test sturen",
+        "testQueued": "Testgebeurtenis in wachtrij gezet voor \"{{name}}\".",
+        "deliveriesButton": "Bezorgingen",
+        "rotateButton": "Sleutels roteren",
+        "uninstallButton": "Verwijderen",
+        "toggleEnabledLabel": "{{name}} schakelen",
+        "statusOnline": "Online",
+        "statusOffline": "Offline",
+        "autoPausedBadge": "Automatisch gepauzeerd",
+        "deliveryCounts": "{{pending}} in wachtrij · {{problems}} problemen",
+        "lastSeen": "Laatst gezien {{date}}",
+        "rotateConfirmTitle": "Plugin-inloggegevens roteren?",
+        "rotateConfirmBody": "De huidige API-sleutel voor \"{{name}}\" wordt ingetrokken en openstaande pull-taken worden als onzeker gemarkeerd.",
+        "uninstallConfirmTitle": "Plugin verwijderen?",
+        "uninstallConfirmBody": "Dit verwijdert \"{{name}}\", trekt de API-sleutel in en stopt alle bezorgingen.",
+        "deliveriesModalTitle": "Bezorgingen · {{name}}",
+        "problemsOnlyLabel": "Alleen problemen",
+        "noDeliveries": "Nog geen bezorgingen vastgelegd.",
+        "attempts": "{{count}} poging(en)",
+        "replayButton": "Opnieuw",
+        "replayQueued": "Nieuwe herbezorging in wachtrij gezet.",
+        "credentialsModal": {
+          "title": "Plugin-inloggegevens",
+          "warning": "Kopieer deze inloggegevens nu — ze worden slechts één keer getoond.",
+          "apiKeyLabel": "API-sleutel (X-API-Key-header)",
+          "webhookSecretLabel": "Webhook-handtekeninggeheim (X-OpenResto-Signature)",
+          "doneButton": "Gereed",
+          "agentConfigLabel": "Voorbeeld agent config.json",
+          "setupStepsLabel": "Installatiestappen"
+        },
+        "catalogTitle": "Ingebouwde plugins",
+        "catalogSubtitle": "Officiële integraties klaar om met één klik te installeren, of importeer een extern openresto-plugin.json-manifest.",
+        "builtInBadge": "Ingebouwd",
+        "installedCountBadge": "{{count}} geïnstalleerd",
+        "catalogInstallButton": "Installeren uit catalogus",
+        "installedTitle": "Geïnstalleerde plugins",
+        "configureButton": "Configureren",
+        "exportManifestButton": "Manifest exporteren",
+        "importManifestButton": "Manifest importeren",
+        "updatedMessage": "Plugin \"{{name}}\" bijgewerkt.",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Deel dit openresto-plugin.json-manifest zodat andere OpenResto-instanties dezelfde pluginconfiguratie kunnen importeren.",
+        "replayConfirmTitle": "Deze levering opnieuw uitvoeren?",
+        "replayConfirmBody": "Maakt een nieuwe levering aan met een nieuw ID. Bij bonprinters wordt een bon met herdruk-kop afgedrukt.",
+        "importModal": {
+          "title": "Plugin-manifest importeren",
+          "catalogTitle": "{{name}} installeren",
+          "subtitle": "Plak een openresto-plugin.json-manifest of kies een .json-bestand om rechten en instellingen te controleren vóór installatie.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mijn-plugin\", ... }",
+          "validateButton": "Manifest valideren",
+          "uploadFileButton": "Kies .json-bestand",
+          "manifestRequired": "Plak of upload eerst een plugin-manifest.",
+          "piiWarning": "Deze plugin vraagt toegang tot gastgegevens (namen, e-mailadressen en opmerkingen)."
+        },
+        "configModal": {
+          "title": "Configureren · {{name}}",
+          "saveButton": "Opslaan"
+        }
       }
     },
     "sidebar": {
@@ -2252,7 +2354,8 @@
           "nativeApp": "Mobiele app",
           "account": "Account",
           "waitlist": "Wachtlijst",
-          "embed": "Reserveringswidget"
+          "embed": "Reserveringswidget",
+          "plugins": "Plugins"
         },
         "unreadLabel_one": "{{label}}, {{count}} ongelezen",
         "unreadLabel_other": "{{label}}, {{count}} ongelezen"

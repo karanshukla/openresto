@@ -1,0 +1,53 @@
+name: Receipt Printer Plugin
+
+on:
+  pull_request:
+    paths:
+      - "plugins/receipt-printer/**"
+      - ".github/workflows/plugin-receipt-printer.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/receipt-printer/**"
+      - ".github/workflows/plugin-receipt-printer.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/receipt-printer
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Run tests with race detector
+        run: go test -race ./...
+      - name: Run go vet
+        run: go vet ./...
+      - name: Cross-compile binaries
+        run: |
+          for target in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
+            GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build -trimpath -o /tmp/agent-${target%/*}-${target#*/} .
+          done
+      - name: Stage Linux binaries and previews
+        run: |
+          mkdir -p /tmp/receipt-printer-artifacts
+          cp /tmp/agent-linux-amd64 /tmp/receipt-printer-artifacts/openresto-print-agent-linux-amd64
+          cp /tmp/agent-linux-arm64 /tmp/receipt-printer-artifacts/openresto-print-agent-linux-arm64
+          /tmp/agent-linux-amd64 --preview 80 > /tmp/receipt-printer-artifacts/receipt-80.html
+          /tmp/agent-linux-amd64 --preview 58 > /tmp/receipt-printer-artifacts/receipt-58.html
+          cp config.example.json openresto-plugin.json systemd/openresto-print-agent.service /tmp/receipt-printer-artifacts/
+          cd /tmp/receipt-printer-artifacts
+          sha256sum openresto-print-agent-linux-* > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: receipt-printer-plugin-artifacts
+          path: /tmp/receipt-printer-artifacts/
+          retention-days: 7

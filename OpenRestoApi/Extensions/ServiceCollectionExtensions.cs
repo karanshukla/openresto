@@ -481,6 +481,30 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWalletCredentials, OpenRestoApi.Infrastructure.Wallet.WalletCredentialStore>();
         services.AddScoped<OpenRestoApi.Core.Application.Services.WalletPassService>();
 
+        // Plugins: durable outbox for pull-with-lease agents and signed outbound webhooks.
+        services.AddOptions<OpenRestoApi.Core.Application.Settings.PluginSettings>()
+                .BindConfiguration("Plugins");
+        services.AddScoped<IPluginRepository, PluginRepository>();
+        services.AddScoped<IPluginDeliveryRepository, PluginDeliveryRepository>();
+        services.AddSingleton<IPluginSecretProtector, OpenRestoApi.Infrastructure.Plugins.PluginSecretProtector>();
+        services.AddSingleton<IPluginAuditWriter, OpenRestoApi.Infrastructure.Plugins.PluginAuditWriter>();
+        services.AddSingleton<OpenRestoApi.Infrastructure.Plugins.PluginWebhookConnector>();
+        services.AddHttpClient(OpenRestoApi.Infrastructure.Plugins.PluginWebhookConnector.HttpClientName,
+            client => client.Timeout = TimeSpan.FromSeconds(10))
+            .ConfigurePrimaryHttpMessageHandler(sp =>
+                sp.GetRequiredService<OpenRestoApi.Infrastructure.Plugins.PluginWebhookConnector>().CreateHandler());
+        services.AddScoped<IPluginWebhookClient, OpenRestoApi.Infrastructure.Plugins.PluginWebhookClient>();
+        services.AddScoped<IPluginEventPublisher, PluginEventPublisher>();
+        services.AddScoped<PluginService>();
+        services.AddScoped<PluginAgentService>();
+        services.AddScoped<PluginWebhookDispatchService>();
+        services.AddScoped<PluginRetentionService>();
+        if (!env.IsEnvironment("Testing"))
+        {
+            services.AddHostedService<OpenRestoApi.Infrastructure.Plugins.PluginWebhookWorker>();
+            services.AddHostedService<OpenRestoApi.Infrastructure.Plugins.PluginRetentionWorker>();
+        }
+
         services.AddSession(options =>
         {
             options.IdleTimeout = TimeSpan.FromSeconds(10);

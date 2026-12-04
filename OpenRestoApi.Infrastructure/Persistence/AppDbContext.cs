@@ -26,6 +26,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<AdminApiKey> AdminApiKeys { get; set; } = null!;
     public DbSet<NativeClientStat> NativeClientStats { get; set; } = null!;
     public DbSet<WaitlistEntry> WaitlistEntries { get; set; } = null!;
+    public DbSet<Plugin> Plugins { get; set; } = null!;
+    public DbSet<PluginDelivery> PluginDeliveries { get; set; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -177,6 +179,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             k.Property(x => x.KeyHash).IsRequired().HasMaxLength(ApiKeyFields.KeyHashLength);
             k.Property(x => x.Prefix).IsRequired().HasMaxLength(ApiKeyFields.MaxPrefixLength);
             k.Property(x => x.ScopesJson).IsRequired().HasMaxLength(ApiKeyFields.MaxScopesJsonLength);
+            k.Property(x => x.IsPluginManaged).HasDefaultValue(false);
             k.HasIndex(x => x.KeyHash).IsUnique();
             k.HasIndex(x => x.UserId);
         });
@@ -228,6 +231,48 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             w.Property(x => x.Status).HasConversion<string>().HasMaxLength(WaitlistFields.MaxStatusLength);
             w.HasIndex(x => x.Ref).IsUnique();
             w.HasIndex(x => new { x.RestaurantId, x.Status });
+        });
+
+        modelBuilder.Entity<Plugin>(p =>
+        {
+            p.HasKey(x => x.Id);
+            p.HasOne(x => x.Restaurant).WithMany().HasForeignKey(x => x.RestaurantId).OnDelete(DeleteBehavior.Cascade);
+            p.HasOne(x => x.ApiKey).WithMany().HasForeignKey(x => x.ApiKeyId).OnDelete(DeleteBehavior.SetNull);
+            p.Property(x => x.Name).IsRequired().HasMaxLength(PluginPolicy.MaxNameLength);
+            p.Property(x => x.Slug).IsRequired().HasMaxLength(PluginPolicy.MaxSlugLength);
+            p.Property(x => x.Description).HasMaxLength(PluginPolicy.MaxDescriptionLength);
+            p.Property(x => x.Transport).HasConversion<string>().HasMaxLength(PluginPolicy.MaxTransportLength);
+            p.Property(x => x.EventsJson).IsRequired().HasMaxLength(PluginPolicy.MaxEventsJsonLength);
+            p.Property(x => x.WebhookUrl).HasMaxLength(PluginPolicy.MaxWebhookUrlLength);
+            p.Property(x => x.EncryptedWebhookSecret).HasMaxLength(PluginPolicy.MaxEncryptedSecretLength);
+            p.Property(x => x.ConfigJson).HasMaxLength(PluginPolicy.MaxConfigJsonLength);
+            p.Property(x => x.ManifestId).HasMaxLength(PluginPolicy.MaxManifestIdLength);
+            p.Property(x => x.ManifestVersion).HasMaxLength(PluginPolicy.MaxManifestVersionLength);
+            p.Property(x => x.ManifestJson).HasMaxLength(PluginPolicy.MaxManifestJsonLength);
+            p.HasIndex(x => x.Slug).IsUnique();
+            p.HasIndex(x => x.ApiKeyId).IsUnique();
+            p.HasIndex(x => x.ManifestId);
+            p.HasIndex(x => new { x.Enabled, x.RestaurantId });
+        });
+
+        modelBuilder.Entity<PluginDelivery>(d =>
+        {
+            d.HasKey(x => x.Id);
+            d.HasOne(x => x.Plugin).WithMany().HasForeignKey(x => x.PluginId).OnDelete(DeleteBehavior.Cascade);
+            d.Property(x => x.DeliveryRef).IsRequired().HasMaxLength(PluginPolicy.DeliveryRefLength);
+            d.Property(x => x.EventType).IsRequired().HasMaxLength(PluginPolicy.MaxEventTypeLength);
+            d.Property(x => x.TargetType).HasMaxLength(PluginPolicy.MaxTargetTypeLength);
+            d.Property(x => x.TargetId).HasMaxLength(PluginPolicy.MaxTargetIdLength);
+            d.Property(x => x.TargetRef).HasMaxLength(PluginPolicy.MaxTargetRefLength);
+            d.Property(x => x.PayloadJson).IsRequired().HasMaxLength(PluginPolicy.MaxPayloadJsonLength);
+            d.Property(x => x.Status).HasConversion<string>().HasMaxLength(PluginPolicy.MaxStatusLength);
+            d.Property(x => x.LeaseToken).HasMaxLength(PluginPolicy.LeaseTokenLength);
+            d.Property(x => x.Reason).HasMaxLength(PluginPolicy.MaxReasonLength);
+            d.Property(x => x.ReplayOfDeliveryRef).HasMaxLength(PluginPolicy.DeliveryRefLength);
+            d.HasIndex(x => x.DeliveryRef).IsUnique();
+            d.HasIndex(x => new { x.PluginId, x.Status, x.Id });
+            d.HasIndex(x => new { x.Status, x.AvailableAt });
+            d.HasIndex(x => x.CompletedAt);
         });
     }
 }

@@ -185,6 +185,7 @@ describe("getActionGroups", () => {
       "email_settings",
       "media",
       "waitlist",
+      "plugin",
     ]);
   });
 

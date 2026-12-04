@@ -729,7 +729,8 @@
         "brand": "Marke",
         "email": "E-Mail",
         "media": "Medien",
-        "waitlist": "Warteliste"
+        "waitlist": "Warteliste",
+        "plugins": "Plugins"
       },
       "error": {
         "title": "Etwas ist schiefgelaufen",
@@ -814,7 +815,20 @@
         "waitlistNotify": "Wartende Gruppe aufgerufen",
         "waitlistSeat": "Wartende Gruppe platziert",
         "waitlistRemove": "Gruppe von der Warteliste entfernt",
-        "embedSettingsUpdate": "Erlaubte Websites des Widgets aktualisiert"
+        "embedSettingsUpdate": "Erlaubte Websites des Widgets aktualisiert",
+        "pluginInstall": "Plugin installiert",
+        "pluginUpdate": "Plugin aktualisiert",
+        "pluginEnable": "Plugin aktiviert",
+        "pluginDisable": "Plugin deaktiviert",
+        "pluginRotateCredentials": "Plugin-Zugangsdaten rotiert",
+        "pluginUninstall": "Plugin deinstalliert",
+        "pluginTest": "Plugin-Testereignis eingereiht",
+        "pluginReplay": "Plugin-Zustellung wiederholt",
+        "pluginDeliverySent": "Plugin hat Ereignis zugestellt",
+        "pluginDeliveryUncertain": "Plugin-Zustellung unsicher",
+        "pluginDeliveryFailed": "Plugin-Zustellung fehlgeschlagen",
+        "pluginDeliveryExpired": "Plugin-Zustellungen abgelaufen",
+        "pluginAutoPaused": "Plugin automatisch pausiert"
       }
     },
     "bookings": {
@@ -2230,6 +2244,94 @@
         "replaceHint": "Dieses Datum ist bereits aufgeführt; erneutes Hinzufügen ersetzt den früheren Eintrag.",
         "cancelLabel": "Hinzufügen abbrechen",
         "addAction": "Hinzufügen"
+      },
+      "pluginsRoute": {
+        "title": "Plugins",
+        "subtitle": "Externe Agenten und Webhooks verbinden, ohne Kern-Buchungsregeln zu ändern."
+      },
+      "plugins": {
+        "title": "Installierte Plugins",
+        "subtitle": "Pull-Agenten mit Lease (für lokale Bridges) und signierte ausgehende Webhooks. Standardmäßig deaktiviert.",
+        "empty": "Noch keine Plugins installiert.",
+        "loadFailed": "Plugins konnten nicht geladen werden.",
+        "addButton": "Plugin installieren",
+        "nameLabel": "Name",
+        "namePlaceholder": "z. B. Küchen-Bridge oder Kassen-Webhook",
+        "nameRequired": "Ein Plugin-Name ist erforderlich.",
+        "descriptionLabel": "Beschreibung (optional)",
+        "descriptionPlaceholder": "Wofür diese Integration verwendet wird",
+        "transportLabel": "Übertragungsart",
+        "transportPull": "Pull-Agent",
+        "transportWebhook": "Webhook",
+        "webhookUrlLabel": "Webhook-URL (HTTPS)",
+        "webhookUrlRequired": "Für Webhook-Plugins ist eine Webhook-URL erforderlich.",
+        "locationLabel": "Standortbereich",
+        "allLocations": "Alle Standorte",
+        "eventsLabel": "Abonnierte Ereignisse",
+        "eventsRequired": "Wähle mindestens ein Ereignis aus.",
+        "includeGuestPiiLabel": "Gäste-Kontaktdaten einschließen",
+        "includeGuestPiiHint": "Gewährt guests:read, sodass Nutzdaten Name, E-Mail und Hinweise des Gastes enthalten.",
+        "installSubmit": "Installieren",
+        "installedMessage": "Plugin \"{{name}}\" installiert. Kopiere die Zugangsdaten vor dem Schließen.",
+        "uninstalledMessage": "Plugin \"{{name}}\" deinstalliert.",
+        "testButton": "Test senden",
+        "testQueued": "Testereignis für \"{{name}}\" eingereiht.",
+        "deliveriesButton": "Zustellungen",
+        "rotateButton": "Schlüssel rotieren",
+        "uninstallButton": "Deinstallieren",
+        "toggleEnabledLabel": "{{name}} umschalten",
+        "statusOnline": "Online",
+        "statusOffline": "Offline",
+        "autoPausedBadge": "Automatisch pausiert",
+        "deliveryCounts": "{{pending}} ausstehend · {{problems}} Probleme",
+        "lastSeen": "Zuletzt gesehen {{date}}",
+        "rotateConfirmTitle": "Plugin-Zugangsdaten rotieren?",
+        "rotateConfirmBody": "Der aktuelle API-Schlüssel für \"{{name}}\" wird widerrufen und offene Pull-Aufträge werden als unsicher markiert.",
+        "uninstallConfirmTitle": "Plugin deinstallieren?",
+        "uninstallConfirmBody": "\"{{name}}\" wird entfernt, der API-Schlüssel widerrufen und alle Zustellungen gestoppt.",
+        "deliveriesModalTitle": "Zustellungen · {{name}}",
+        "problemsOnlyLabel": "Nur Probleme",
+        "noDeliveries": "Noch keine Zustellungen aufgezeichnet.",
+        "attempts": "{{count}} Versuch(e)",
+        "replayButton": "Wiederholen",
+        "replayQueued": "Neue Wiederholungszustellung eingereiht.",
+        "credentialsModal": {
+          "title": "Plugin-Zugangsdaten",
+          "warning": "Kopiere diese Zugangsdaten jetzt — sie werden nur einmal angezeigt.",
+          "apiKeyLabel": "API-Schlüssel (X-API-Key-Header)",
+          "webhookSecretLabel": "Webhook-Signiergeheimnis (X-OpenResto-Signature)",
+          "doneButton": "Fertig",
+          "agentConfigLabel": "Beispiel-Agent config.json",
+          "setupStepsLabel": "Einrichtungsschritte"
+        },
+        "catalogTitle": "Integrierte Plugins",
+        "catalogSubtitle": "Offizielle Integrationen mit einem Klick installierbar oder jedes externe openresto-plugin.json-Manifest importieren.",
+        "builtInBadge": "Integriert",
+        "installedCountBadge": "{{count}} installiert",
+        "catalogInstallButton": "Aus Katalog installieren",
+        "installedTitle": "Installierte Plugins",
+        "configureButton": "Konfigurieren",
+        "exportManifestButton": "Manifest exportieren",
+        "importManifestButton": "Manifest importieren",
+        "updatedMessage": "Plugin \"{{name}}\" aktualisiert.",
+        "exportModalTitle": "Manifest · {{name}}",
+        "exportModalHint": "Teile dieses openresto-plugin.json-Manifest, damit andere OpenResto-Instanzen dieselbe Plugin-Konfiguration importieren können.",
+        "replayConfirmTitle": "Zustellung erneut senden?",
+        "replayConfirmBody": "Erstellt eine neue Zustellung mit neuer ID. Bei Bondruckern wird ein Beleg als Nachdruck gedruckt.",
+        "importModal": {
+          "title": "Plugin-Manifest importieren",
+          "catalogTitle": "{{name}} installieren",
+          "subtitle": "Füge ein openresto-plugin.json-Manifest ein oder lade eine .json-Datei hoch, um Berechtigungen und Einstellungen vor der Installation zu prüfen.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mein-plugin\", ... }",
+          "validateButton": "Manifest prüfen",
+          "uploadFileButton": ".json-Datei wählen",
+          "manifestRequired": "Füge zuerst ein Plugin-Manifest ein oder lade es hoch.",
+          "piiWarning": "Dieses Plugin fordert Zugriff auf Gastdaten an (Namen, E-Mails und Sonderwünsche)."
+        },
+        "configModal": {
+          "title": "Konfigurieren · {{name}}",
+          "saveButton": "Speichern"
+        }
       }
     },
     "sidebar": {
@@ -2252,7 +2354,8 @@
           "nativeApp": "Native App",
           "account": "Konto",
           "waitlist": "Warteliste",
-          "embed": "Website-Widget"
+          "embed": "Website-Widget",
+          "plugins": "Plugins"
         },
         "unreadLabel_one": "{{label}}, {{count}} ungelesen",
         "unreadLabel_other": "{{label}}, {{count}} ungelesen"

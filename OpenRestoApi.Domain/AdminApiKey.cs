@@ -46,4 +46,11 @@ public class AdminApiKey
     /// audit entries the key produced keep resolving to a name instead of an orphaned id.
     /// </summary>
     public DateTime? RevokedAt { get; set; }
+
+    /// <summary>
+    /// True when this key was minted and owned by an installed <see cref="Plugin"/>. Kept out of
+    /// the personal API key list so plugin credentials are rotated or revoked through plugin
+    /// lifecycle operations instead of stranding a live integration.
+    /// </summary>
+    public bool IsPluginManaged { get; set; }
 }

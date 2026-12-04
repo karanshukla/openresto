@@ -123,6 +123,14 @@ function getNavSections(t: TFunction): { heading: string; items: NavItem[] }[] {
           capability: "manage:api-keys" as const,
         },
         {
+          id: "plugins",
+          label: t("admin.sidebar.nav.items.plugins"),
+          icon: "extension-puzzle-outline" as const,
+          href: "/admin/settings/plugins" as const,
+          match: (p: string) => p === "/admin/settings/plugins",
+          capability: "manage:plugins" as const,
+        },
+        {
           id: "embed",
           label: t("admin.sidebar.nav.items.embed"),
           icon: "code-slash-outline" as const,

@@ -729,7 +729,8 @@
         "brand": "Marca",
         "email": "Correo",
         "media": "Multimedia",
-        "waitlist": "Lista de espera"
+        "waitlist": "Lista de espera",
+        "plugins": "Plugins"
       },
       "error": {
         "title": "Algo salió mal",
@@ -814,7 +815,20 @@
         "waitlistNotify": "Avisó a un grupo en espera",
         "waitlistSeat": "Sentó a un grupo en espera",
         "waitlistRemove": "Quitó un grupo de la lista de espera",
-        "embedSettingsUpdate": "Sitios permitidos del widget actualizados"
+        "embedSettingsUpdate": "Sitios permitidos del widget actualizados",
+        "pluginInstall": "Plugin instalado",
+        "pluginUpdate": "Plugin actualizado",
+        "pluginEnable": "Plugin activado",
+        "pluginDisable": "Plugin desactivado",
+        "pluginRotateCredentials": "Credenciales del plugin rotadas",
+        "pluginUninstall": "Plugin desinstalado",
+        "pluginTest": "Evento de prueba en cola",
+        "pluginReplay": "Entrega del plugin reenviada",
+        "pluginDeliverySent": "El plugin entregó el evento",
+        "pluginDeliveryUncertain": "Entrega del plugin incierta",
+        "pluginDeliveryFailed": "Entrega del plugin fallida",
+        "pluginDeliveryExpired": "Entregas del plugin caducadas",
+        "pluginAutoPaused": "Plugin pausado automáticamente"
       }
     },
     "bookings": {
@@ -2230,6 +2244,94 @@
         "replaceHint": "Esa fecha ya está en la lista; añadirla de nuevo sustituye la entrada anterior.",
         "cancelLabel": "Cancelar añadir",
         "addAction": "Añadir"
+      },
+      "pluginsRoute": {
+        "title": "Plugins",
+        "subtitle": "Conecta agentes externos y webhooks sin modificar las reglas principales de reserva."
+      },
+      "plugins": {
+        "title": "Plugins instalados",
+        "subtitle": "Agentes pull con reserva (para puentes locales) y webhooks salientes firmados. Desactivados por defecto.",
+        "empty": "Aún no hay plugins instalados.",
+        "loadFailed": "No se pudieron cargar los plugins.",
+        "addButton": "Instalar plugin",
+        "nameLabel": "Nombre",
+        "namePlaceholder": "p. ej. Puente de cocina o Webhook TPV",
+        "nameRequired": "El nombre del plugin es obligatorio.",
+        "descriptionLabel": "Descripción (opcional)",
+        "descriptionPlaceholder": "Qué hace esta integración",
+        "transportLabel": "Transporte de entrega",
+        "transportPull": "Agente pull",
+        "transportWebhook": "Webhook",
+        "webhookUrlLabel": "URL del webhook (HTTPS)",
+        "webhookUrlRequired": "La URL del webhook es obligatoria para plugins webhook.",
+        "locationLabel": "Alcance de ubicación",
+        "allLocations": "Todas las ubicaciones",
+        "eventsLabel": "Eventos suscritos",
+        "eventsRequired": "Selecciona al menos un evento.",
+        "includeGuestPiiLabel": "Incluir datos de contacto del cliente",
+        "includeGuestPiiHint": "Concede guests:read para incluir nombre, correo y notas especiales en los eventos.",
+        "installSubmit": "Instalar",
+        "installedMessage": "Plugin \"{{name}}\" instalado. Copia las credenciales antes de cerrar.",
+        "uninstalledMessage": "Plugin \"{{name}}\" desinstalado.",
+        "testButton": "Enviar prueba",
+        "testQueued": "Evento de prueba en cola para \"{{name}}\".",
+        "deliveriesButton": "Entregas",
+        "rotateButton": "Rotar claves",
+        "uninstallButton": "Desinstalar",
+        "toggleEnabledLabel": "Activar o desactivar {{name}}",
+        "statusOnline": "En línea",
+        "statusOffline": "Desconectado",
+        "autoPausedBadge": "Pausado automáticamente",
+        "deliveryCounts": "{{pending}} pendientes · {{problems}} problemas",
+        "lastSeen": "Visto por última vez {{date}}",
+        "rotateConfirmTitle": "¿Rotar credenciales del plugin?",
+        "rotateConfirmBody": "Se revocará la clave API actual de \"{{name}}\" y los trabajos pull en curso se marcarán como inciertos.",
+        "uninstallConfirmTitle": "¿Desinstalar plugin?",
+        "uninstallConfirmBody": "Esto elimina \"{{name}}\", revoca su clave API y detiene todas las entregas.",
+        "deliveriesModalTitle": "Entregas · {{name}}",
+        "problemsOnlyLabel": "Solo problemas",
+        "noDeliveries": "Aún no hay entregas registradas.",
+        "attempts": "{{count}} intento(s)",
+        "replayButton": "Reenviar",
+        "replayQueued": "Se ha puesto en cola un nuevo reenvío.",
+        "credentialsModal": {
+          "title": "Credenciales del plugin",
+          "warning": "Copia estas credenciales ahora — solo se muestran una vez.",
+          "apiKeyLabel": "Clave API (cabecera X-API-Key)",
+          "webhookSecretLabel": "Secreto de firma del webhook (X-OpenResto-Signature)",
+          "doneButton": "Listo",
+          "agentConfigLabel": "Ejemplo de config.json del agente",
+          "setupStepsLabel": "Pasos de configuración"
+        },
+        "catalogTitle": "Plugins integrados",
+        "catalogSubtitle": "Integraciones oficiales listas para instalar con un clic, o importa cualquier manifiesto externo openresto-plugin.json.",
+        "builtInBadge": "Integrado",
+        "installedCountBadge": "{{count}} instalado(s)",
+        "catalogInstallButton": "Instalar del catálogo",
+        "installedTitle": "Plugins instalados",
+        "configureButton": "Configurar",
+        "exportManifestButton": "Exportar manifiesto",
+        "importManifestButton": "Importar manifiesto",
+        "updatedMessage": "Plugin \"{{name}}\" actualizado.",
+        "exportModalTitle": "Manifiesto · {{name}}",
+        "exportModalHint": "Comparte este manifiesto openresto-plugin.json para que otras instancias de OpenResto puedan importar la misma configuración.",
+        "replayConfirmTitle": "¿Reenviar esta entrega?",
+        "replayConfirmBody": "Crea una nueva entrega con un nuevo ID. En impresoras de tickets, se imprimirá marcado como reimpresión.",
+        "importModal": {
+          "title": "Importar manifiesto de plugin",
+          "catalogTitle": "Instalar {{name}}",
+          "subtitle": "Pega un manifiesto openresto-plugin.json o sube un archivo .json para validar permisos y ajustes antes de instalar.",
+          "jsonPlaceholder": "{ \"schemaVersion\": 1, \"id\": \"mi-plugin\", ... }",
+          "validateButton": "Validar manifiesto",
+          "uploadFileButton": "Elegir archivo .json",
+          "manifestRequired": "Pega o sube primero un manifiesto de plugin.",
+          "piiWarning": "Este plugin solicita acceso a la identidad de los clientes (nombres, correos y notas)."
+        },
+        "configModal": {
+          "title": "Configurar · {{name}}",
+          "saveButton": "Guardar"
+        }
       }
     },
     "sidebar": {
@@ -2252,7 +2354,8 @@
           "nativeApp": "Aplicación nativa",
           "account": "Cuenta",
           "waitlist": "Lista de espera",
-          "embed": "Widget para la web"
+          "embed": "Widget para la web",
+          "plugins": "Plugins"
         },
         "unreadLabel_one": "{{label}}, {{count}} no leída",
         "unreadLabel_other": "{{label}}, {{count}} no leídas"

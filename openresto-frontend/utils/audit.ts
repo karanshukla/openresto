@@ -42,6 +42,7 @@ export function getActionGroups(t: TFunction): ActionGroupOption[] {
     { label: t("admin.activity.actionGroups.email"), value: "email_settings" },
     { label: t("admin.activity.actionGroups.media"), value: "media" },
     { label: t("admin.activity.actionGroups.waitlist"), value: "waitlist" },
+    { label: t("admin.activity.actionGroups.plugins"), value: "plugin" },
   ];
 }
 
@@ -125,6 +126,20 @@ const ACTION_LABEL_KEYS: Record<string, TranslationKey> = {
   "notification.delete": "admin.activity.actions.notificationDelete",
   "push.subscribe": "admin.activity.actions.pushSubscribe",
   "push.unsubscribe": "admin.activity.actions.pushUnsubscribe",
+
+  "plugin.install": "admin.activity.actions.pluginInstall",
+  "plugin.update": "admin.activity.actions.pluginUpdate",
+  "plugin.enable": "admin.activity.actions.pluginEnable",
+  "plugin.disable": "admin.activity.actions.pluginDisable",
+  "plugin.rotate_credentials": "admin.activity.actions.pluginRotateCredentials",
+  "plugin.uninstall": "admin.activity.actions.pluginUninstall",
+  "plugin.test": "admin.activity.actions.pluginTest",
+  "plugin.replay": "admin.activity.actions.pluginReplay",
+  "plugin.delivery_sent": "admin.activity.actions.pluginDeliverySent",
+  "plugin.delivery_uncertain": "admin.activity.actions.pluginDeliveryUncertain",
+  "plugin.delivery_failed": "admin.activity.actions.pluginDeliveryFailed",
+  "plugin.delivery_expired": "admin.activity.actions.pluginDeliveryExpired",
+  "plugin.auto_paused": "admin.activity.actions.pluginAutoPaused",
 };
 
 const HTTP_PREFIX = "http.";
@@ -173,11 +188,15 @@ const GROUP_ICONS: Record<string, IconName> = {
   notification: "notifications-outline",
   push: "notifications-outline",
   waitlist: "hourglass-outline",
+  plugin: "extension-puzzle-outline",
 };
 
 /** Exact keys whose meaning differs from the rest of their group. */
 const ACTION_ICONS: Record<string, IconName> = {
   "auth.login_failed": "alert-circle-outline",
+  "plugin.delivery_uncertain": "alert-circle-outline",
+  "plugin.delivery_failed": "alert-circle-outline",
+  "plugin.auto_paused": "alert-circle-outline",
 };
 
 const FALLBACK_ICON: IconName = "ellipsis-horizontal-outline";

@@ -3079,6 +3079,640 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/plugins/v1/self": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginSelfDto"];
+                        "application/json": components["schemas"]["PluginSelfDto"];
+                        "text/json": components["schemas"]["PluginSelfDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/v1/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginClaimDto"];
+                        "application/json": components["schemas"]["PluginClaimDto"];
+                        "text/json": components["schemas"]["PluginClaimDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/plugins/v1/result": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PluginResultRequest"];
+                    "text/json": components["schemas"]["PluginResultRequest"];
+                    "application/*+json": components["schemas"]["PluginResultRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    restaurantId?: number | string;
+                };
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDto"][];
+                        "application/json": components["schemas"]["PluginDto"][];
+                        "text/json": components["schemas"]["PluginDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["InstallPluginRequest"];
+                    "text/json": components["schemas"]["InstallPluginRequest"];
+                    "application/*+json": components["schemas"]["InstallPluginRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCredentialsDto"];
+                        "application/json": components["schemas"]["PluginCredentialsDto"];
+                        "text/json": components["schemas"]["PluginCredentialsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDto"];
+                        "application/json": components["schemas"]["PluginDto"];
+                        "text/json": components["schemas"]["PluginDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UpdatePluginRequest"];
+                    "text/json": components["schemas"]["UpdatePluginRequest"];
+                    "application/*+json": components["schemas"]["UpdatePluginRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDto"];
+                        "application/json": components["schemas"]["PluginDto"];
+                        "text/json": components["schemas"]["PluginDto"];
+                    };
+                };
+            };
+        };
+        trace?: never;
+    };
+    "/api/admin/plugins/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCatalogItemDto"][];
+                        "application/json": components["schemas"]["PluginCatalogItemDto"][];
+                        "text/json": components["schemas"]["PluginCatalogItemDto"][];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/manifest/validate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ValidatePluginManifestRequest"];
+                    "text/json": components["schemas"]["ValidatePluginManifestRequest"];
+                    "application/*+json": components["schemas"]["ValidatePluginManifestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["ValidatePluginManifestResponse"];
+                        "application/json": components["schemas"]["ValidatePluginManifestResponse"];
+                        "text/json": components["schemas"]["ValidatePluginManifestResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ImportPluginManifestRequest"];
+                    "text/json": components["schemas"]["ImportPluginManifestRequest"];
+                    "application/*+json": components["schemas"]["ImportPluginManifestRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCredentialsDto"];
+                        "application/json": components["schemas"]["PluginCredentialsDto"];
+                        "text/json": components["schemas"]["PluginCredentialsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/manifest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginManifestDto"];
+                        "application/json": components["schemas"]["PluginManifestDto"];
+                        "text/json": components["schemas"]["PluginManifestDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/enabled": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["SetPluginEnabledRequest"];
+                    "text/json": components["schemas"]["SetPluginEnabledRequest"];
+                    "application/*+json": components["schemas"]["SetPluginEnabledRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDto"];
+                        "application/json": components["schemas"]["PluginDto"];
+                        "text/json": components["schemas"]["PluginDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/rotate-credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginCredentialsDto"];
+                        "application/json": components["schemas"]["PluginCredentialsDto"];
+                        "text/json": components["schemas"]["PluginCredentialsDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDeliveryDto"];
+                        "application/json": components["schemas"]["PluginDeliveryDto"];
+                        "text/json": components["schemas"]["PluginDeliveryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: {
+            parameters: {
+                query?: {
+                    problemsOnly?: boolean;
+                    page?: number | string;
+                    pageSize?: number | string;
+                };
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDeliveryPageDto"];
+                        "application/json": components["schemas"]["PluginDeliveryPageDto"];
+                        "text/json": components["schemas"]["PluginDeliveryPageDto"];
+                    };
+                };
+            };
+        };
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/plugins/{id}/deliveries/{deliveryRef}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                    deliveryRef: string;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["PluginDeliveryDto"];
+                        "application/json": components["schemas"]["PluginDeliveryDto"];
+                        "text/json": components["schemas"]["PluginDeliveryDto"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Restaurants": {
         parameters: {
             query?: never;
@@ -4585,6 +5219,34 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        /**
+         * @description Installs a plugin either from the built-in catalog (string? ImportPluginManifestRequest.CatalogId) or from an
+         *     imported `openresto-plugin.json` document (string? ImportPluginManifestRequest.ManifestJson).
+         */
+        ImportPluginManifestRequest: {
+            catalogId?: null | string;
+            manifestJson?: null | string;
+            name?: null | string;
+            slug?: null | string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            events?: null | string[];
+            includeGuestPii?: null | boolean;
+            webhookUrl?: null | string;
+            config?: null | Record<string, never>;
+        };
+        InstallPluginRequest: {
+            name?: string;
+            slug?: null | string;
+            description?: null | string;
+            transport?: string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            events?: string[];
+            scopes?: null | components["schemas"]["ApiKeyScopeDto"][];
+            webhookUrl?: null | string;
+            config?: null | Record<string, never>;
+        };
         JoinWaitlistRequest: {
             name: string;
             /** Format: int32 */
@@ -4593,6 +5255,7 @@ export interface components {
             email?: null | string;
             locale?: null | string;
         };
+        JsonElement: unknown;
         LoginRequest: {
             email?: string;
             password?: string;
@@ -4643,6 +5306,165 @@ export interface components {
             date?: string;
             /** @description If the caller already holds this ID, the backend atomically replaces it. */
             currentHoldId?: null | string;
+        };
+        /** @description Entry returned by `GET /api/admin/plugins/catalog` for OOB installable plugins. */
+        PluginCatalogItemDto: {
+            manifest?: components["schemas"]["PluginManifestDto"];
+            builtIn?: boolean;
+            category?: string;
+            /** Format: int32 */
+            installedCount?: number | string;
+        };
+        /** @description Atomic work item handed to a pull-with-lease plugin on `POST /api/plugins/v1/claim`. */
+        PluginClaimDto: {
+            deliveryRef?: string;
+            lease?: string;
+            /** Format: date-time */
+            leaseExpiresAt?: string;
+            eventType?: string;
+            version?: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            targetType?: null | string;
+            targetId?: null | string;
+            targetRef?: null | string;
+            isReplay?: boolean;
+            payload?: components["schemas"]["JsonElement"];
+        };
+        /**
+         * @description Declarative configuration field in an `openresto-plugin.json` manifest.
+         *     Allows the admin UI to render and validate settings for any built-in or third-party plugin
+         *     without custom frontend code per integration.
+         */
+        PluginConfigFieldDto: {
+            key?: string;
+            label?: string;
+            /** @description One of `string`, `boolean`, `select`, or `number`. */
+            type?: string;
+            required?: boolean;
+            defaultValue?: null | components["schemas"]["JsonElement"];
+            placeholder?: null | string;
+            helpText?: null | string;
+            pattern?: null | string;
+            options?: null | string[];
+        };
+        /**
+         * @description One-time credential response returned on install or credential rotation.
+         *     Never retrievable again afterwards.
+         */
+        PluginCredentialsDto: {
+            plugin?: components["schemas"]["PluginDto"];
+            apiKey?: string;
+            webhookSecret?: null | string;
+        };
+        PluginDeliveryCountsDto: {
+            /** Format: int32 */
+            pending?: number | string;
+            /** Format: int32 */
+            problems?: number | string;
+        };
+        PluginDeliveryDto: {
+            deliveryRef?: string;
+            eventType?: string;
+            targetType?: null | string;
+            targetId?: null | string;
+            targetRef?: null | string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            status?: string;
+            /** Format: int32 */
+            attempts?: number | string;
+            reason?: null | string;
+            replayOfDeliveryRef?: null | string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            completedAt?: null | string;
+            canReplay?: boolean;
+        };
+        PluginDeliveryPageDto: {
+            items?: components["schemas"]["PluginDeliveryDto"][];
+            /** Format: int32 */
+            totalCount?: number | string;
+            /** Format: int32 */
+            page?: number | string;
+            /** Format: int32 */
+            pageSize?: number | string;
+        };
+        /** @description An installed plugin as surfaced to the admin UI — never exposes secrets or API keys. */
+        PluginDto: {
+            /** Format: int32 */
+            id?: number | string;
+            name?: string;
+            slug?: string;
+            description?: null | string;
+            transport?: string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            restaurantName?: null | string;
+            events?: string[];
+            scopes?: components["schemas"]["ApiKeyScopeDto"][];
+            apiKeyPrefix?: null | string;
+            webhookUrl?: null | string;
+            hasWebhookSecret?: boolean;
+            config?: null | Record<string, never>;
+            manifestId?: null | string;
+            manifestVersion?: null | string;
+            manifest?: null | components["schemas"]["PluginManifestDto"];
+            enabled?: boolean;
+            /** Format: int32 */
+            consecutiveFailures?: number | string;
+            /** Format: date-time */
+            autoPausedAt?: null | string;
+            /** Format: date-time */
+            lastSeenAt?: null | string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            counts?: components["schemas"]["PluginDeliveryCountsDto"];
+        };
+        /**
+         * @description Standardized `openresto-plugin.json` manifest format (schemaVersion 1).
+         *     Used identically by built-in OOB plugins and externally imported community plugins.
+         */
+        PluginManifestDto: {
+            /** Format: int32 */
+            schemaVersion?: number | string;
+            id?: string;
+            name?: string;
+            version?: string;
+            description?: null | string;
+            author?: null | string;
+            homepageUrl?: null | string;
+            transport?: string;
+            events?: string[];
+            scopes?: components["schemas"]["ApiKeyScopeDto"][];
+            configSchema?: components["schemas"]["PluginConfigFieldDto"][];
+            setupSteps?: string[];
+        };
+        PluginResultRequest: {
+            deliveryRef?: string;
+            lease?: string;
+            /** @description One of `sent`, `retry`, or `uncertain`. */
+            status?: string;
+            /** @description Optional short machine-readable code (`^[a-z0-9_]{1,64}$`). */
+            reason?: null | string;
+        };
+        /** @description Self-introspection shape returned to a plugin calling `GET /api/plugins/v1/self`. */
+        PluginSelfDto: {
+            /** Format: int32 */
+            pluginId?: number | string;
+            name?: string;
+            slug?: string;
+            transport?: string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            events?: string[];
+            enabled?: boolean;
+            config?: null | Record<string, never>;
         };
         PushSubscribeRequest: {
             endpoint: string;
@@ -4767,6 +5589,9 @@ export interface components {
             /** @description Booked, Arrived, Seated, Finished or NoShow, case-insensitive. */
             status?: string;
         };
+        SetPluginEnabledRequest: {
+            enabled?: boolean;
+        };
         SetupPvqRequest: {
             question?: string;
             answer?: string;
@@ -4813,6 +5638,17 @@ export interface components {
             /** Format: int32 */
             sortOrder?: number | string;
             link?: null | string;
+        };
+        UpdatePluginRequest: {
+            name?: null | string;
+            description?: null | string;
+            /** Format: int32 */
+            restaurantId?: null | number | string;
+            clearRestaurantScope?: boolean;
+            events?: null | string[];
+            webhookUrl?: null | string;
+            config?: null | Record<string, never>;
+            clearConfig?: boolean;
         };
         UpdateRestaurantRequest: {
             name?: string;
@@ -4948,6 +5784,16 @@ export interface components {
         };
         UpdateUserRoleRequest: {
             role?: string;
+        };
+        ValidatePluginManifestRequest: {
+            manifestJson?: string;
+        };
+        ValidatePluginManifestResponse: {
+            valid?: boolean;
+            manifest?: null | components["schemas"]["PluginManifestDto"];
+            errors?: string[];
+            warnings?: string[];
+            includesGuestPii?: boolean;
         };
         VerifyPvqRequest: {
             email?: string;

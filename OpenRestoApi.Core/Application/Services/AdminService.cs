@@ -40,7 +40,8 @@ public class AdminService(
     BrandService? brandService = null,
     INotificationQueue? notificationQueue = null,
     IAuditScope? audit = null,
-    ICurrentUserService? currentUser = null)
+    ICurrentUserService? currentUser = null,
+    IPluginEventPublisher? pluginEvents = null)
 {
     /// <summary>
     /// Castle's generated proxy constructors drop default values, so a Moq class mock reaches only
@@ -57,11 +58,12 @@ public class AdminService(
         BrandService? brand,
         INotificationQueue? notifications)
         : this(bookings, bookingFilters, restaurants, sections, tables, holds, email, brand,
-            notifications, null, null)
+            notifications, null, null, null)
     { }
 
     private readonly IAuditScope _audit = audit ?? NullAuditScope.Instance;
     private readonly ICurrentUserService _currentUser = currentUser ?? NullCurrentUserService.Instance;
+    private readonly IPluginEventPublisher _pluginEvents = pluginEvents ?? NullPluginEventPublisher.Instance;
     private readonly IBookingRepository _bookingRepository = bookingRepository;
     private readonly IBookingFilterRepository _bookingFilterRepository = bookingFilterRepository;
     private readonly IRestaurantRepository _restaurantRepository = restaurantRepository;
@@ -288,6 +290,7 @@ public class AdminService(
         }
 
         await _bookingRepository.UpdateAsync(booking);
+        await _pluginEvents.PublishBookingStatusChangedAsync(booking, from, booking.Restaurant);
 
         _audit.RecordChange("status", from.ToString(), booking.Status.ToString());
         _audit.RecordChange("endTime", endBefore, booking.EndTime);
@@ -397,6 +400,8 @@ public class AdminService(
             _notificationQueue.EnqueueCapacityCheck(booking.RestaurantId, booking.Restaurant!.Name, booking.Date);
         }
 
+        await _pluginEvents.PublishBookingCreatedAsync(booking, booking.Restaurant ?? table.Section.Restaurant);
+
         DescribeBooking(AuditActions.BookingCreate, booking,
             $"Created booking {booking.BookingRef} for {booking.Seats} guests");
         return ToDetailDto(booking);
@@ -419,6 +424,8 @@ public class AdminService(
         DateTime? previousEnd = booking.EndTime;
         booking.EndTime = from.AddMinutes(minutes);
         await _bookingRepository.UpdateAsync(booking);
+
+        await _pluginEvents.PublishBookingUpdatedAsync(booking, restaurant);
 
         _audit.RecordChange("endTime", previousEnd, booking.EndTime);
         DescribeBooking(AuditActions.BookingExtend, booking,
@@ -443,11 +450,13 @@ public class AdminService(
         booking.CancelledAt = DateTime.UtcNow;
         await _bookingRepository.UpdateAsync(booking);
 
+        Booking? withRestaurant = await _bookingRepository.GetByIdAsync(id);
         if (_notificationQueue != null)
         {
-            Booking? withRestaurant = await _bookingRepository.GetByIdAsync(id);
             _notificationQueue.EnqueueBookingCancelled(withRestaurant ?? booking, withRestaurant?.Restaurant?.Name ?? "");
         }
+
+        await _pluginEvents.PublishBookingCancelledAsync(withRestaurant ?? booking, withRestaurant?.Restaurant);
 
         DescribeBooking(AuditActions.BookingCancel, booking,
             $"Cancelled booking {booking.BookingRef}");
@@ -485,6 +494,9 @@ public class AdminService(
         booking.IsCancelled = false;
         booking.CancelledAt = null;
         await _bookingRepository.UpdateAsync(booking);
+
+        Booking? restoredWithRestaurant = await _bookingRepository.GetByIdAsync(id);
+        await _pluginEvents.PublishBookingRestoredAsync(restoredWithRestaurant ?? booking, restoredWithRestaurant?.Restaurant);
 
         DescribeBooking(AuditActions.BookingRestore, booking,
             $"Restored cancelled booking {booking.BookingRef}");
@@ -579,7 +591,9 @@ public class AdminService(
 
         // Reloaded through the eager-loading read so the DTO carries the updated names.
         Booking? reloaded = await _bookingRepository.GetByIdAsync(id);
-        return reloaded == null ? ToDetailDto(booking) : ToDetailDto(reloaded);
+        Booking published = reloaded ?? booking;
+        await _pluginEvents.PublishBookingUpdatedAsync(published, published.Restaurant);
+        return ToDetailDto(published);
     }
 
     /// <summary>
