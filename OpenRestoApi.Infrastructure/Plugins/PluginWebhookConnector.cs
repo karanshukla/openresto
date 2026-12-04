@@ -13,6 +13,7 @@ namespace OpenRestoApi.Infrastructure.Plugins;
 /// <see cref="PluginSettings.AllowedPrivateHosts"/> (env-only). Never follows redirects or proxies.
 /// </summary>
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
+[OnlyAccessibleBy("OpenRestoApi.Infrastructure.Plugins.*")]
 [OnlyAccessibleBy("OpenRestoApi.Tests.*")]
 [ExternalAccessAllowed]
 internal sealed class PluginWebhookConnector(
