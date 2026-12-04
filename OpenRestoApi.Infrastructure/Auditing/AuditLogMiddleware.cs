@@ -64,7 +64,7 @@ internal sealed class AuditLogMiddleware(
         if (!AuditRequestClassifier.IsMutatingMethod(context.Request.Method)) return;
 
         AuditScope? scope = context.RequestServices.GetService<AuditScope>();
-        if (scope is null) return;
+        if (scope is null || scope.IsSuppressed) return;
 
         if (!scope.IsDescribed && !AuditRequestClassifier.IsAuditableAdminRequest(context)) return;
 

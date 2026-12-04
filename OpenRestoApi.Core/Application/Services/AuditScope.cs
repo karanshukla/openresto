@@ -39,6 +39,11 @@ public sealed class AuditScope : IAuditScope
     /// <summary>True once a service has named the actor explicitly, overriding the request claims.</summary>
     public bool HasExplicitActor => ActorEmail is not null;
 
+    /// <summary>True when a service explicitly opted a noisy machine poll out of the audit floor.</summary>
+    public bool IsSuppressed { get; private set; }
+
+    public void Suppress() => IsSuppressed = true;
+
     public void Describe(
         string action,
         string? targetType = null,
@@ -110,4 +115,6 @@ public sealed class NullAuditScope : IAuditScope
     public void RecordChange(string field, object? before, object? after) { }
 
     public void AttributeTo(int? userId, string email, string? displayName = null, string? role = null) { }
+
+    public void Suppress() { }
 }

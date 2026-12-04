@@ -26,7 +26,7 @@ public class ApiKeyService(
     public async Task<List<ApiKeyDto>> GetAllAsync()
     {
         List<AdminApiKey> keys = await _apiKeyRepository.GetByUserIdAsync(RequireCallerId());
-        return keys.Select(ToDto).ToList();
+        return keys.Where(k => !k.IsPluginManaged).Select(ToDto).ToList();
     }
 
     /// <summary>
@@ -140,7 +140,7 @@ public class ApiKeyService(
     private async Task<AdminApiKey> RequireOwnKeyAsync(int id)
     {
         AdminApiKey? key = await _apiKeyRepository.GetByIdAsync(id);
-        if (key is null || key.UserId != RequireCallerId())
+        if (key is null || key.UserId != RequireCallerId() || key.IsPluginManaged)
         {
             throw new NotFoundException($"API key {id} not found.") { Code = ErrorCodes.ApiKeyNotFound, Args = new Dictionary<string, object> { ["id"] = id } };
         }

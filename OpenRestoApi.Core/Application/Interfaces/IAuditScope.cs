@@ -38,4 +38,11 @@ public interface IAuditScope
     /// failed attempt).
     /// </summary>
     void AttributeTo(int? userId, string email, string? displayName = null, string? role = null);
+
+    /// <summary>
+    /// Opts this request out of writing a request-level audit row. Reserved for high-frequency
+    /// machine polling (such as a pull plugin claiming work) where idle polls would otherwise
+    /// drown out human and delivery-outcome entries in the activity trail.
+    /// </summary>
+    void Suppress();
 }

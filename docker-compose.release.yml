@@ -56,6 +56,9 @@ services:
       # - OPENRESTO_CLI_PACKAGE_URL=${OPENRESTO_CLI_PACKAGE_URL:-}
       # - OPENRESTO_API_DOCS_URL=${OPENRESTO_API_DOCS_URL:-}
       # - OPENRESTO_REPOSITORY_URL=${OPENRESTO_REPOSITORY_URL:-}
+      # Optional — comma-separated private hostnames/IPs allowed as outbound plugin webhook targets
+      # (e.g. a local Docker sidecar). Leave unset to enforce public HTTPS webhooks only.
+      # - Plugins__AllowedPrivateHosts=${PLUGINS_ALLOWED_PRIVATE_HOSTS:-}
       # Optional SMTP — leave empty to disable email
       - EmailSettings__Host=${SMTP_HOST:-}
       - EmailSettings__Port=${SMTP_PORT:-587}

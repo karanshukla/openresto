@@ -808,6 +808,10 @@ def emit_accounts(accounts, now_utc):
     """
     out = [
         "-- ── Admin accounts: the bootstrap Owner + a demo Manager ──",
+        "DELETE FROM PluginDeliveries;",
+        "DELETE FROM sqlite_sequence WHERE name = 'PluginDeliveries';",
+        "DELETE FROM Plugins;",
+        "DELETE FROM sqlite_sequence WHERE name = 'Plugins';",
         "DELETE FROM AdminApiKeys;",
         "DELETE FROM sqlite_sequence WHERE name = 'AdminApiKeys';",
         "DELETE FROM AdminCredentials;",

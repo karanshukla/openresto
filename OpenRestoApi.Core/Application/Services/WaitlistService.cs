@@ -21,8 +21,23 @@ public class WaitlistService(
     IWaitlistReadyNotifier? readyNotifier = null,
     INotificationQueue? notificationQueue = null,
     ICurrentUserService? currentUser = null,
-    IAuditScope? audit = null)
+    IAuditScope? audit = null,
+    IPluginEventPublisher? pluginEvents = null)
 {
+    public WaitlistService(
+        IWaitlistRepository waitlistRepository,
+        IRestaurantRepository restaurantRepository,
+        IBookingRepository bookingRepository,
+        TableAutoAssigner autoAssigner,
+        ISystemClock clock,
+        IWaitlistReadyNotifier? readyNotifier,
+        INotificationQueue? notificationQueue,
+        ICurrentUserService? currentUser,
+        IAuditScope? audit)
+        : this(waitlistRepository, restaurantRepository, bookingRepository, autoAssigner, clock,
+            readyNotifier, notificationQueue, currentUser, audit, null)
+    { }
+
     /// <summary>A party still queued this long after joining has almost certainly gone, and would clog the queue.</summary>
     public static readonly TimeSpan StaleAfter = TimeSpan.FromHours(6);
 
@@ -40,6 +55,7 @@ public class WaitlistService(
     private readonly INotificationQueue? _notificationQueue = notificationQueue;
     private readonly ICurrentUserService _currentUser = currentUser ?? NullCurrentUserService.Instance;
     private readonly IAuditScope _audit = audit ?? NullAuditScope.Instance;
+    private readonly IPluginEventPublisher _pluginEvents = pluginEvents ?? NullPluginEventPublisher.Instance;
 
     /// <summary>
     /// True while the public site offers the queue: the location is walk-in only and open at
@@ -124,6 +140,11 @@ public class WaitlistService(
         {
             Close(entry, WaitlistStatus.Left);
             await _waitlist.SaveChangesAsync();
+            Restaurant? restaurant = await _restaurants.GetByIdAsync(entry.RestaurantId);
+            if (restaurant is not null)
+            {
+                await _pluginEvents.PublishWaitlistLeftAsync(entry, restaurant);
+            }
         }
         return true;
     }
@@ -222,6 +243,11 @@ public class WaitlistService(
             await _waitlist.SaveChangesAsync();
         }
 
+        if (entry.Restaurant is not null)
+        {
+            await _pluginEvents.PublishWaitlistNotifiedAsync(entry, entry.Restaurant);
+        }
+
         Describe(AuditActions.WaitlistNotify, entry, $"Called ticket #{entry.Number}");
     }
 
@@ -264,6 +290,8 @@ public class WaitlistService(
         await _waitlist.SaveChangesAsync();
 
         _notificationQueue?.EnqueueBookingCreated(booking, restaurant.Name);
+        await _pluginEvents.PublishWaitlistSeatedAsync(entry, restaurant, booking);
+        await _pluginEvents.PublishBookingCreatedAsync(booking, restaurant);
         Describe(AuditActions.WaitlistSeat, entry, $"Seated ticket #{entry.Number} as booking {booking.BookingRef}");
 
         return new SeatWaitlistEntryResponse
@@ -279,6 +307,11 @@ public class WaitlistService(
         WaitlistEntry entry = await LoadActiveEntryAsync(entryId);
         Close(entry, WaitlistStatus.Left);
         await _waitlist.SaveChangesAsync();
+
+        if (entry.Restaurant is not null)
+        {
+            await _pluginEvents.PublishWaitlistLeftAsync(entry, entry.Restaurant);
+        }
 
         Describe(AuditActions.WaitlistRemove, entry, $"Removed ticket #{entry.Number} from the waitlist");
     }
@@ -326,7 +359,9 @@ public class WaitlistService(
             Status = WaitlistStatus.Waiting,
             CreatedAt = now,
         };
-        return await _waitlist.AddAsync(entry);
+        WaitlistEntry saved = await _waitlist.AddAsync(entry);
+        await _pluginEvents.PublishWaitlistJoinedAsync(saved, restaurant);
+        return saved;
     }
 
     private async Task<WaitlistStatusDto> BuildStatusAsync(WaitlistEntry entry, Restaurant restaurant)

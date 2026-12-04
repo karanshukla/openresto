@@ -18,8 +18,24 @@ public class BookingService(
     ITableGroupRepository tableGroupRepository,
     IBookingConfirmationService? confirmationService = null,
     INotificationQueue? notificationQueue = null,
-    ICurrentUserService? currentUser = null)
+    ICurrentUserService? currentUser = null,
+    IPluginEventPublisher? pluginEvents = null)
 {
+    public BookingService(
+        IBookingRepository bookingRepository,
+        ITableRepository tableRepository,
+        IRestaurantRepository restaurantRepository,
+        IHoldService holdService,
+        BookingMapper mapper,
+        TableAutoAssigner autoAssigner,
+        ITableGroupRepository tableGroupRepository,
+        IBookingConfirmationService? confirmationService,
+        INotificationQueue? notificationQueue,
+        ICurrentUserService? currentUser)
+        : this(bookingRepository, tableRepository, restaurantRepository, holdService, mapper,
+            autoAssigner, tableGroupRepository, confirmationService, notificationQueue, currentUser, null)
+    { }
+
     private static readonly ConcurrentDictionary<int, SemaphoreSlim> _bookingGates = new();
 
     private readonly IBookingRepository _bookingRepository = bookingRepository;
@@ -32,6 +48,7 @@ public class BookingService(
     private readonly IBookingConfirmationService? _confirmationService = confirmationService;
     private readonly INotificationQueue? _notificationQueue = notificationQueue;
     private readonly ICurrentUserService _currentUser = currentUser ?? NullCurrentUserService.Instance;
+    private readonly IPluginEventPublisher _pluginEvents = pluginEvents ?? NullPluginEventPublisher.Instance;
 
     public virtual async Task<BookingDto> CreateBookingAsync(BookingDto bookingDto)
     {
@@ -278,6 +295,8 @@ public class BookingService(
         {
             await _confirmationService.SendConfirmationAsync(booking, restaurant);
         }
+
+        await _pluginEvents.PublishBookingCreatedAsync(booking, restaurant);
     }
 
     /// <summary>
@@ -513,6 +532,7 @@ public class BookingService(
         }
 
         await _bookingRepository.UpdateAsync(booking);
+        await _pluginEvents.PublishBookingUpdatedAsync(booking, restaurant);
     }
 
     public virtual async Task DeleteBookingAsync(int id)
@@ -557,11 +577,13 @@ public class BookingService(
         booking.CancelledAt = DateTime.UtcNow;
         await _bookingRepository.UpdateAsync(booking);
 
+        Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
         if (_notificationQueue != null)
         {
-            Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
             _notificationQueue.EnqueueBookingCancelled(booking, restaurant?.Name ?? "");
         }
+
+        await _pluginEvents.PublishBookingCancelledAsync(booking, restaurant);
 
         return true;
     }

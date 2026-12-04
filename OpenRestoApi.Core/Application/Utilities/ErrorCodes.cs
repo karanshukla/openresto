@@ -206,4 +206,24 @@ public static class ErrorCodes
     public const string EmailPasswordRequired = "email.password_required";
     public const string AdminPasswordNotConfigured = "admin.password_not_configured";
     public const string NotificationPushEndpointInvalid = "notification.push_endpoint_invalid";
+
+    // ── Plugins ──────────────────────────────────────────────────────────────
+    public const string PluginNotFound = "plugin.not_found";
+    public const string PluginNameRequired = "plugin.name_required";
+    public const string PluginNameTooLong = "plugin.name_too_long";
+    public const string PluginSlugInvalid = "plugin.slug_invalid";
+    public const string PluginSlugTaken = "plugin.slug_taken";
+    public const string PluginDescriptionTooLong = "plugin.description_too_long";
+    public const string PluginTransportInvalid = "plugin.transport_invalid";
+    public const string PluginEventsRequired = "plugin.events_required";
+    public const string PluginEventInvalid = "plugin.event_invalid";
+    public const string PluginWebhookUrlRequired = "plugin.webhook_url_required";
+    public const string PluginWebhookUrlInvalid = "plugin.webhook_url_invalid";
+    public const string PluginConfigInvalid = "plugin.config_invalid";
+    public const string PluginDeliveryNotFound = "plugin.delivery_not_found";
+    public const string PluginDeliveryNotReplayable = "plugin.delivery_not_replayable";
+    public const string PluginNotASession = "plugin.not_a_plugin_session";
+    public const string PluginTransportMismatch = "plugin.transport_mismatch";
+    public const string PluginResultInvalid = "plugin.result_invalid";
+    public const string PluginLeaseConflict = "plugin.lease_conflict";
 }

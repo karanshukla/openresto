@@ -43,6 +43,7 @@
 /admin/settings/embed
 /admin/settings/index
 /admin/settings/native-app
+/admin/settings/plugins
 /admin/settings/users
 /admin/tonight
 /admin/waitlist

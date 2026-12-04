@@ -87,6 +87,21 @@ public static class AuditActions
     public const string PushSubscribe = "push.subscribe";
     public const string PushUnsubscribe = "push.unsubscribe";
 
+    // ── Plugins ──────────────────────────────────────────────────────────────
+    public const string PluginInstall = "plugin.install";
+    public const string PluginUpdate = "plugin.update";
+    public const string PluginEnable = "plugin.enable";
+    public const string PluginDisable = "plugin.disable";
+    public const string PluginRotateCredentials = "plugin.rotate_credentials";
+    public const string PluginUninstall = "plugin.uninstall";
+    public const string PluginTest = "plugin.test";
+    public const string PluginReplay = "plugin.replay";
+    public const string PluginDeliverySent = "plugin.delivery_sent";
+    public const string PluginDeliveryUncertain = "plugin.delivery_uncertain";
+    public const string PluginDeliveryFailed = "plugin.delivery_failed";
+    public const string PluginDeliveryExpired = "plugin.delivery_expired";
+    public const string PluginAutoPaused = "plugin.auto_paused";
+
     /// <summary>
     /// The floor: a mutating admin request no service described still lands a row, keyed by its
     /// method. New endpoints are therefore audited the day they ship, just without a readable
@@ -120,4 +135,5 @@ public static class AuditTargets
     public const string SocialLink = "SocialLink";
     public const string Notification = "Notification";
     public const string WaitlistEntry = "WaitlistEntry";
+    public const string Plugin = "Plugin";
 }
