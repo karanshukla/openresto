@@ -40,6 +40,13 @@ describe("BookingDetailsCard", () => {
     expect(screen.getByText("Window seat")).toBeTruthy();
   });
 
+  it("marks booking detail values as selectable so staff can copy them", () => {
+    render(<BookingDetailsCard {...props} />);
+    expect(screen.getByText("REF123").props.selectable).toBe(true);
+    expect(screen.getByText("guest@example.com").props.selectable).toBe(true);
+    expect(screen.getByText("Window seat").props.selectable).toBe(true);
+  });
+
   it("renders fallback ref and cancelled status", () => {
     render(
       <BookingDetailsCard
