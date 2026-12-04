@@ -32,6 +32,21 @@ describe("latestStartMinutes", () => {
     };
     expect(latestStartMinutes(perDay, tuesday)).toBe(19 * 60);
   });
+
+  it("extends past midnight for an overnight closing time", () => {
+    expect(latestStartMinutes({ openTime: "15:00", closeTime: "02:00" }, tuesday)).toBe(
+      25 * 60 + 45
+    );
+  });
+
+  it("offsets an after-midnight last booking time past midnight", () => {
+    expect(
+      latestStartMinutes(
+        { openTime: "15:00", closeTime: "02:00", lastBookingTime: "00:30" },
+        tuesday
+      )
+    ).toBe(24 * 60 + 30);
+  });
 });
 
 describe("suggestDate", () => {
@@ -152,5 +167,38 @@ describe("suggestNextBooking", () => {
     expect(
       suggestNextBooking({ ...weekend, maxBookingDaysAhead: 1 }, "Europe/Amsterdam")
     ).toBeNull();
+  });
+
+  it("suggests opening time and after-midnight slots for an overnight service (15:00–02:00)", () => {
+    const overnight = {
+      openTime: "15:00",
+      closeTime: "02:00",
+      openDays: "1,2,3,4,5,6,7",
+    };
+
+    (getNowInTimezone as jest.Mock).mockReturnValue({
+      dateStr: "2026-11-22",
+      hours: 12,
+      minutes: 0,
+    });
+    expect(suggestNextBooking(overnight, "UTC")).toEqual({
+      date: "2026-11-22",
+      time: "15:00",
+    });
+
+    (getNowInTimezone as jest.Mock).mockReturnValue({
+      dateStr: "2026-11-22",
+      hours: 23,
+      minutes: 50,
+    });
+    expect(suggestNextBooking(overnight, "UTC")).toEqual({
+      date: "2026-11-22",
+      time: "00:00",
+    });
+
+    expect(suggestNextBooking({ ...overnight, lastBookingTime: "23:30" }, "UTC")).toEqual({
+      date: "2026-11-23",
+      time: "15:00",
+    });
   });
 });

@@ -1,10 +1,8 @@
 import type { BookingDetailDto, SectionWithTables } from "@/api/admin";
 import type { TableGroupDto } from "@/api/restaurants";
-import { minutesInTimezone } from "@/utils/date";
+import { MINUTES_PER_DAY, MINUTES_PER_HOUR } from "@/utils/clockTime";
+import { getNowInTimezone, minutesInTimezone } from "@/utils/date";
 import { groupDisplayName } from "@/utils/tableGroups";
-
-const MINUTES_PER_DAY = 24 * 60;
-const MINUTES_PER_HOUR = 60;
 
 /** 12-hour clock labels, indexed by 24-hour hour. Midnight reads 12a, not 0a. */
 const HOUR_LABELS = Array.from({ length: 24 }, (_, h) =>
@@ -276,6 +274,39 @@ export function buildTimeline({
   }
 
   return { startOffset, endOffset, ticks, placements, laneCount };
+}
+
+function shiftIsoDate(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + deltaDays)).toISOString().split("T")[0];
+}
+
+/**
+ * Restaurant-local minutes since midnight if `gridDateIso` is the service day currently running
+ * in `timezone`, or null otherwise. During the after-midnight tail of an overnight service
+ * (`closeTime < openTime` and `now < closeTime`), "now" belongs to yesterday's service day
+ * rather than today's upcoming service.
+ *
+ * @see [bookingTimeline.test.ts](../tests/utils/bookingTimeline.test.ts) — pins that after-midnight
+ * "now" lands on yesterday's overnight grid day and stays null on today's grid day.
+ */
+export function nowMinutesForGridDay(
+  openTime: string,
+  closeTime: string,
+  timezone: string,
+  gridDateIso?: string
+): number | null {
+  const local = getNowInTimezone(timezone);
+  const nowMinutes = local.hours * MINUTES_PER_HOUR + local.minutes;
+  if (!gridDateIso) return nowMinutes;
+
+  const openMinutes = parseClockMinutes(openTime);
+  const closeMinutes = parseClockMinutes(closeTime);
+  if (closeMinutes < openMinutes && nowMinutes < closeMinutes) {
+    return gridDateIso === shiftIsoDate(local.dateStr, -1) ? nowMinutes : null;
+  }
+
+  return gridDateIso === local.dateStr ? nowMinutes : null;
 }
 
 /**

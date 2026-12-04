@@ -1,4 +1,5 @@
 import { DateExceptionDto, DayHoursDto } from "@/api/restaurants";
+import { formatTimeMinutes, MINUTES_PER_DAY, parseTimeMinutes } from "@/utils/clockTime";
 import { getDateException } from "@/utils/dateExceptions";
 import { getRestaurantDate, getRestaurantNow, parseDayOfWeek } from "@/utils/restaurantTime";
 
@@ -20,6 +21,9 @@ export interface HoursSource {
 
 const DEFAULT_OPEN = "09:00";
 const DEFAULT_CLOSE = "22:00";
+
+const START_OF_DAY = "00:00";
+const END_OF_DAY = "23:45";
 
 export function getHoursForDay(
   restaurant: HoursSource,
@@ -59,11 +63,6 @@ export function getLastBookingForDate(restaurant: HoursSource, date: string): st
   return getLastBookingForDay(restaurant, getIsoDayFromDateString(date));
 }
 
-const toMinutes = (time: string): number => {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-};
-
 /**
  * Whether `time` is a moment a service running `open` to `close` is serving: opening inclusive,
  * closing exclusive, the two equal meaning all day, and a close before the open wrapping past
@@ -74,19 +73,17 @@ const toMinutes = (time: string): number => {
  * outside and the wrap of an overnight window.
  */
 export function isWithinServiceWindow(open: string, close: string, time: string): boolean {
-  const o = toMinutes(open);
-  const c = toMinutes(close);
-  const t = toMinutes(time);
+  const o = parseTimeMinutes(open);
+  const c = parseTimeMinutes(close);
+  const t = parseTimeMinutes(time);
   if (o === c) return true;
   return c < o ? t >= o || t < c : t >= o && t < c;
 }
 
-const END_OF_DAY = "23:45";
-
 const timesBetween = (from: number, to: number): string[] => {
   const times: string[] = [];
   for (let m = from; m <= to; m += 15) {
-    times.push(`${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`);
+    times.push(formatTimeMinutes(m));
   }
   return times;
 };
@@ -99,33 +96,51 @@ const timesBetween = (from: number, to: number): string[] => {
  * itself is never offered and that an overnight window continues into the next morning.
  */
 export function lastBookingOptions(open: string, close: string): string[] {
-  const o = toMinutes(open);
-  const c = toMinutes(close);
-  if (o === c) return timesBetween(0, toMinutes(END_OF_DAY));
+  const o = parseTimeMinutes(open);
+  const c = parseTimeMinutes(close);
+  if (o === c) return timesBetween(0, parseTimeMinutes(END_OF_DAY));
   if (c > o) return timesBetween(o, c - 15);
-  return [...timesBetween(o, toMinutes(END_OF_DAY)), ...timesBetween(0, c - 15)];
+  return [...timesBetween(o, parseTimeMinutes(END_OF_DAY)), ...timesBetween(0, c - 15)];
 }
 
 /**
- * The bounds the guest booking form's time picker runs between for one day's hours. A close at
- * or before the open is a past-midnight service, so the picker runs to the end of the day; a
- * last booking time before midnight caps it earlier, while one after midnight cannot be
- * expressed on this day's picker and is answered by the server's slot list instead.
+ * The bounds a booking time picker runs between for one service's hours. Equal open and close
+ * times denote a 24-hour service (expanded to all 96 quarter-hours); a close before the open
+ * runs past midnight and is preserved so `TimePicker` wraps through 00:00 into the closing hour.
+ * A valid `lastBooking` inside the service window caps `max`, whether before or after midnight.
  *
- * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins that a last booking
- * before midnight caps the picker and one after midnight leaves the overnight cap alone.
+ * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins overnight bounds,
+ * before- and after-midnight last-booking caps, and 24-hour expansion.
  */
 export function bookingTimePickerBounds(hours: {
   open: string;
   close: string;
   lastBooking: string | null;
 }): { min: string; max: string } {
-  const overnight = hours.close <= hours.open;
-  let max = overnight ? END_OF_DAY : hours.close;
-  if (hours.lastBooking && hours.lastBooking >= hours.open && hours.lastBooking < max) {
-    max = hours.lastBooking;
+  const open = hours.open || DEFAULT_OPEN;
+  const close = hours.close || DEFAULT_CLOSE;
+  if (hours.lastBooking && isWithinServiceWindow(open, close, hours.lastBooking)) {
+    return { min: open, max: hours.lastBooking };
   }
-  return { min: hours.open, max };
+  if (open === close) {
+    return { min: START_OF_DAY, max: END_OF_DAY };
+  }
+  return { min: open, max: close };
+}
+
+/**
+ * Minutes since `00:00` on the service's opening date for a slot at `time`.
+ *
+ * Slots earlier on the clock than `serviceStartTime` are shifted by 24 hours
+ * to the next calendar day.
+ *
+ * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins that an after-midnight
+ * slot is ordered after 23:45 rather than before opening.
+ */
+export function bookingSlotToServiceDayMinutes(time: string, serviceStartTime: string): number {
+  const slotMins = parseTimeMinutes(time);
+  const startMins = parseTimeMinutes(serviceStartTime);
+  return slotMins < startMins ? slotMins + MINUTES_PER_DAY : slotMins;
 }
 
 export function getIsoDayFromDateString(date: string): number {
@@ -186,8 +201,8 @@ export function isOpenNow(restaurant: HoursSource & { timezone?: string | null }
   const { totalMins } = getRestaurantNow(timezone);
   const today = getRestaurantDate(timezone);
   const todayHours = getHoursForDate(restaurant, today);
-  const open = toMinutes(todayHours.open);
-  const close = toMinutes(todayHours.close);
+  const open = parseTimeMinutes(todayHours.open);
+  const close = parseTimeMinutes(todayHours.close);
   if (isNaN(open) || isNaN(close)) return true;
   // Today's service, up to midnight when it runs past it.
   if (isOpenOnDate(restaurant, today)) {
@@ -199,9 +214,11 @@ export function isOpenNow(restaurant: HoursSource & { timezone?: string | null }
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const prev = yesterday.toISOString().slice(0, 10);
   const prevHours = getHoursForDate(restaurant, prev);
-  const prevClose = toMinutes(prevHours.close);
+  const prevClose = parseTimeMinutes(prevHours.close);
   return (
-    prevClose < toMinutes(prevHours.open) && isOpenOnDate(restaurant, prev) && totalMins < prevClose
+    prevClose < parseTimeMinutes(prevHours.open) &&
+    isOpenOnDate(restaurant, prev) &&
+    totalMins < prevClose
   );
 }
 

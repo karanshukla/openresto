@@ -104,11 +104,13 @@ jest.mock("@/components/booking/PopularTimesPicker", () => ({
     minTime,
     maxTime,
     intervalMinutes,
+    hideBeforeMinutes,
   }: {
     selectedTime: string;
     minTime?: string;
     maxTime?: string;
     intervalMinutes?: number;
+    hideBeforeMinutes?: number;
   }) => {
     const { Text, View } = require("react-native");
     return (
@@ -118,6 +120,9 @@ jest.mock("@/components/booking/PopularTimesPicker", () => ({
           {selectedTime}|{minTime}|{maxTime}
         </Text>
         <Text testID="time-picker-interval">{String(intervalMinutes ?? "")}</Text>
+        <Text testID="time-picker-hide-before">
+          {hideBeforeMinutes === undefined ? "none" : String(hideBeforeMinutes)}
+        </Text>
       </View>
     );
   },
@@ -199,6 +204,7 @@ jest.mock("@/components/common/DatePicker", () => ({
 
 // Select mock: exposes section selector via testID
 jest.mock("@/utils/date", () => ({
+  ...jest.requireActual("@/utils/date"),
   getNowInTimezone: jest.fn(() => ({ dateStr: "2026-06-23", hours: 10, minutes: 0 })),
   formatCurrentTimeInTimezone: jest.fn(() => "10:00 AM"),
   isViewerInTimezone: jest.fn(() => false),
@@ -614,10 +620,52 @@ describe("BookingForm", () => {
     expect(screen.getByTestId("time-picker").props.children[0]).toBe("10:15");
   });
 
-  it("falls back to 23:45 as the max picker time when closing wraps past midnight", () => {
+  it("passes the after-midnight close time to the picker when closing wraps past midnight", () => {
     render(<BookingForm restaurant={mockRestaurantLateNight} onSubmit={jest.fn()} />);
     const text = screen.getByTestId("time-picker").props.children.join("");
-    expect(text).toContain("|23:45");
+    expect(text).toContain("|18:00|02:00");
+  });
+
+  it("caps an overnight picker at an after-midnight last booking time", () => {
+    render(
+      <BookingForm
+        restaurant={{ ...mockRestaurantLateNight, lastBookingTime: "00:30" }}
+        onSubmit={jest.fn()}
+      />
+    );
+    const text = screen.getByTestId("time-picker").props.children.join("");
+    expect(text).toContain("|18:00|00:30");
+  });
+
+  it("rolls an after-midnight slot onto the next calendar day when holding and submitting", async () => {
+    mockHoldStatus = "held";
+    mockFetchAvailability.mockResolvedValue({
+      slots: [
+        { time: "18:00", isAvailable: true, availableTableIds: [100], category: "Dinner" },
+        { time: "00:30", isAvailable: true, availableTableIds: [100], category: "Off-Peak" },
+      ],
+    });
+    const onSubmit = jest.fn();
+    render(
+      <BookingForm restaurant={mockRestaurantLateNight} initialTime="00:30" onSubmit={onSubmit} />
+    );
+
+    fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Late Diner");
+    fireEvent.changeText(screen.getByPlaceholderText("your@email.com"), "late@example.com");
+
+    expect(screen.getByTestId("next-day-hint").props.children).toContain("00:30");
+    expect(mockHoldParams).toEqual(expect.objectContaining({ date: "2026-06-24", time: "00:30" }));
+
+    await act(async () => {
+      fireEvent.press(screen.getByText("Confirm Booking"));
+    });
+
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        date: "2026-06-24",
+        time: "00:30",
+      })
+    );
   });
 
   it("caps the picker at the day's last booking time", () => {
@@ -1491,5 +1539,38 @@ describe("BookingForm online booking limits", () => {
     );
     expect(screen.queryByText("PopularTimesPicker")).toBeNull();
     expect(mockFetchAvailability).not.toHaveBeenCalled();
+  });
+
+  it("hides past times in the exact time picker on today's date, but shows all slots on a future date", () => {
+    (getNowInTimezone as jest.Mock).mockReturnValue({
+      dateStr: "2026-06-23",
+      hours: 18,
+      minutes: 34,
+    });
+    const overnightRestaurant = {
+      ...mockRestaurantAllDays,
+      openTime: "15:00",
+      closeTime: "02:00",
+    };
+
+    const { rerender } = render(
+      <BookingForm
+        restaurant={overnightRestaurant}
+        onSubmit={jest.fn()}
+        date="2026-06-23"
+        onDateChange={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId("time-picker-hide-before").props.children).toBe(String(18 * 60 + 34));
+
+    rerender(
+      <BookingForm
+        restaurant={overnightRestaurant}
+        onSubmit={jest.fn()}
+        date="2026-06-24"
+        onDateChange={jest.fn()}
+      />
+    );
+    expect(screen.getByTestId("time-picker-hide-before").props.children).toBe("none");
   });
 });

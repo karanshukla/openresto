@@ -56,4 +56,11 @@ export const styles = StyleSheet.create({
   label: { ...theme.typography.label },
   fieldRow: { flexDirection: "row", gap: theme.spacing.md },
   fieldHalf: { flex: 1 },
+  nextDayHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xxs,
+    marginTop: -theme.spacing.xs,
+  },
+  nextDayHint: { fontSize: 12, flex: 1 },
 });

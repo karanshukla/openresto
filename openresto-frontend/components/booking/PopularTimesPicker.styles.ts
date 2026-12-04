@@ -1,5 +1,7 @@
 import { StyleSheet } from "react-native";
 
+const WRAPPED_SLOT_GAP = 8;
+
 export const styles = StyleSheet.create({
   container: {
     marginVertical: 12,
@@ -43,7 +45,17 @@ export const styles = StyleSheet.create({
   wrappedSlots: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 8,
+    marginHorizontal: -(WRAPPED_SLOT_GAP / 2),
+    rowGap: WRAPPED_SLOT_GAP,
+  },
+  wrappedSlotCell: {
+    width: "25%",
+    paddingHorizontal: WRAPPED_SLOT_GAP / 2,
+  },
+  wrappedSlotChip: {
+    width: "100%",
+    minWidth: 0,
+    paddingHorizontal: 6,
   },
   scrollIndicator: {
     position: "absolute",
@@ -78,11 +90,13 @@ export const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   slotChip: {
-    paddingHorizontal: 16,
+    flexDirection: "row",
+    gap: 4,
+    paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
     borderWidth: 1,
-    minWidth: 70,
+    minWidth: 88,
     minHeight: 44,
     alignItems: "center",
     justifyContent: "center",

@@ -39,6 +39,13 @@ export const bookingDetailStyles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: "600", marginBottom: 4, marginTop: 8 },
   fieldRow: { flexDirection: "row", gap: theme.spacing.md },
   fieldHalf: { flex: 1 },
+  nextDayHintRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: theme.spacing.xxs,
+    marginTop: -theme.spacing.xs,
+  },
+  nextDayHint: { fontSize: 12, flex: 1 },
 
   statusBadge: { marginLeft: "auto" },
   statusBtns: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm },

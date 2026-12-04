@@ -12,9 +12,12 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "../themed-text";
 import { TimeSlotDto } from "@/api/availability";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { Icon } from "@/components/common/Icon";
 import { IconButton } from "@/components/common/IconButton";
 import TimePicker from "@/components/common/TimePicker";
+import { parseTimeMinutes } from "@/utils/clockTime";
 import { getNowInTimezone } from "@/utils/date";
+import { bookingSlotToServiceDayMinutes } from "@/utils/openingHours";
 import { haptics } from "@/utils/haptics";
 import { styles } from "./PopularTimesPicker.styles";
 
@@ -24,10 +27,11 @@ interface PopularTimesPickerProps {
   onSelectTime: (time: string) => void;
   selectedDate?: string;
   timezone?: string;
-  /** Bounds and step for the dropdown shown under the "Other" tab. */
+  /** Bounds, step, and past-slot cutoff for the dropdown shown under the "Other" tab. */
   minTime?: string;
   maxTime?: string;
   intervalMinutes?: number;
+  hideBeforeMinutes?: number;
   /**
    * Wrap the chips onto multiple rows instead of scrolling them horizontally. The
    * booking drawer is only 460px wide, where the scroller's overlay arrow lands on
@@ -55,6 +59,7 @@ export default function PopularTimesPicker({
   minTime,
   maxTime,
   intervalMinutes,
+  hideBeforeMinutes,
   wrap = false,
 }: PopularTimesPickerProps) {
   const { colors, primaryColor: PRIMARY } = useAppTheme();
@@ -81,10 +86,8 @@ export default function PopularTimesPicker({
     const { dateStr: todayStr, hours, minutes } = getNowInTimezone(timezone);
     if (selectedDate !== todayStr) return slots;
     const nowMins = hours * 60 + minutes;
-    return slots.filter((s) => {
-      const [h, m] = s.time.split(":").map(Number);
-      return h * 60 + m >= nowMins - 5;
-    });
+    const serviceStart = slots[0].time;
+    return slots.filter((s) => bookingSlotToServiceDayMinutes(s.time, serviceStart) >= nowMins - 5);
   }, [slots, selectedDate, timezone]);
 
   const filteredSlots = useMemo(() => {
@@ -240,6 +243,8 @@ export default function PopularTimesPicker({
     );
   });
 
+  const serviceStartMins = slots?.[0]?.time ? parseTimeMinutes(slots[0].time) : NaN;
+
   if (activeCategory === "Other") {
     return (
       <View style={styles.container}>
@@ -253,6 +258,7 @@ export default function PopularTimesPicker({
             minTime={minTime}
             maxTime={maxTime}
             intervalMinutes={intervalMinutes}
+            hideBeforeMinutes={hideBeforeMinutes}
           />
         </View>
       </View>
@@ -267,9 +273,11 @@ export default function PopularTimesPicker({
     ) : (
       filteredSlots.map((slot) => {
         const isSelected = selectedTime === slot.time;
-        return (
+        const isAfterMidnight =
+          !Number.isNaN(serviceStartMins) && parseTimeMinutes(slot.time) < serviceStartMins;
+        const chip = (
           <Pressable
-            key={slot.time}
+            key={wrap ? undefined : slot.time}
             onPress={() => {
               haptics.selection();
               onSelectTime(slot.time);
@@ -279,6 +287,7 @@ export default function PopularTimesPicker({
             accessibilityState={{ checked: isSelected, selected: isSelected }}
             style={[
               styles.slotChip,
+              wrap && styles.wrappedSlotChip,
               { borderColor: colors.border, backgroundColor: colors.input },
               isSelected && {
                 backgroundColor: PRIMARY,
@@ -286,10 +295,23 @@ export default function PopularTimesPicker({
               },
             ]}
           >
-            <ThemedText style={[styles.slotText, isSelected && { color: "#fff" }]}>
+            {isAfterMidnight && (
+              <Icon name="moon-outline" size="xs" color={isSelected ? "#fff" : colors.muted} />
+            )}
+            <ThemedText
+              numberOfLines={1}
+              style={[styles.slotText, isSelected && { color: "#fff" }]}
+            >
               {slot.time}
             </ThemedText>
           </Pressable>
+        );
+        return wrap ? (
+          <View key={slot.time} style={styles.wrappedSlotCell}>
+            {chip}
+          </View>
+        ) : (
+          chip
         );
       })
     );
@@ -300,13 +322,17 @@ export default function PopularTimesPicker({
         <View style={styles.tabs} accessibilityRole="tablist">
           {categoryTabs}
         </View>
-        <View
-          style={styles.wrappedSlots}
-          role="radiogroup"
-          accessibilityLabel={t("booking.popularTimes.availableTimesA11y")}
-        >
-          {slotChips}
-        </View>
+        {filteredSlots.length === 0 ? (
+          slotChips
+        ) : (
+          <View
+            style={styles.wrappedSlots}
+            role="radiogroup"
+            accessibilityLabel={t("booking.popularTimes.availableTimesA11y")}
+          >
+            {slotChips}
+          </View>
+        )}
       </View>
     );
   }

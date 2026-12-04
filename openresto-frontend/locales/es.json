@@ -357,7 +357,8 @@
     },
     "timePicker": {
       "accessibilityLabel": "Hora",
-      "placeholder": "Selecciona una hora"
+      "placeholder": "Selecciona una hora",
+      "nextDayHint": "Después de medianoche — esta reserva es para {{date}} a las {{time}}."
     },
     "tabs": {
       "home": "Inicio"

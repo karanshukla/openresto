@@ -3,6 +3,7 @@ import {
   buildUnitRows,
   formatClockMinutes,
   formatRemaining,
+  nowMinutesForGridDay,
   nowOffset,
   unitKeyFor,
   UNASSIGNED_KEY,
@@ -350,6 +351,30 @@ describe("nowOffset", () => {
     const widened = buildTimeline({ ...base, bookings: [booking(1, "15:00", 60)] });
 
     expect(nowOffset(widened, "17:00", 16 * 60)).toBe(-60);
+  });
+});
+
+describe("nowMinutesForGridDay", () => {
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it("attributes after-midnight now to yesterday's overnight service day and leaves today null", () => {
+    jest.useFakeTimers();
+    // Saturday 01:30 UTC during Friday's 15:00–02:00 overnight service.
+    jest.setSystemTime(new Date("2026-12-05T01:30:00.000Z"));
+
+    expect(nowMinutesForGridDay("15:00", "02:00", "UTC", "2026-12-04")).toBe(90);
+    expect(nowMinutesForGridDay("15:00", "02:00", "UTC", "2026-12-05")).toBeNull();
+  });
+
+  it("keeps evening and daytime now on today's grid day", () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-12-05T18:15:00.000Z"));
+
+    expect(nowMinutesForGridDay("15:00", "02:00", "UTC", "2026-12-05")).toBe(18 * 60 + 15);
+    expect(nowMinutesForGridDay("15:00", "02:00", "UTC", "2026-12-04")).toBeNull();
+    expect(nowMinutesForGridDay("09:00", "22:00", "UTC", "2026-12-05")).toBe(18 * 60 + 15);
   });
 });
 

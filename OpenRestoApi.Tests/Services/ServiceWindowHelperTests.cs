@@ -461,4 +461,57 @@ public class ServiceWindowHelperTests
         Assert.True(ServiceWindowHelper.IsOnBookingSlotInterval(r, SundayAt(0, 30)));
         Assert.False(ServiceWindowHelper.IsOnBookingSlotInterval(r, SundayAt(0, 0)));
     }
+
+    [Fact]
+    public void UtcRangeForServiceDay_IncludesAfterMidnightTailAndExcludesPreviousDaysTail()
+    {
+        Restaurant r = NewRestaurant(openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7");
+
+        (DateTime friStart, DateTime friEnd) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 12, 4));
+        (DateTime satStart, DateTime satEnd) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 12, 5));
+
+        Assert.Equal(new DateTime(2026, 12, 4, 2, 0, 0, DateTimeKind.Utc), friStart);
+        Assert.Equal(new DateTime(2026, 12, 5, 2, 0, 0, DateTimeKind.Utc), friEnd);
+        Assert.Equal(friEnd, satStart);
+        Assert.Equal(new DateTime(2026, 12, 6, 2, 0, 0, DateTimeKind.Utc), satEnd);
+    }
+
+    [Fact]
+    public void UtcRangeForServiceDay_MatchesCalendarDayForDaytimeSchedule()
+    {
+        Restaurant r = NewRestaurant(openTime: "09:00", closeTime: "22:00", openDays: "1,2,3,4,5,6,7");
+
+        (DateTime start, DateTime end) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 12, 4));
+
+        Assert.Equal(new DateTime(2026, 12, 4, 0, 0, 0, DateTimeKind.Utc), start);
+        Assert.Equal(new DateTime(2026, 12, 5, 0, 0, 0, DateTimeKind.Utc), end);
+    }
+
+    [Fact]
+    public void UtcRangeForServiceDay_KeepsClosedDayFollowingOvernightServiceNonOverlapping()
+    {
+        // Saturday is open 15:00–02:00; Sunday is closed.
+        Restaurant r = NewRestaurant(openTime: "15:00", closeTime: "02:00", openDays: Saturday);
+
+        (DateTime satStart, DateTime satEnd) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 1, 10));
+        (DateTime sunStart, DateTime sunEnd) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 1, 11));
+
+        Assert.Equal(new DateTime(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc), satStart);
+        Assert.Equal(new DateTime(2026, 1, 11, 2, 0, 0, DateTimeKind.Utc), satEnd);
+        Assert.Equal(satEnd, sunStart);
+        Assert.Equal(new DateTime(2026, 1, 12, 0, 0, 0, DateTimeKind.Utc), sunEnd);
+    }
+
+    [Fact]
+    public void UtcRangeForServiceDay_HandlesSpringForwardClosingBoundaryWithoutThrowing()
+    {
+        // America/New_York springs forward at 2026-03-08 02:00 (02:00 does not exist locally).
+        Restaurant r = NewRestaurant(openTime: "15:00", closeTime: "02:00", openDays: "1,2,3,4,5,6,7");
+        r.Timezone = "America/New_York";
+
+        (DateTime start, DateTime end) = ServiceWindowHelper.UtcRangeForServiceDay(r, new DateTime(2026, 3, 7));
+
+        Assert.True(end > start);
+        Assert.Equal(new DateTime(2026, 3, 8, 7, 0, 0, DateTimeKind.Utc), end);
+    }
 }

@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import PopularTimesPicker from "@/components/booking/PopularTimesPicker";
+import { Icon } from "@/components/common/Icon";
 import { TimeSlotDto } from "@/api/availability";
 
 jest.mock("@/hooks/use-color-scheme", () => ({
@@ -264,6 +265,39 @@ describe("PopularTimesPicker", () => {
     expect(screen.getByText("18:00")).toBeTruthy();
   });
 
+  it("keeps after-midnight slots visible on today's overnight service", () => {
+    const { getNowInTimezone } = require("@/utils/date");
+    (getNowInTimezone as jest.Mock).mockReturnValueOnce({
+      dateStr: "2026-10-10",
+      hours: 19,
+      minutes: 0,
+    });
+    const onSelectTime = jest.fn();
+    const overnightSlots: TimeSlotDto[] = [
+      { time: "15:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "20:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "00:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "01:30", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+    ];
+    render(
+      <PopularTimesPicker
+        slots={overnightSlots}
+        selectedTime=""
+        onSelectTime={onSelectTime}
+        selectedDate="2026-10-10"
+        timezone="UTC"
+      />
+    );
+    fireEvent.press(screen.getByText("Dinner"));
+    expect(screen.queryByText("15:00")).toBeNull();
+    expect(screen.getByText("20:00")).toBeTruthy();
+    expect(screen.getByText("00:00")).toBeTruthy();
+    expect(screen.getByText("01:30")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("00:00"));
+    expect(onSelectTime).toHaveBeenCalledWith("00:00");
+  });
+
   it("shows slots within 5-minute grace period and hides those beyond", () => {
     // mock returns 13:00 (780 mins); 12:55 = 775 mins (≥ 775) shown; 12:54 = 774 mins hidden
     const slots: TimeSlotDto[] = [
@@ -429,5 +463,40 @@ describe("PopularTimesPicker (wrapped)", () => {
   it("explains an empty period rather than rendering an empty row", () => {
     render(<PopularTimesPicker wrap slots={[]} selectedTime="" onSelectTime={jest.fn()} />);
     expect(screen.getByText("No slots available for this period.")).toBeTruthy();
+  });
+
+  it("shows a moon icon only on after-midnight chips of an overnight service", () => {
+    const overnightSlots: TimeSlotDto[] = [
+      { time: "22:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "22:30", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "23:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "23:30", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "00:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "00:30", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+      { time: "01:00", isAvailable: true, availableTableIds: [1], category: "Dinner" },
+    ];
+    render(
+      <PopularTimesPicker
+        wrap
+        slots={overnightSlots}
+        selectedTime="22:00"
+        onSelectTime={jest.fn()}
+      />
+    );
+
+    const chips = screen.getAllByRole("radio");
+    const hasMoon = (chip: (typeof chips)[number]) =>
+      chip.findAllByType(Icon).some((n) => n.props.name === "moon-outline");
+    const beforeMidnight = chips.filter((c) => !hasMoon(c));
+    const afterMidnight = chips.filter(hasMoon);
+
+    expect(chips).toHaveLength(7);
+    expect(beforeMidnight).toHaveLength(4);
+    expect(afterMidnight).toHaveLength(3);
+    expect(afterMidnight.map((c) => c.props.accessibilityLabel)).toEqual([
+      "00:00",
+      "00:30",
+      "01:00",
+    ]);
   });
 });

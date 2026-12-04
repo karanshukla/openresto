@@ -1,3 +1,4 @@
+import { formatTimeMinutes, MINUTES_PER_DAY, parseTimeMinutes } from "@/utils/clockTime";
 import { getNowInTimezone } from "@/utils/date";
 import {
   getHoursForDate,
@@ -14,21 +15,26 @@ function addDays(dateStr: string, n: number): string {
 }
 
 /**
- * The latest useful start on `dateStr`, in minutes from midnight: the day's last booking time
- * when it has one, otherwise the margin the form has always used (21:45 for a 22:00 close).
+ * The latest useful start on `dateStr`, in minutes from `dateStr`'s midnight: the day's last
+ * booking time when it has one, otherwise 15 minutes before close (21:45 for a 22:00 close).
+ * After-midnight booking times are offset by 24 hours so they stay ordered relative to
+ * the opening time.
  *
  * @see [bookingSuggestions.test.ts](../../tests/components/booking/bookingSuggestions.test.ts)
- * — pins that a last booking time replaces the before-close margin.
+ * — pins that a last booking time replaces the before-close margin and that overnight services
+ * extend past midnight.
  */
 export function latestStartMinutes(restaurant: HoursSource, dateStr: string): number {
+  const { open, close } = getHoursForDate(restaurant, dateStr);
+  const opening = parseTimeMinutes(open);
   const lastBooking = getLastBookingForDate(restaurant, dateStr);
   if (lastBooking) {
-    const [h, m] = lastBooking.split(":").map(Number);
-    return h * 60 + m;
+    const cutoff = parseTimeMinutes(lastBooking);
+    return cutoff < opening ? cutoff + MINUTES_PER_DAY : cutoff;
   }
-  const { close } = getHoursForDate(restaurant, dateStr);
-  const [closeH] = close.split(":").map(Number);
-  return (closeH - 1) * 60 + 45;
+  const rawClose = parseTimeMinutes(close);
+  const effectiveClose = rawClose <= opening ? rawClose + MINUTES_PER_DAY : rawClose;
+  return effectiveClose - 15;
 }
 
 /**
@@ -65,10 +71,10 @@ export function suggestNextBooking(
     const earliest = Math.max(opening, startMinute + notice + 1 - day * 1440);
     const index = Math.max(0, Math.ceil((earliest - opening) / interval));
     const slot = opening + index * interval;
-    if (slot <= latestStartMinutes(restaurant, date) && slot < 1440) {
+    if (slot <= latestStartMinutes(restaurant, date)) {
       return {
         date,
-        time: `${String(Math.floor(slot / 60)).padStart(2, "0")}:${String(slot % 60).padStart(2, "0")}`,
+        time: formatTimeMinutes(slot),
       };
     }
   }
