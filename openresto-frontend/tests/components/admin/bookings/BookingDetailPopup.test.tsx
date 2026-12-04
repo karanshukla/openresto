@@ -1306,4 +1306,43 @@ describe("BookingDetailPopup", () => {
       expect(screen.queryByTestId("move-notice-ready")).toBeNull();
     });
   });
+
+  describe("dialog selectability and backdrop dismiss", () => {
+    it("renders the dialog as a plain View beside (not inside) the backdrop Pressable", async () => {
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
+
+      // The dialog carries accessibilityViewIsModal, which hides its sibling backdrop from
+      // default a11y queries — includeHiddenElements lets us inspect the backdrop itself.
+      const backdrop = screen.getByLabelText("Close booking details", {
+        includeHiddenElements: true,
+      });
+      const dialog = screen.getByLabelText("Booking details");
+
+      // Wrapping the dialog in <Pressable accessibilityRole="button"> renders a native HTML
+      // <button> on web that blocks all text selection, and making the dialog itself a
+      // Pressable puts a pointer cursor over the whole surface.
+      expect(dialog.type).toBe("View");
+      expect(dialog.props.onPress).toBeUndefined();
+      expect(dialog.props.onResponderGrant).toBeUndefined();
+
+      let ancestor = dialog.parent;
+      while (ancestor) {
+        expect(ancestor).not.toBe(backdrop);
+        expect(ancestor.props?.accessibilityRole).not.toBe("button");
+        expect(ancestor.props?.onResponderGrant).toBeUndefined();
+        ancestor = ancestor.parent;
+      }
+    });
+
+    it("dismisses the popup when the backdrop is pressed", async () => {
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
+
+      fireEvent.press(
+        screen.getByLabelText("Close booking details", { includeHiddenElements: true })
+      );
+      expect(baseProps.onClose).toHaveBeenCalledTimes(1);
+    });
+  });
 });
