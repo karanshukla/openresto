@@ -47,7 +47,7 @@ describe("BrandContext", () => {
     );
 
     expect(screen.getByTestId("name").props.children).toBe("Open Resto");
-    expect(screen.getByTestId("color").props.children).toBe("#0a7ea4");
+    expect(screen.getByTestId("color").props.children).toBe("#c2562b");
   });
 
   it("fetches from /api/brand and updates context values", async () => {
@@ -93,7 +93,7 @@ describe("BrandContext", () => {
     });
 
     expect(screen.getByTestId("name").props.children).toBe("Open Resto");
-    expect(screen.getByTestId("color").props.children).toBe("#0a7ea4");
+    expect(screen.getByTestId("color").props.children).toBe("#c2562b");
   });
 
   it("keeps defaults when fetch throws", async () => {
@@ -110,7 +110,7 @@ describe("BrandContext", () => {
     });
 
     expect(screen.getByTestId("name").props.children).toBe("Open Resto");
-    expect(screen.getByTestId("color").props.children).toBe("#0a7ea4");
+    expect(screen.getByTestId("color").props.children).toBe("#c2562b");
   });
 
   it("falls back to defaults for missing fields in response", async () => {
@@ -134,7 +134,7 @@ describe("BrandContext", () => {
 
     // Empty strings are falsy, so should fall back to defaults
     expect(screen.getByTestId("name").props.children).toBe("Open Resto");
-    expect(screen.getByTestId("color").props.children).toBe("#0a7ea4");
+    expect(screen.getByTestId("color").props.children).toBe("#c2562b");
     expect(screen.getByTestId("accent").props.children).toBe("none");
   });
 

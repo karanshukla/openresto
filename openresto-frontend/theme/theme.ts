@@ -7,9 +7,9 @@
  */
 export const theme = {
   colors: {
-    primary: "#0a7ea4",
-    primaryDark: "#085f7a",
-    primaryLight: "#0c96c4",
+    primary: "#c2562b",
+    primaryDark: "#a94822",
+    primaryLight: "#d46a3f",
 
     success: "#16a34a",
     error: "#dc2626",
@@ -20,53 +20,53 @@ export const theme = {
     black: "#000000",
 
     text: {
-      light: "#000000",
-      dark: "#ffffff",
+      light: "#1b1815",
+      dark: "#f6f2ec",
     },
 
     muted: {
-      light: "#4b5563",
-      dark: "#9ca3af",
+      light: "#5b544e",
+      dark: "#a8a095",
     },
 
     surface: {
-      light: "#ffffff",
-      dark: "#1e2022",
+      light: "#fcfbf9",
+      dark: "#211d17",
     },
 
     // The recessed control surface a card sits its own controls on: time chips, map
     // links, icon buttons, and the surface a plain-text action takes while hovered.
-    // Distinct from `input`, which is a field's fill. Cool, like `page` and `border`.
+    // Distinct from `input`, which is a field's fill. Warm, like `page` and `border`.
     surfaceAlt: {
-      light: "#eef0f3",
-      dark: "#1b1e23",
+      light: "#ebe6de",
+      dark: "#1c1813",
     },
 
     page: {
-      light: "#f2f3f5",
-      dark: "#111214",
+      light: "#f4f1ec",
+      dark: "#16130f",
     },
 
     card: {
-      light: "#ffffff",
-      dark: "#1e2022",
+      light: "#fcfbf9",
+      dark: "#211d17",
     },
 
     input: {
-      light: "#f9fafb",
-      dark: "#1e2022",
+      light: "#f8f6f2",
+      dark: "#211d17",
     },
 
     border: {
-      light: "rgba(0,0,0,0.12)",
-      dark: "rgba(255,255,255,0.16)",
+      light: "rgba(27,24,21,0.12)",
+      dark: "rgba(246,242,236,0.16)",
     },
 
     // Opaque, and a step up in contrast from `border`: what a card outlines itself with
     // once it is expanded or otherwise the one the diner is acting on.
     borderStrong: {
-      light: "#c9cfd8",
-      dark: "#383d47",
+      light: "#cfc7bc",
+      dark: "#3d362d",
     },
 
     // The backdrop scrim behind modal sheets and centred dialogs so the foreground surface
@@ -78,8 +78,8 @@ export const theme = {
     },
 
     disabled: {
-      light: "#d1d5db",
-      dark: "#2a2d31",
+      light: "#d8d2c9",
+      dark: "#2e2922",
     },
   },
 

@@ -1590,7 +1590,7 @@
       "brandIdentity": {
         "title": "Markenidentität",
         "blockedEmptyName": "Nicht gespeichert: der App-Name darf nicht leer sein.",
-        "blockedInvalidColor": "Nicht gespeichert: es fehlt eine vollständige Hex-Farbe wie #0a7ea4.",
+        "blockedInvalidColor": "Nicht gespeichert: es fehlt eine vollständige Hex-Farbe wie #c2562b.",
         "appNameLabel": "App-Name",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1599,7 +1599,7 @@
         "subtitleHint": "Slogan unter dem App-Namen. Leer lassen für den Standardtext.",
         "primaryColorLabel": "Primärfarbe",
         "primaryColorOptionLabel": "Primärfarbe {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Favicon-Symbol",
         "faviconDeselectHint": "{{label}} · zum Abwählen tippen"
       },

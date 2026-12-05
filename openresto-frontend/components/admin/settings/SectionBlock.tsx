@@ -72,7 +72,7 @@ export function SectionBlock({
   const { t } = useTranslation();
   const { primaryColor } = useAppTheme();
   const surface2 = isDark ? "#252729" : "#f9fafb";
-  const cardBg = isDark ? "#1e2022" : "#ffffff";
+  const cardBg = isDark ? theme.colors.card.dark : theme.colors.card.light;
   const totalSeats = section.tables.reduce((s, t) => s + t.seats, 0);
 
   const [editing, setEditing] = useState(false);

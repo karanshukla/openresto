@@ -1590,7 +1590,7 @@
       "brandIdentity": {
         "title": "Identidad de marca",
         "blockedEmptyName": "No guardado: el nombre de la aplicación no puede estar vacío.",
-        "blockedInvalidColor": "No guardado: falta un color hexadecimal completo, como #0a7ea4.",
+        "blockedInvalidColor": "No guardado: falta un color hexadecimal completo, como #c2562b.",
         "appNameLabel": "Nombre de la aplicación",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1599,7 +1599,7 @@
         "subtitleHint": "Eslogan mostrado bajo el nombre de la aplicación. Déjelo en blanco para el texto predeterminado.",
         "primaryColorLabel": "Color principal",
         "primaryColorOptionLabel": "Color principal {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Icono del favicon",
         "faviconDeselectHint": "{{label}} · toque para deseleccionar"
       },

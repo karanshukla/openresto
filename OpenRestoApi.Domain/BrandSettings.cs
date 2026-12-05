@@ -8,7 +8,7 @@ public class BrandSettings
 
     [StringLength(32)]
     public string AppName { get; set; } = "Open Resto";
-    public string PrimaryColor { get; set; } = "#0a7ea4";
+    public string PrimaryColor { get; set; } = "#c2562b";
     public string? AccentColor { get; set; }
 
     public string? HeaderImageUrl { get; set; }

@@ -53,7 +53,7 @@ function getSystemScheme(): ColorScheme {
 
 function applyTheme(scheme: ColorScheme) {
   if (Platform.OS !== "web" || typeof document === "undefined") return;
-  const bg = scheme === "dark" ? "#111214" : "#f2f3f5";
+  const bg = scheme === "dark" ? "#16130f" : "#f4f1ec";
   document.documentElement.className = scheme;
   document.documentElement.style.backgroundColor = bg;
   document.body.className =

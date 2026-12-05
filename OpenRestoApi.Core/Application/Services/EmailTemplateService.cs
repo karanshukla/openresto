@@ -23,7 +23,7 @@ public sealed class EmailTemplateService : IEmailTemplateService
         DateTime localEndDate = TimeZoneHelper.ConvertUtcToLocal(booking.EndTime!.Value, restaurant.Timezone);
         string timeRangeStr = DateFormatter.FormatTimeRange(localDate, localEndDate, locale);
 
-        string primaryColor = brand.PrimaryColor ?? "#0a7ea4";
+        string primaryColor = brand.PrimaryColor ?? "#c2562b";
         string appName = brand.AppName ?? "Open Resto";
         string cleanWebsiteUrl = websiteUrl.TrimEnd('/');
         string lookupUrl = BookingLinks.Confirmation(cleanWebsiteUrl, booking);
@@ -166,7 +166,7 @@ public sealed class EmailTemplateService : IEmailTemplateService
             ? DateFormatter.FormatTimeRange(localDate, TimeZoneHelper.ConvertUtcToLocal(end, restaurant.Timezone), locale)
             : DateFormatter.FormatTime(localDate, locale);
 
-        string primaryColor = brand.PrimaryColor ?? "#0a7ea4";
+        string primaryColor = brand.PrimaryColor ?? "#c2562b";
         string appName = brand.AppName ?? "Open Resto";
         string cleanWebsiteUrl = websiteUrl.TrimEnd('/');
         string adminUrl = $"{cleanWebsiteUrl}/admin/bookings?query={Uri.EscapeDataString(booking.BookingRef ?? "")}";

@@ -9,8 +9,8 @@ body,
 [data-expo-root] {
   margin: 0;
   padding: 0;
-  background-color: #f2f3f5;
-  color: #000000;
+  background-color: #f4f1ec;
+  color: #1b1815;
   overflow-x: hidden;
 }
 
@@ -37,16 +37,16 @@ html.light body,
 body.light,
 body.light #root,
 body.light #__next {
-  background-color: #f2f3f5;
-  color: #000000;
+  background-color: #f4f1ec;
+  color: #1b1815;
 }
 
 html.dark,
 html.dark body,
 body.dark,
 body.dark #root {
-  background-color: #111214;
-  color: #ffffff;
+  background-color: #16130f;
+  color: #f6f2ec;
 }
 
 ::-webkit-scrollbar {
@@ -59,13 +59,13 @@ body.dark #root {
 }
 
 .light ::-webkit-scrollbar-thumb {
-  background: #9ca3af;
+  background: #a8a095;
   border-radius: 5px;
-  border: 2px solid #f2f3f5;
+  border: 2px solid #f4f1ec;
 }
 
 .light ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: #787067;
 }
 
 .dark ::-webkit-scrollbar-track {
@@ -73,17 +73,17 @@ body.dark #root {
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: #4b5563;
+  background: #4e473e;
   border-radius: 5px;
-  border: 2px solid #111214;
+  border: 2px solid #16130f;
 }
 
 .dark ::-webkit-scrollbar-thumb:hover {
-  background: #6b7280;
+  background: #6e665b;
 }
 
 :focus-visible {
-  outline: 2px solid #0a7ea4;
+  outline: 2px solid #c2562b;
   outline-offset: 2px;
 }
 

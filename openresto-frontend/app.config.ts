@@ -32,8 +32,8 @@ export const IOS_ICON_FILE = "icon-ios.png";
 export const ANDROID_FOREGROUND_FILE = "icon-android-foreground.png";
 
 const DEFAULT_NAME = "Open Resto";
-const DEFAULT_PRIMARY_COLOR = "#0a7ea4";
-const DARK_BACKGROUND = "#111214";
+const DEFAULT_PRIMARY_COLOR = "#c2562b";
+const DARK_BACKGROUND = "#16130f";
 
 const REQUIRED_FIELDS: (keyof NativeAppConfig)[] = [
   "serverUrl",

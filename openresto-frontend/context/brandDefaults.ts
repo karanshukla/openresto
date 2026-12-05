@@ -8,6 +8,6 @@ import { DEFAULT_LOCALE } from "@/constants/locales";
  */
 export const DEFAULT_BRAND: Brand = {
   appName: "Open Resto",
-  primaryColor: "#0a7ea4",
+  primaryColor: "#c2562b",
   defaultLocale: DEFAULT_LOCALE,
 };

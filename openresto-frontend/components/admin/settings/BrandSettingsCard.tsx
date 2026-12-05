@@ -17,7 +17,16 @@ import { useBrandDraftPublish } from "./BrandDraftContext";
 import { saveBrandFields } from "./brandAutosave";
 import { SaveStatus } from "./SaveStatus";
 
-const PRESET_COLORS = ["#0a7ea4", "#2563eb", "#7c3aed", "#059669", "#dc2626", "#d97706", "#475569"];
+const PRESET_COLORS = [
+  "#c2562b",
+  "#0a7ea4",
+  "#2563eb",
+  "#7c3aed",
+  "#059669",
+  "#dc2626",
+  "#d97706",
+  "#475569",
+];
 
 /** Mirrors BrandService.IsValidHexColor — a half-typed colour must not be autosaved. */
 const HEX_COLOR = /^#[0-9A-Fa-f]{6}([0-9A-Fa-f]{2})?$/;

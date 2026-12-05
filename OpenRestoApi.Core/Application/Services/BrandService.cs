@@ -125,7 +125,7 @@ public class BrandService(
             ?? new BrandSettings
             {
                 AppName = "Open Resto",
-                PrimaryColor = "#0a7ea4"
+                PrimaryColor = "#c2562b"
             };
     }
 

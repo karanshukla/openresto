@@ -43,7 +43,7 @@ export function registerBrandCommands(program: Command): void {
         "An empty string clears a field; an omitted field leaves it unchanged.",
     )
     .option("--app-name <name>", "App/brand name")
-    .option("--primary-color <hex>", "Primary color, e.g. #0a7ea4")
+    .option("--primary-color <hex>", "Primary color, e.g. #c2562b")
     .option("--accent-color <hex>", "Accent color")
     .option("--favicon-icon <key>", "Lucide icon key")
     .option("--website-url <url>", "Public website URL")

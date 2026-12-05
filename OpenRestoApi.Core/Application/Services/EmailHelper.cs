@@ -38,7 +38,7 @@ namespace OpenRestoApi.Core.Application.Services
 
             BrandSettings brand = await brandService.GetAsync();
             string appName = brand.AppName ?? "Open Resto";
-            string primaryColor = brand.PrimaryColor ?? "#0a7ea4";
+            string primaryColor = brand.PrimaryColor ?? "#c2562b";
             string websiteUrl = brandService.GetWebsiteUrl(brand).TrimEnd('/');
             string iconUrl = !string.IsNullOrEmpty(brand.FaviconIcon)
                 ? $"{websiteUrl}/api/brand/pwa-icon.svg"

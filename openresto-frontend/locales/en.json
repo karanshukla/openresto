@@ -1590,7 +1590,7 @@
       "brandIdentity": {
         "title": "Brand Identity",
         "blockedEmptyName": "Not saved: the app name can't be empty.",
-        "blockedInvalidColor": "Not saved: waiting for a full hex colour, like #0a7ea4.",
+        "blockedInvalidColor": "Not saved: waiting for a full hex colour, like #c2562b.",
         "appNameLabel": "App Name",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1599,7 +1599,7 @@
         "subtitleHint": "Tagline shown under the app name. Leave blank for the default text.",
         "primaryColorLabel": "Primary Color",
         "primaryColorOptionLabel": "Primary color {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Favicon Icon",
         "faviconDeselectHint": "{{label}} · tap to deselect"
       },

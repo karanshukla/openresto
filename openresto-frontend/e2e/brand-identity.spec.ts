@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { gotoAdminDashboard } from "./helpers";
 
 const TEST_APP_NAME = "E2E Bränd Café";
-const TEST_PRIMARY = "#16a34a"; // Tailwind green-600 — distinct from the seeded #0a7ea4
+const TEST_PRIMARY = "#16a34a"; // Tailwind green-600 — distinct from the seeded #c2562b
 
 interface BrandDto {
   appName: string;
@@ -56,7 +56,7 @@ test.describe("Brand identity (UI)", () => {
     // is built from the app name ("© 2026 Open Resto. All rights reserved."), so both inputs
     // match once that card is expanded.
     await page.getByPlaceholder("Open Resto", { exact: true }).fill(TEST_APP_NAME);
-    await page.getByPlaceholder("#0a7ea4").fill(TEST_PRIMARY);
+    await page.getByPlaceholder("#c2562b").fill(TEST_PRIMARY);
 
     // There is no Save button: the card writes itself once typing stops, and its status
     // corner is the only signal that the write landed.
