@@ -2083,8 +2083,8 @@
         "subtitle": "Wie zich kan aanmelden bij dit beheer en met welke rol."
       },
       "apiKeysRoute": {
-        "title": "API-sleutels",
-        "subtitle": "Sleutels waarmee andere diensten namens jou de OpenResto API aanroepen."
+        "title": "API en plugins",
+        "subtitle": "API-sleutels voor externe diensten, plus pull-agents en ondertekende webhooks."
       },
       "nativeApp": {
         "route": {
@@ -2245,10 +2245,6 @@
         "cancelLabel": "Toevoegen annuleren",
         "addAction": "Toevoegen"
       },
-      "pluginsRoute": {
-        "title": "Plugins",
-        "subtitle": "Verbind externe agents en webhooks zonder kernregels voor reserveringen te wijzigen."
-      },
       "plugins": {
         "title": "Geïnstalleerde plugins",
         "subtitle": "Pull-agents met lease (voor lokale bridges) en ondertekende uitgaande webhooks. Standaard uitgeschakeld.",
@@ -2350,12 +2346,11 @@
           "brand": "Huisstijl",
           "emailPush": "E-mail en meldingen",
           "users": "Gebruikers",
-          "apiKeys": "API-sleutels",
+          "apiKeys": "API en plugins",
           "nativeApp": "Mobiele app",
           "account": "Account",
           "waitlist": "Wachtlijst",
-          "embed": "Reserveringswidget",
-          "plugins": "Plugins"
+          "embed": "Reserveringswidget"
         },
         "unreadLabel_one": "{{label}}, {{count}} ongelezen",
         "unreadLabel_other": "{{label}}, {{count}} ongelezen"

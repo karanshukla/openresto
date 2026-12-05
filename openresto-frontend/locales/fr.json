@@ -2083,8 +2083,8 @@
         "subtitle": "Qui peut se connecter à ce panneau d'administration, et avec quel rôle."
       },
       "apiKeysRoute": {
-        "title": "Clés API",
-        "subtitle": "Clés utilisées par d'autres services pour appeler l'API OpenResto en votre nom."
+        "title": "API et plugins",
+        "subtitle": "Clés API pour les services externes, ainsi que les agents pull et les webhooks signés."
       },
       "nativeApp": {
         "route": {
@@ -2245,10 +2245,6 @@
         "cancelLabel": "Annuler l'ajout",
         "addAction": "Ajouter"
       },
-      "pluginsRoute": {
-        "title": "Plugins",
-        "subtitle": "Connectez des agents externes et des webhooks sans modifier les règles de réservation."
-      },
       "plugins": {
         "title": "Plugins installés",
         "subtitle": "Agents pull avec bail (pour passerelles locales) et webhooks sortants signés. Désactivés par défaut.",
@@ -2350,12 +2346,11 @@
           "brand": "Marque",
           "emailPush": "E-mail et push",
           "users": "Utilisateurs",
-          "apiKeys": "Clés API",
+          "apiKeys": "API et plugins",
           "nativeApp": "Application native",
           "account": "Compte",
           "waitlist": "Liste d'attente",
-          "embed": "Widget pour site web",
-          "plugins": "Plugins"
+          "embed": "Widget pour site web"
         },
         "unreadLabel_one": "{{label}}, {{count}} non lue",
         "unreadLabel_other": "{{label}}, {{count}} non lues"

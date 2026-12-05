@@ -80,6 +80,9 @@ jest.mock("@/components/admin/settings/UsersCard", () => ({
 jest.mock("@/components/admin/settings/ApiKeysCard", () => ({
   ApiKeysCard: stub("ApiKeysCard"),
 }));
+jest.mock("@/components/admin/settings/ApiKeyUsageCard", () => ({
+  ApiKeyUsageCard: stub("ApiKeyUsageCard"),
+}));
 jest.mock("@/components/admin/settings/PluginsCard", () => ({
   PluginsCard: stub("PluginsCard"),
 }));
@@ -180,9 +183,14 @@ describe("admin settings routes", () => {
     expect(screen.queryByText("UsersCard")).toBeNull();
   });
 
-  it("shows the API keys card to an Owner", async () => {
+  it("shows the API keys and plugins cards to an Owner", async () => {
     renderWithProviders(<ApiKeysSettingsScreen />, { withAuth: true });
-    await waitFor(() => expect(screen.getByText("ApiKeysCard")).toBeTruthy());
+    await waitFor(() => {
+      expect(screen.getByText("API & Plugins")).toBeTruthy();
+      expect(screen.getByText("ApiKeysCard")).toBeTruthy();
+      expect(screen.getByText("ApiKeyUsageCard")).toBeTruthy();
+      expect(screen.getByText("PluginsCard")).toBeTruthy();
+    });
   });
 
   it("shows the website widget cards to an Owner", async () => {
@@ -236,22 +244,16 @@ describe("admin settings routes", () => {
     await waitFor(() => expect(screen.getByText("NativeAppSetupCard")).toBeTruthy());
   });
 
-  it("redirects a Manager away from the API keys route", async () => {
+  it("redirects a Manager away from the API & Plugins route", async () => {
     asRole("Manager");
     renderWithProviders(<ApiKeysSettingsScreen />, { withAuth: true });
     await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/account"));
     expect(screen.queryByText("ApiKeysCard")).toBeNull();
-  });
-
-  it("shows the plugins card to an Owner", async () => {
-    renderWithProviders(<PluginsSettingsScreen />, { withAuth: true });
-    await waitFor(() => expect(screen.getByText("PluginsCard")).toBeTruthy());
-  });
-
-  it("redirects a Manager away from the plugins route", async () => {
-    asRole("Manager");
-    renderWithProviders(<PluginsSettingsScreen />, { withAuth: true });
-    await waitFor(() => expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/account"));
     expect(screen.queryByText("PluginsCard")).toBeNull();
+  });
+
+  it("redirects the legacy /admin/settings/plugins route to API & Plugins", () => {
+    renderWithProviders(<PluginsSettingsScreen />);
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/api-keys");
   });
 });

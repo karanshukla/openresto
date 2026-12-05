@@ -126,18 +126,19 @@ describe("AdminSidebar", () => {
     expect(screen.queryByText("Users")).toBeNull();
   });
 
-  it("shows the API Keys entry to an Owner", async () => {
+  it("shows the API & Plugins entry to an Owner", async () => {
     render(
       <AuthProvider>
         <AdminSidebar />
       </AuthProvider>
     );
-    await waitFor(() => expect(screen.getByText("API Keys")).toBeTruthy());
-    fireEvent.press(screen.getByText("API Keys"));
+    await waitFor(() => expect(screen.getByText("API & Plugins")).toBeTruthy());
+    expect(screen.queryByText("Plugins")).toBeNull();
+    fireEvent.press(screen.getByText("API & Plugins"));
     expect(mockPush).toHaveBeenCalledWith("/admin/settings/api-keys");
   });
 
-  it("hides the API Keys entry from a Manager", async () => {
+  it("hides the API & Plugins entry from a Manager", async () => {
     const { checkSession } = require("@/api/auth");
     (checkSession as jest.Mock).mockResolvedValueOnce({
       id: 2,
@@ -151,7 +152,7 @@ describe("AdminSidebar", () => {
       </AuthProvider>
     );
     await waitFor(() => expect(screen.getByText("CONFIGURE")).toBeTruthy());
-    expect(screen.queryByText("API Keys")).toBeNull();
+    expect(screen.queryByText("API & Plugins")).toBeNull();
   });
 
   it("wears the mark the brand settings selected, not a generic one", async () => {

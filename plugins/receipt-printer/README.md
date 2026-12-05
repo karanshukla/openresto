@@ -6,7 +6,7 @@ Built on OpenResto's generic `/api/plugins/v1/*` protocol — no database file a
 
 ## Quick start
 
-1. In OpenResto **Admin → Settings → Plugins**, find **Receipt Printer** in the built-in catalog and click **Install**.
+1. In OpenResto **Admin → Settings → API & Plugins**, find **Receipt Printer** in the built-in catalog and click **Install**.
 2. Choose the restaurant location, printer alias (e.g. `bar`), and receipt language (`en`, `nl`, `de`, `fr`, `es`).
 3. Copy the one-time API key (`or_live_...`) into a root-only file (`mode 0600`) on the LAN machine connected to your thermal printer.
 4. Copy [`config.example.json`](./config.example.json) to `config.json`, set your OpenResto HTTPS origin and printer IP/port, and start `openresto-print-agent`:
@@ -16,7 +16,7 @@ go build -trimpath -o openresto-print-agent .
 ./openresto-print-agent /etc/openresto-print-agent/config.json
 ```
 
-5. Back in OpenResto **Settings → Plugins**, confirm the status badge turns **Online**, click **Test** to print a test receipt, and toggle the plugin **Enabled** once you've verified physical paper output.
+5. Back in OpenResto **Settings → API & Plugins**, confirm the status badge turns **Online**, click **Test** to print a test receipt, and toggle the plugin **Enabled** once you've verified physical paper output.
 
 ## Design & safety guarantees
 
