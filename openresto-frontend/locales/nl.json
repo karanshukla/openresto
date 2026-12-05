@@ -1590,7 +1590,7 @@
       "brandIdentity": {
         "title": "Huisstijl",
         "blockedEmptyName": "Niet opgeslagen: de appnaam mag niet leeg zijn.",
-        "blockedInvalidColor": "Niet opgeslagen: voer een volledige hexadecimale kleurcode in, zoals #0a7ea4.",
+        "blockedInvalidColor": "Niet opgeslagen: voer een volledige hexadecimale kleurcode in, zoals #c2562b.",
         "appNameLabel": "Appnaam",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1599,7 +1599,7 @@
         "subtitleHint": "Tekst onder de appnaam. Laat leeg voor de standaardtekst.",
         "primaryColorLabel": "Primaire kleur",
         "primaryColorOptionLabel": "Primaire kleur {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Favicon",
         "faviconDeselectHint": "{{label}} · tik om selectie op te heffen"
       },

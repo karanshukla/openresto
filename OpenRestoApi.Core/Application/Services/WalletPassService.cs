@@ -19,7 +19,7 @@ public class WalletPassService(
     BrandService brandService,
     ISystemClock clock)
 {
-    private const string DefaultPrimaryColor = "#0a7ea4";
+    private const string DefaultPrimaryColor = "#c2562b";
 
     public WalletAvailabilityResponse Availability() => new()
     {

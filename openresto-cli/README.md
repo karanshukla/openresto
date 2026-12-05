@@ -208,7 +208,7 @@ openresto sections delete 2 --location 1
 Subcommands: `get`, `set`. Pass flags or `--from-json <file>` (`--from-json -` for stdin). Matching `PATCH /api/brand`, an empty string clears a field and an omitted field leaves it unchanged.
 
 ```bash
-openresto brand set --app-name "My Restaurant" --primary-color "#0a7ea4"
+openresto brand set --app-name "My Restaurant" --primary-color "#c2562b"
 ```
 
 ### `users`

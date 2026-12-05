@@ -68,7 +68,7 @@ jest.mock("expo-network", () => ({
 global.fetch = jest.fn(() =>
   Promise.resolve({
     ok: true,
-    json: () => Promise.resolve({ appName: "Open Resto", primaryColor: "#0a7ea4" }),
+    json: () => Promise.resolve({ appName: "Open Resto", primaryColor: "#c2562b" }),
   })
 ) as jest.Mock;
 

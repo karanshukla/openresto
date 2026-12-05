@@ -205,7 +205,7 @@ describe("BrandSettingsCard", () => {
     await flushAutosave();
     expect(adminApi.saveBrandSettings).not.toHaveBeenCalled();
     expect(
-      screen.getByText("Not saved: waiting for a full hex colour, like #0a7ea4.")
+      screen.getByText("Not saved: waiting for a full hex colour, like #c2562b.")
     ).toBeTruthy();
 
     fireEvent.changeText(screen.getByDisplayValue("#16a3"), "#16a34a");

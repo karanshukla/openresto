@@ -100,8 +100,8 @@ test.describe("Brand colour", () => {
     await expect(page.getByText("Brand Identity")).toBeVisible({ timeout: 10_000 });
 
     // The accordion is expanded by default — confirm the colour input is visible
-    await expect(page.getByPlaceholder("#0a7ea4")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByPlaceholder("#c2562b")).toBeVisible({ timeout: 5_000 });
     // The input value should reflect the colour we saved in the previous test
-    await expect(page.getByPlaceholder("#0a7ea4")).toHaveValue(TEST_COLOR);
+    await expect(page.getByPlaceholder("#c2562b")).toHaveValue(TEST_COLOR);
   });
 });

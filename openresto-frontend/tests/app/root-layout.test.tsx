@@ -103,8 +103,8 @@ describe("RootLayout", () => {
   // below everything the app renders, where no stylesheet can reach it. In dark mode the
   // route transition's momentary 0.88 opacity let it flash through the whole viewport.
   it.each([
-    ["light", "#f2f3f5"],
-    ["dark", "#111214"],
+    ["light", "#f4f1ec"],
+    ["dark", "#16130f"],
   ] as const)("backs the navigator's screens with the %s page colour", async (scheme, expected) => {
     mockScheme.current = scheme;
     render(<RootLayout />);
@@ -116,8 +116,8 @@ describe("RootLayout", () => {
   // without a theme of ours every header on a device rendered the light default — a white bar
   // above a near-black page.
   it.each([
-    ["light", "#f2f3f5", "#ffffff"],
-    ["dark", "#111214", "#1e2022"],
+    ["light", "#f4f1ec", "#fcfbf9"],
+    ["dark", "#16130f", "#211d17"],
   ] as const)(
     "hands the navigator the %s page and card colours for its own chrome",
     async (scheme, page, card) => {

@@ -279,7 +279,7 @@ public class EmailTemplateServiceTests
 
         string html = _svc.BuildConfirmationEmail(MakeBooking(), restaurant, brand, DefaultWebsiteUrl);
 
-        Assert.Contains("#0a7ea4", html);
+        Assert.Contains("#c2562b", html);
     }
 
     [Fact]

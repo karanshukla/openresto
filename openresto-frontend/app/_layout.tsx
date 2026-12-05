@@ -41,7 +41,7 @@ if (Platform.OS === "web" && typeof document !== "undefined") {
     } else {
       scheme = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
-    const bg = scheme === "dark" ? "#111214" : "#f2f3f5";
+    const bg = scheme === "dark" ? "#16130f" : "#f4f1ec";
     document.documentElement.className = scheme;
     document.documentElement.style.backgroundColor = bg;
     if (document.body) {

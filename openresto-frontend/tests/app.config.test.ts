@@ -73,7 +73,7 @@ describe("buildExpoConfig without a native config", () => {
     expect(config.ios).toEqual({ supportsTablet: true });
     expect(config.android?.package).toBeUndefined();
     expect(config.android?.intentFilters).toBeUndefined();
-    expect(config.android?.adaptiveIcon?.backgroundColor).toBe("#0a7ea4");
+    expect(config.android?.adaptiveIcon?.backgroundColor).toBe("#c2562b");
     expect(config.extra).toBeUndefined();
     expect(config.owner).toBeUndefined();
   });

@@ -92,7 +92,7 @@ export function TableRow({
   // Shared with SocialLinkRow / HighlightsCard so the table tiles are indistinguishable from the
   // rest of the settings cards.
   const surface2 = isDark ? "#252729" : "#f9fafb";
-  const cardBg = isDark ? "#1e2022" : "#ffffff";
+  const cardBg = isDark ? theme.colors.card.dark : theme.colors.card.light;
   const surfaceMuted = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
 
   const startDelete = async () => {

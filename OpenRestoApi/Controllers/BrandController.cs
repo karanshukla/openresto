@@ -21,7 +21,7 @@ public class BrandController(
     WalletPassService wallet,
     IOptions<VapidSettings> vapidOptions) : ControllerBase
 {
-    private const string DefaultPrimaryColor = "#0a7ea4";
+    private const string DefaultPrimaryColor = "#c2562b";
 
     private readonly BrandService _brand = brandService;
 
@@ -214,7 +214,7 @@ public class BrandRequest
 public class BrandResponse
 {
     public string AppName { get; set; } = "Open Resto";
-    public string PrimaryColor { get; set; } = "#0a7ea4";
+    public string PrimaryColor { get; set; } = "#c2562b";
     public string? AccentColor { get; set; }
     public string? HeaderImageUrl { get; set; }
     public string? WebsiteUrl { get; set; }

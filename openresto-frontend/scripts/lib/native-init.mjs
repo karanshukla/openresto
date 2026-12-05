@@ -260,7 +260,7 @@ export async function fetchBrand(serverUrl, fetchImpl) {
   const brand = await response.json();
   return {
     appName: brand.appName || "Open Resto",
-    primaryColor: brand.primaryColor || "#0a7ea4",
+    primaryColor: brand.primaryColor || "#c2562b",
     hasIcon: Boolean(brand.faviconIcon),
   };
 }

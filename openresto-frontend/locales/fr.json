@@ -1590,7 +1590,7 @@
       "brandIdentity": {
         "title": "Identité de marque",
         "blockedEmptyName": "Non enregistré : le nom de l'application ne peut pas être vide.",
-        "blockedInvalidColor": "Non enregistré : en attente d'une couleur hexadécimale complète, comme #0a7ea4.",
+        "blockedInvalidColor": "Non enregistré : en attente d'une couleur hexadécimale complète, comme #c2562b.",
         "appNameLabel": "Nom de l'application",
         "appNamePlaceholder": "Open Resto",
         "charCount": "{{count}}/{{max}}",
@@ -1599,7 +1599,7 @@
         "subtitleHint": "Accroche affichée sous le nom de l'application. Laissez vide pour le texte par défaut.",
         "primaryColorLabel": "Couleur principale",
         "primaryColorOptionLabel": "Couleur principale {{color}}",
-        "hexPlaceholder": "#0a7ea4",
+        "hexPlaceholder": "#c2562b",
         "faviconLabel": "Icône du favicon",
         "faviconDeselectHint": "{{label}} · toucher pour désélectionner"
       },
