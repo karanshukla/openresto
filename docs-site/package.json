@@ -15,6 +15,7 @@
     "starlight-openapi": "^0.27.1"
   },
   "overrides": {
-    "form-data": "^4.0.6"
+    "form-data": "^4.0.6",
+    "css-what": "^8.1.0"
   }
 }
