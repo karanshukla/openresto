@@ -123,7 +123,7 @@ export default function AdminLoginScreen() {
                 autoComplete="email"
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
-                blurOnSubmit={false}
+                submitBehavior="submit"
               />
             </View>
             <View style={styles.field}>
