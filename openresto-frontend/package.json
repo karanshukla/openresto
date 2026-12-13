@@ -31,7 +31,7 @@
     "@expo/vector-icons": "^15.1.1",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@react-native-community/datetimepicker": "9.2.1",
-    "expo": "~58.1.1",
+    "expo": "~59.0.0",
     "expo-asset": "~58.0.21",
     "expo-blur": "~58.0.6",
     "expo-constants": "~58.0.16",
