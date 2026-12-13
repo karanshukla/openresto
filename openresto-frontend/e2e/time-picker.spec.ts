@@ -1,7 +1,13 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { expectVisibleWithReload } from "./helpers";
+import { expectVisibleWithReload, futureDateStr, selectBookingDate } from "./helpers";
 
 const PASTA_PLACE_ID = 1;
+
+/**
+ * A week out, so the picker lists the whole service day. On today's date it hides the times that
+ * have passed, and once the last start before the seeded 22:00 UTC close has gone it has no rows.
+ */
+const BOOKING_DATE = futureDateStr(7);
 
 /**
  * The diner's time picker, which is `Select` over the quarter-hours (issue #348 folded four
@@ -17,6 +23,7 @@ async function openBookingPanel(page: Page): Promise<{ trigger: Locator; list: L
   await expectVisibleWithReload(page, page.getByTestId("locations-filter-bar"), {
     timeout: 20_000,
   });
+  await selectBookingDate(page, BOOKING_DATE);
   await page.getByTestId(`location-book-now-${PASTA_PLACE_ID}`).click();
   const drawer = page.getByTestId("booking-drawer");
   await expect(drawer).toBeVisible({ timeout: 10_000 });
