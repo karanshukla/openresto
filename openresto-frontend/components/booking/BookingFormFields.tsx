@@ -205,7 +205,7 @@ export function NameField({
         textContentType="name"
         autoComplete="name"
         returnKeyType="next"
-        blurOnSubmit={false}
+        submitBehavior="submit"
       />
     </Field>
   );
@@ -234,7 +234,7 @@ export function EmailField({
         textContentType="emailAddress"
         autoComplete="email"
         returnKeyType="next"
-        blurOnSubmit={false}
+        submitBehavior="submit"
       />
     </Field>
   );
