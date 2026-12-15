@@ -265,6 +265,57 @@ describe("LocationsScreen", () => {
     await waitFor(() => expect(screen.getByText("Downtown Bistro")).toBeTruthy());
     expect(screen.getByText("Uptown Grill")).toBeTruthy();
     expect(screen.getByTestId("locations-filter-bar")).toBeTruthy();
+    expect(screen.queryByTestId("mock-drawer")).toBeNull();
+  });
+
+  it("does not auto-open a booking for a single walk-in-only location", async () => {
+    (fetchRestaurants as jest.Mock).mockResolvedValue([{ ...mockRestaurants[0], walkInOnly: true }]);
+    renderWithProviders(<LocationsScreen />);
+    await waitFor(() => expect(screen.getByTestId("location-item-1")).toBeTruthy());
+    expect(screen.queryByTestId("mock-drawer")).toBeNull();
+  });
+
+  it("preserves a single-location details deep link without a booking time", async () => {
+    (fetchRestaurants as jest.Mock).mockResolvedValue([mockRestaurants[0]]);
+    renderWithProviders(<LocationsScreen highlightId={1} />);
+    await waitFor(() => expect(screen.getByTestId("expanded-1").props.children).toBe("true"));
+    expect(screen.queryByTestId("mock-drawer")).toBeNull();
+  });
+
+  it("opens the booking sheet on a narrow viewport for a single location", async () => {
+    dimensionsSpy.mockReturnValue({ width: 390, height: 900, scale: 1, fontScale: 1 });
+    const clock = jest.spyOn(require("@/utils/date"), "getNowInTimezone").mockReturnValue({
+      dateStr: "2026-11-22",
+      hours: 8,
+      minutes: 0,
+    });
+    try {
+      (fetchRestaurants as jest.Mock).mockResolvedValue([mockRestaurants[0]]);
+      renderWithProviders(<LocationsScreen />);
+      await waitFor(() => expect(screen.getByTestId("mock-drawer")).toBeTruthy());
+      expect(screen.getByTestId("drawer-variant").props.children).toBe("sheet");
+      expect(screen.getByTestId("drawer-time").props.children).toBe("09:00");
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("does not auto-open when no slot is schedulable in the booking horizon", async () => {
+    const clock = jest.spyOn(require("@/utils/date"), "getNowInTimezone").mockReturnValue({
+      dateStr: "2026-11-22",
+      hours: 23,
+      minutes: 0,
+    });
+    try {
+      (fetchRestaurants as jest.Mock).mockResolvedValue([
+        { ...mockRestaurants[0], maxBookingDaysAhead: 0 },
+      ]);
+      renderWithProviders(<LocationsScreen />);
+      await waitFor(() => expect(screen.getByTestId("location-item-1")).toBeTruthy());
+      expect(screen.queryByTestId("mock-drawer")).toBeNull();
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it("defaults a single-location filter to the next opening after the last booking slot", async () => {
@@ -279,7 +330,17 @@ describe("LocationsScreen", () => {
       expect(suggestNextBooking(one, "UTC")?.date).toBe(nextDate);
       (fetchRestaurants as jest.Mock).mockResolvedValue([one]);
       renderWithProviders(<LocationsScreen />);
-      await waitFor(() => expect(screen.getByTestId("date-1").props.children).toBe(nextDate));
+      await waitFor(() => expect(screen.getByTestId("mock-drawer")).toBeTruthy());
+      expect(screen.getByTestId("date-1").props.children).toBe(nextDate);
+      expect(screen.getByTestId("drawer-date").props.children).toBe(nextDate);
+      expect(screen.getByTestId("drawer-time").props.children).toBe("09:00");
+      expect(screen.getByTestId("drawer-restaurant").props.children).toBe("Downtown Bistro");
+      expect(screen.getByTestId("drawer-mode").props.children).toBe("book");
+      expect(screen.getByTestId("drawer-variant").props.children).toBe("side");
+
+      fireEvent.press(screen.getByTestId("drawer-close"));
+      expect(screen.queryByTestId("mock-drawer")).toBeNull();
+      // The form stays closed until the guest explicitly opens it again.
       fireEvent.press(screen.getByTestId("book-1"));
       expect(screen.getByTestId("drawer-date").props.children).toBe(nextDate);
       fireEvent.press(screen.getByTestId("drawer-date-change"));
@@ -457,6 +518,7 @@ describe("LocationsScreen", () => {
         });
         await waitFor(() => expect(refreshControlOf().props.refreshing).toBe(false));
         expect(screen.queryByText("Uptown Grill")).toBeNull();
+        expect(screen.queryByTestId("mock-drawer")).toBeNull();
         expect(fetchRestaurants).toHaveBeenCalledTimes(2);
       });
 
