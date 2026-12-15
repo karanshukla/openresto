@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { futureDateStr, openBookingDrawer, selectBookingDate } from "./helpers";
+import { fillBookingContact, futureDateStr, openBookingDrawer, selectBookingDate } from "./helpers";
 
 /**
  * Hold lifecycle: creating a hold marks the slot unavailable; releasing it (or letting it expire)
@@ -121,8 +121,7 @@ test.describe("Hold lifecycle", () => {
     const held = page.waitForResponse(
       (res) => res.url().endsWith("/api/holds") && res.request().method() === "POST"
     );
-    await page.getByPlaceholder("Your full name").fill("E2E Hold Banner");
-    await page.getByPlaceholder("your@email.com").fill("e2e-hold-banner@example.com");
+    await fillBookingContact(page, "E2E Hold Banner", "e2e-hold-banner@example.com");
     const hold = (await (await held).json()) as { holdId: string; tableId: number };
 
     const restaurant = await (await page.request.get(`/api/restaurants/${restaurantId}`)).json();

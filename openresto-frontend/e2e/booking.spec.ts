@@ -1,5 +1,11 @@
 import { test, expect, type Browser } from "@playwright/test";
-import { futureDateStr, openBookingDrawer, selectBookingDate, selectMealWindow } from "./helpers";
+import {
+  fillBookingContact,
+  futureDateStr,
+  openBookingDrawer,
+  selectBookingDate,
+  selectMealWindow,
+} from "./helpers";
 import { ADMIN_STATE_FILE } from "./global-setup";
 
 const PASTA_PLACE_ID = 1;
@@ -66,13 +72,7 @@ test.describe("Booking Flow", () => {
     await openBookingDrawer(page);
 
     // 5. Fill out the form
-    const nameInput = page.getByPlaceholder("Your full name");
-    await expect(nameInput).toBeVisible();
-    await nameInput.fill("E2E Test User");
-
-    const emailInput = page.getByPlaceholder("your@email.com");
-    await expect(emailInput).toBeVisible();
-    await emailInput.fill(TEST_EMAIL);
+    await fillBookingContact(page, "E2E Test User", TEST_EMAIL);
 
     // 6. Wait for the hold to trigger (debounce is 2s, then hold API call)
     await expect(page.locator("text=Table held")).toBeVisible({ timeout: 30_000 });
