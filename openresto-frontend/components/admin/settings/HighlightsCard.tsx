@@ -1,11 +1,11 @@
 import { useState, useEffect } from "react";
 import { usePersistedState } from "@/hooks/use-persisted-state";
-import { View, Pressable, ActivityIndicator } from "react-native";
+import { View, ActivityIndicator } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import Input from "@/components/common/Input";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { theme, ThemeColors } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import {
   adminGetHighlights,
   adminCreateHighlight,
@@ -23,57 +23,16 @@ import { styles } from "./HighlightsCard.styles";
 import { useBrandDraftPublish } from "./BrandDraftContext";
 import { saveBrandFields } from "./brandAutosave";
 import { SaveStatus } from "./SaveStatus";
+import {
+  HighlightEditForm,
+  emptyHighlightEdit,
+  type HighlightEditState,
+  type HighlightIconKey,
+} from "./HighlightEditForm";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
 import { RowTextButton } from "@/components/common/RowTextButton";
 import { Icon, type IconName } from "@/components/common/Icon";
-
-const ICON_OPTIONS = [
-  "flame-outline",
-  "star-outline",
-  "heart-outline",
-  "sparkles-outline",
-  "ribbon-outline",
-  "trophy-outline",
-  "thumbs-up-outline",
-  "restaurant-outline",
-  "wine-outline",
-  "cafe-outline",
-  "beer-outline",
-  "pizza-outline",
-  "ice-cream-outline",
-  "leaf-outline",
-  "nutrition-outline",
-  "fish-outline",
-  "egg-outline",
-  "musical-notes-outline",
-  "people-outline",
-  "person-outline",
-  "accessibility-outline",
-  "car-outline",
-  "wifi-outline",
-  "card-outline",
-  "gift-outline",
-  "calendar-outline",
-  "time-outline",
-  "pricetag-outline",
-  "camera-outline",
-  "sunny-outline",
-] as const;
-
-type IconKey = (typeof ICON_OPTIONS)[number];
-
-interface EditState {
-  title: string;
-  body: string;
-  iconKey: IconKey;
-  sortOrder: number;
-  link: string;
-}
-
-function emptyEdit(sortOrder = 0): EditState {
-  return { title: "", body: "", iconKey: "star-outline", sortOrder, link: "" };
-}
 
 export function HighlightsCard({
   borderColor,
@@ -92,7 +51,7 @@ export function HighlightsCard({
   const [highlights, setHighlights] = useState<AdminHighlightDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingId, setEditingId] = useState<number | "new" | null>(null);
-  const [editState, setEditState] = useState<EditState>(emptyEdit());
+  const [editState, setEditState] = useState<HighlightEditState>(emptyHighlightEdit());
   const [saving, setSaving] = useState(false);
   const [highlightMsg, setHighlightMsg] = useState<string | null>(null);
   const [expanded, setExpanded] = usePersistedState("settings:highlights:expanded", true);
@@ -147,7 +106,7 @@ export function HighlightsCard({
     setEditState({
       title: h.title,
       body: h.body,
-      iconKey: h.iconKey as IconKey,
+      iconKey: h.iconKey as HighlightIconKey,
       sortOrder: h.sortOrder,
       link: h.link ?? "",
     });
@@ -156,22 +115,22 @@ export function HighlightsCard({
   const startNew = () => {
     setEditingId("new");
     setHighlightMsg(null);
-    setEditState(emptyEdit(highlights.length));
+    setEditState(emptyHighlightEdit(highlights.length));
   };
 
   const cancelEdit = () => {
     setEditingId(null);
     setHighlightMsg(null);
-    setEditState(emptyEdit());
+    setEditState(emptyHighlightEdit());
   };
 
-  const clearStaleError = (s: EditState) => {
+  const clearStaleError = (s: HighlightEditState) => {
     setHighlightMsg(null);
     setEditState(s);
   };
 
   const save = async () => {
-    if (!editState.title.trim()) return;
+    if (!editState.title.trim() || editingId == null) return;
     // Client-side URL pre-flight on the optional link (mirrors backend UrlValidator). The link
     // is optional, so only validate when the admin actually entered something.
     const trimmedLink = editState.link.trim();
@@ -179,51 +138,36 @@ export function HighlightsCard({
       setHighlightMsg(t("admin.settings.highlights.invalidLinkUrl"));
       return;
     }
+    const payload = {
+      title: editState.title.trim(),
+      body: editState.body.trim(),
+      iconKey: editState.iconKey,
+      sortOrder: editState.sortOrder,
+      link: trimmedLink || null,
+    };
+
     setHighlightMsg(null);
     setSaving(true);
-    let ok = true;
-    let message: string | null = null;
-    if (editingId === "new") {
-      const result = await adminCreateHighlight({
-        title: editState.title.trim(),
-        body: editState.body.trim(),
-        iconKey: editState.iconKey,
-        sortOrder: editState.sortOrder,
-        link: trimmedLink || null,
-      });
-      if (result && result.ok) {
-        setHighlights((prev) => [...prev, result.data]);
-      } else if (result && !result.ok) {
-        ok = false;
-        message = result.message;
-      } else {
-        ok = false;
-        message = t("admin.settings.highlights.serverUnreachable");
-      }
-    } else if (editingId != null) {
-      const result = await adminUpdateHighlight(editingId, {
-        title: editState.title.trim(),
-        body: editState.body.trim(),
-        iconKey: editState.iconKey,
-        sortOrder: editState.sortOrder,
-        link: trimmedLink || null,
-      });
-      if (result && result.ok) {
-        setHighlights((prev) => prev.map((h) => (h.id === editingId ? result.data : h)));
-      } else if (result && !result.ok) {
-        ok = false;
-        message = result.message;
-      } else {
-        ok = false;
-        message = t("admin.settings.highlights.serverUnreachable");
-      }
-    }
+    const result =
+      editingId === "new"
+        ? await adminCreateHighlight(payload)
+        : await adminUpdateHighlight(editingId, payload);
     setSaving(false);
-    if (ok) {
-      cancelEdit();
-    } else if (message) {
-      setHighlightMsg(message);
+
+    if (!result) {
+      setHighlightMsg(t("admin.settings.highlights.serverUnreachable"));
+      return;
     }
+    if (!result.ok) {
+      setHighlightMsg(result.message);
+      return;
+    }
+    setHighlights((prev) =>
+      editingId === "new"
+        ? [...prev, result.data]
+        : prev.map((h) => (h.id === editingId ? result.data : h))
+    );
+    cancelEdit();
   };
 
   const remove = async (id: number) => {
@@ -317,7 +261,7 @@ export function HighlightsCard({
                       borderColor={borderColor}
                       mutedColor={mutedColor}
                       colors={colors}
-                      error={editingId === h.id ? highlightMsg : null}
+                      error={highlightMsg}
                     />
                   ) : (
                     <View
@@ -386,7 +330,7 @@ export function HighlightsCard({
                   borderColor={borderColor}
                   mutedColor={mutedColor}
                   colors={colors}
-                  error={editingId === "new" ? highlightMsg : null}
+                  error={highlightMsg}
                   isNew
                 />
               )}
@@ -407,150 +351,6 @@ export function HighlightsCard({
           )}
         </View>
       </AnimatedAccordion>
-    </View>
-  );
-}
-
-function HighlightEditForm({
-  state,
-  onChange,
-  onSave,
-  onCancel,
-  saving,
-  primaryColor,
-  surface2,
-  borderColor,
-  mutedColor,
-  colors,
-  error,
-  isNew = false,
-}: {
-  state: EditState;
-  onChange: (s: EditState) => void;
-  onSave: () => void;
-  onCancel: () => void;
-  saving: boolean;
-  primaryColor: string;
-  surface2: string;
-  borderColor: string;
-  mutedColor: string;
-  colors: ThemeColors;
-  /** Inline validation/server error shown above the action row. Null/undefined hides it. */
-  error?: string | null;
-  /** Labels the commit as a create rather than a save — the same form serves both. */
-  isNew?: boolean;
-}) {
-  const { t } = useTranslation();
-  return (
-    <View style={[settingsStyles.editForm, { backgroundColor: surface2, borderColor }]}>
-      <View style={settingsStyles.editFormIconField}>
-        <ThemedText style={[settingsStyles.fieldLabel, { color: mutedColor }]}>
-          {t("admin.settings.highlights.iconLabel")}
-        </ThemedText>
-        <View style={settingsStyles.editFormIconGrid}>
-          {ICON_OPTIONS.map((icon) => (
-            <Pressable
-              key={icon}
-              onPress={() => onChange({ ...state, iconKey: icon })}
-              accessibilityRole="radio"
-              accessibilityLabel={t("admin.settings.highlights.iconOptionLabel", { icon })}
-              accessibilityState={{ checked: state.iconKey === icon }}
-              style={[
-                settingsStyles.editFormSwatch,
-                {
-                  borderColor: state.iconKey === icon ? primaryColor : borderColor,
-                  backgroundColor: state.iconKey === icon ? primaryColor + "22" : colors.input,
-                },
-              ]}
-            >
-              <Icon
-                name={icon as IconName}
-                size="lg"
-                color={state.iconKey === icon ? primaryColor : mutedColor}
-              />
-            </Pressable>
-          ))}
-        </View>
-      </View>
-
-      <View style={settingsStyles.editFormField}>
-        <ThemedText style={[settingsStyles.fieldLabel, { color: mutedColor }]}>
-          {t("admin.settings.highlights.titleLabel")}
-        </ThemedText>
-        <Input
-          value={state.title}
-          onChangeText={(v) => onChange({ ...state, title: v })}
-          placeholder={t("admin.settings.highlights.titlePlaceholder")}
-        />
-      </View>
-
-      <View style={settingsStyles.editFormField}>
-        <ThemedText style={[settingsStyles.fieldLabel, { color: mutedColor }]}>
-          {t("admin.settings.highlights.descriptionLabel")}
-        </ThemedText>
-        <Input
-          value={state.body}
-          onChangeText={(v) => onChange({ ...state, body: v })}
-          placeholder={t("admin.settings.highlights.descriptionPlaceholder")}
-          multiline
-          numberOfLines={3}
-          style={styles.bodyInput}
-        />
-      </View>
-
-      <View style={settingsStyles.editFormField}>
-        <ThemedText style={[settingsStyles.fieldLabel, { color: mutedColor }]}>
-          {t("admin.settings.highlights.linkLabel")}
-        </ThemedText>
-        <Input
-          value={state.link}
-          onChangeText={(v) => onChange({ ...state, link: v })}
-          placeholder={t("admin.settings.highlights.linkPlaceholder")}
-          autoCapitalize="none"
-          keyboardType="url"
-        />
-        <ThemedText style={[styles.linkHint, { color: mutedColor }]}>
-          {t("admin.settings.highlights.linkHint")}
-        </ThemedText>
-      </View>
-
-      {error ? (
-        <ThemedText style={[settingsStyles.errorText, settingsStyles.editFormError]}>
-          {error}
-        </ThemedText>
-      ) : null}
-
-      <ButtonRow>
-        <Button
-          variant="secondary"
-          tone="neutral"
-          size="md"
-          onPress={onCancel}
-          accessibilityLabel={t("admin.settings.highlights.cancelLabel")}
-        >
-          {t("common.actions.cancel")}
-        </Button>
-        <Button
-          size="md"
-          icon={isNew ? "add" : "checkmark"}
-          onPress={onSave}
-          disabled={saving || !state.title.trim()}
-          loading={saving}
-          accessibilityLabel={
-            isNew
-              ? t("admin.settings.highlights.addThisLabel")
-              : t("admin.settings.highlights.saveThisLabel")
-          }
-        >
-          {isNew
-            ? saving
-              ? t("common.status.adding")
-              : t("admin.settings.highlights.add")
-            : saving
-              ? t("common.status.saving")
-              : t("admin.settings.highlights.save")}
-        </Button>
-      </ButtonRow>
     </View>
   );
 }

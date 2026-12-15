@@ -1,0 +1,113 @@
+import { get } from "../client";
+import type { BookingDetailDto, BookingStatus } from "./bookings";
+
+export interface AdminOverviewDto {
+  totalRestaurants: number;
+  totalBookings: number;
+  todayBookings: number;
+  totalSeats: number;
+  activeHoldsCount?: number;
+  pausedRestaurantsCount?: number;
+  /** Bookings marked as no-shows today, each location's day in its own timezone. */
+  todayNoShowsCount?: number;
+  scheduleConflictsCount?: number;
+  scheduleConflictLocationIds?: number[];
+  occupancyData?: number[];
+  occupancyDates?: string[];
+  occupancyCounts?: number[];
+  todayBookingsList?: BookingDetailDto[];
+  todayPacing?: LocationPacingDto[];
+}
+
+/** Today's covers per slot at a location with a cover cap. Slots with no arrivals are left out. */
+export interface LocationPacingDto {
+  restaurantId: number;
+  restaurantName: string;
+  maxCoversPerSlot: number;
+  /** `time` is the slot start as local "HH:mm". */
+  slots: { time: string; covers: number }[];
+}
+
+export interface BookingSummaryDto {
+  id: number;
+  date: string;
+  endTime?: string;
+  customerEmail: string;
+  customerName?: string;
+  seats: number;
+  restaurantName: string;
+  bookingRef: string;
+  isCancelled?: boolean;
+  status?: BookingStatus;
+}
+
+export interface AdminDashboardStats {
+  todayCount: number;
+  activeHoldsCount: number;
+  pausedCount: number;
+  noShowCount: number;
+  scheduleConflictsCount: number;
+  scheduleConflictLocationIds: number[];
+  totalCovers: number;
+  occupancyData: number[];
+  occupancyDates: string[];
+  occupancyCounts: number[];
+  recentBookings: BookingSummaryDto[];
+  pacing: LocationPacingDto[];
+}
+
+export async function getAdminOverview(): Promise<AdminOverviewDto | null> {
+  try {
+    const res = await get("/admin/overview");
+    if (!res.ok) throw new Error("Failed to fetch overview");
+    return await res.json();
+  } catch (err) {
+    console.error("getAdminOverview error:", err);
+    return null;
+  }
+}
+
+export async function getAdminDashboardStats(): Promise<AdminDashboardStats | null> {
+  try {
+    const overview = await getAdminOverview();
+    if (!overview) return null;
+
+    const now = new Date();
+    return {
+      todayCount: overview.todayBookings,
+      activeHoldsCount: overview.activeHoldsCount ?? 0,
+      pausedCount: overview.pausedRestaurantsCount ?? 0,
+      noShowCount: overview.todayNoShowsCount ?? 0,
+      scheduleConflictsCount: overview.scheduleConflictsCount ?? 0,
+      scheduleConflictLocationIds: overview.scheduleConflictLocationIds ?? [],
+      totalCovers: overview.totalSeats,
+      occupancyData: overview.occupancyData ?? [],
+      occupancyDates: overview.occupancyDates ?? [],
+      occupancyCounts: overview.occupancyCounts ?? [],
+      recentBookings: (overview.todayBookingsList ?? [])
+        .map((b) => ({
+          id: b.id,
+          date: b.date,
+          endTime: b.endTime,
+          customerEmail: b.customerEmail,
+          customerName: b.customerName,
+          seats: b.seats,
+          restaurantName: b.restaurantName,
+          bookingRef: b.bookingRef ?? "",
+          isCancelled: b.isCancelled,
+          status: b.status,
+        }))
+        .filter((b) => {
+          const end = b.endTime
+            ? new Date(b.endTime)
+            : new Date(new Date(b.date).getTime() + 60 * 60 * 1000);
+          return end >= now;
+        })
+        .slice(0, 5),
+      pacing: overview.todayPacing ?? [],
+    };
+  } catch (err) {
+    console.error("getAdminDashboardStats error:", err);
+    return null;
+  }
+}

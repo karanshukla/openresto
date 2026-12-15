@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -7,7 +7,6 @@ import {
   ScrollView,
   View,
   useWindowDimensions,
-  type ViewInstance,
   type ScrollViewInstance,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -16,41 +15,23 @@ import i18n from "@/i18n";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { fetchRestaurants, RestaurantDto } from "@/api/restaurants";
 import PageContainer from "@/components/layout/PageContainer";
 import PageLoader from "@/components/common/PageLoader";
 import ScrollToTopFab from "@/components/common/ScrollToTopFab";
 import Footer from "@/components/layout/Footer";
 import { useScrollToTopFab } from "@/hooks/use-scroll-to-top-fab";
 import { useTabBarClearance } from "@/hooks/use-tab-bar-clearance";
-import { scrollIntoView } from "@/utils/scrollIntoView";
-import {
-  forgetWaitlistTicket,
-  readWaitlistTickets,
-  rememberWaitlistTicket,
-} from "@/utils/waitlistTickets";
-import { getRestaurantDate } from "@/utils/restaurantTime";
 import { CONTENT_MAX_WIDTH, CONTENT_PADDING_H, isMobileWidth } from "@/constants/breakpoints";
 import { DRAWER_WIDTH } from "@/components/booking/BookingDrawer.styles";
 import ScreenHeading from "@/components/layout/ScreenHeading";
 import LocationListItem from "@/components/restaurant/LocationListItem";
-import LocationsFilterBar, { type MealWindow } from "@/components/restaurant/LocationsFilterBar";
+import LocationsFilterBar from "@/components/restaurant/LocationsFilterBar";
 import BookingDrawer from "@/components/booking/BookingDrawer";
-import { suggestNextBooking } from "@/components/booking/bookingSuggestions";
 import Button from "@/components/common/Button";
 import { hexToRgb } from "@/utils/colors";
 import { theme } from "@/theme/theme";
+import { useLocationsScreenState } from "./useLocationsScreenState";
 import { styles, pinnedMask } from "./LocationsScreen.styles";
-
-/**
- * What the panel is open on: a location plus the time tapped, or that location's walk-in
- * waitlist, which has no time.
- */
-interface DrawerTarget {
-  restaurant: RestaurantDto;
-  time: string;
-  waitlist?: boolean;
-}
 
 export function availabilitySummary(
   counts: Record<number, number | null>,
@@ -68,12 +49,6 @@ export function availabilitySummary(
   return i18n.t("restaurant.locationsScreen.availabilitySummary", { count: total, withTables });
 }
 
-/**
- * Deep links via /locations/[id] pass `highlightId` to scroll to and expand a specific
- * location; when they also carry a time, the drawer opens straight onto it as well —
- * arriving from a time press on the home page should still show the location the diner
- * picked, not just a booking panel detached from it.
- */
 /** Narrowest list worth reading beside the drawer; below it the two panes stop being two. */
 const MIN_LIST_WIDTH = 360;
 
@@ -110,19 +85,42 @@ export default function LocationsScreen({
   hasNativeHeader?: boolean;
 }) {
   const { t } = useTranslation();
-  const [restaurants, setRestaurants] = useState<RestaurantDto[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  /**
-   * Bumped by a pull-to-refresh and folded into every card's key, so the cards remount and ask
-   * for availability again. The list alone reloading would leave each card on the slots it
-   * fetched at mount, which is the half of the page a diner pulls down to update.
-   *
-   * @see [LocationsScreen.test.tsx](../../tests/components/restaurant/LocationsScreen.test.tsx)
-   * — pins that a refresh remounts the cards and keeps the list on screen meanwhile.
-   */
-  const [generation, setGeneration] = useState(0);
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const {
+    restaurants,
+    loading,
+    loadFailed,
+    refreshing,
+    generation,
+    seats,
+    setSeats,
+    date,
+    setDateOverride,
+    today,
+    meal,
+    setMeal,
+    drawer,
+    waitlistTickets,
+    availability,
+    loadRestaurants,
+    refresh,
+    registerRef,
+    handleExpand,
+    handleAvailability,
+    handleBook,
+    handleDrawerRestaurantChange,
+    closeDrawer,
+    handleJoinWaitlist,
+    recordWaitlistTicket,
+    clearWaitlistTicket,
+  } = useLocationsScreenState({
+    highlightId,
+    initialTime,
+    initialSeats,
+    initialWaitlist,
+    scrollRef,
+  });
+
   // Raw scroll offsets live in refs; state holds only the booleans the UI reacts to, so
   // scrolling re-renders the list on transitions instead of every scroll event.
   const [filterPinned, setFilterPinned] = useState(false);
@@ -134,11 +132,6 @@ export default function LocationsScreen({
   const isCompact = isMobileWidth(width);
   const pageRgb = useMemo(() => hexToRgb(colors.page), [colors.page]);
 
-  const [seats, setSeats] = useState(initialSeats ?? 2);
-  const [dateOverride, setDateOverride] = useState<string | null>(null);
-  const [meal, setMeal] = useState<MealWindow>("All");
-  const [drawer, setDrawer] = useState<DrawerTarget | null>(null);
-  const [waitlistTickets, setWaitlistTickets] = useState(readWaitlistTickets);
   /**
    * Two panes rather than an overlay, so the drawer takes its width off everything in the
    * list column — the footer included, which is why the footer moves out from under the
@@ -148,14 +141,9 @@ export default function LocationsScreen({
    * — pins that the footer leaves the column for the side drawer and stays for the sheet.
    */
   const sideDrawer = Boolean(drawer) && splitFits(width);
-  const [availability, setAvailability] = useState<Record<number, number | null>>({});
   // Where the filter bar's band sits in the unscrolled list, so the page can tell a pinned
   // bar from one still sitting under the heading and only draw its edge once it is pinned.
   const filterTop = useRef(0);
-
-  const scrollRef = useRef<ScrollViewInstance>(null);
-  const itemRefs = useRef<Record<number, ViewInstance | null>>({});
-  const didDeepLink = useRef(false);
 
   const scrollToTop = useCallback(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -168,106 +156,6 @@ export default function LocationsScreen({
     },
     [fab]
   );
-
-  const loadRestaurants = useCallback(() => {
-    setLoading(true);
-    setLoadFailed(false);
-    fetchRestaurants()
-      .then((data) => {
-        setRestaurants(data);
-        setLoading(false);
-      })
-      .catch(() => {
-        setLoadFailed(true);
-        setLoading(false);
-      });
-  }, []);
-
-  useEffect(loadRestaurants, [loadRestaurants]);
-
-  // A pull keeps the list on screen while it reloads: swapping in the spinner would drop the
-  // diner back to a blank page for a gesture that means "same page, newer numbers".
-  const refresh = useCallback(() => {
-    setRefreshing(true);
-    fetchRestaurants()
-      .then((data) => {
-        setRestaurants(data);
-        setGeneration((g) => g + 1);
-      })
-      .catch(() => {})
-      .finally(() => setRefreshing(false));
-  }, []);
-
-  // Every location under one brand shares a clock for the purposes of this page;
-  // the first location's timezone is what "today" means in the filter bar.
-  const today = useMemo(() => getRestaurantDate(restaurants[0]?.timezone ?? "UTC"), [restaurants]);
-  // A single restaurant defaults to its next schedulable booking date, while
-  // multiple restaurants retain the shared today filter. Respect guest changes.
-  const nextSingleDate =
-    restaurants.length === 1
-      ? suggestNextBooking(restaurants[0], restaurants[0].timezone || "UTC")?.date
-      : undefined;
-  const date = dateOverride ?? nextSingleDate ?? today;
-
-  const registerRef = useCallback((id: number, ref: ViewInstance | null) => {
-    itemRefs.current[id] = ref;
-  }, []);
-
-  const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(
-    () => () => {
-      if (scrollTimer.current) clearTimeout(scrollTimer.current);
-    },
-    []
-  );
-
-  const scrollToItem = useCallback((id: number, delay: number) => {
-    if (scrollTimer.current) clearTimeout(scrollTimer.current);
-    // let the accordion's expand tween settle before measuring
-    scrollTimer.current = setTimeout(() => {
-      scrollIntoView({ current: itemRefs.current[id] ?? null }, scrollRef, { block: "start" });
-    }, delay);
-  }, []);
-
-  const handleExpand = useCallback(
-    (id: number) => {
-      scrollToItem(id, 150);
-    },
-    [scrollToItem]
-  );
-
-  const handleAvailability = useCallback((id: number, count: number | null) => {
-    setAvailability((prev) => (prev[id] === count ? prev : { ...prev, [id]: count }));
-  }, []);
-
-  const handleBook = useCallback((restaurant: RestaurantDto, time: string) => {
-    setDrawer({ restaurant, time });
-  }, []);
-
-  // Switching location keeps the time the diner was looking at; the form re-asks for
-  // availability and moves to the nearest bookable slot when the new location can't take it.
-  const handleDrawerRestaurantChange = useCallback((restaurant: RestaurantDto) => {
-    setDrawer((current) => (current ? { ...current, restaurant } : current));
-  }, []);
-
-  const closeDrawer = useCallback(() => setDrawer(null), []);
-
-  const handleJoinWaitlist = useCallback((restaurant: RestaurantDto) => {
-    setDrawer({ restaurant, time: "", waitlist: true });
-  }, []);
-
-  // Deep link: scroll the highlighted location into view, and when the link carried a
-  // time, open its booking drawer straight away — that link's intent is to book.
-  useEffect(() => {
-    if (loading || didDeepLink.current || !highlightId) return;
-    const target = restaurants.find((r) => r.id === highlightId);
-    if (!target) return;
-    didDeepLink.current = true;
-    scrollToItem(highlightId, 220);
-    if (initialWaitlist) setDrawer({ restaurant: target, time: "", waitlist: true });
-    else if (initialTime) setDrawer({ restaurant: target, time: initialTime });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loading, restaurants, highlightId, initialTime, initialWaitlist]);
 
   if (loading) {
     return <PageLoader />;
@@ -502,12 +390,8 @@ export default function LocationsScreen({
               drawer.waitlist
                 ? {
                     entryRef: waitlistTickets[drawer.restaurant.id],
-                    onJoined: (entryRef) =>
-                      setWaitlistTickets(rememberWaitlistTicket(drawer.restaurant.id, entryRef)),
-                    onReset: () =>
-                      setWaitlistTickets(
-                        forgetWaitlistTicket(waitlistTickets[drawer.restaurant.id])
-                      ),
+                    onJoined: (entryRef) => recordWaitlistTicket(drawer.restaurant.id, entryRef),
+                    onReset: () => clearWaitlistTicket(waitlistTickets[drawer.restaurant.id]),
                   }
                 : undefined
             }

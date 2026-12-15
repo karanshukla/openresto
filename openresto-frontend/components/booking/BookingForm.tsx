@@ -2,13 +2,12 @@ import { RestaurantDto } from "@/api/restaurants";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "../common/Button";
-import { Icon } from "../common/Icon";
 import { ThemedText } from "../themed-text";
 import { Platform, View, ActivityIndicator, useWindowDimensions } from "react-native";
 import { useTableHold } from "./useTableHold";
 import HoldStatusBanner from "./HoldStatusBanner";
 import { useBookingDock, useHasBookingDock, usePublishBookingDock } from "./BookingDockContext";
-import PopularTimesPicker from "./PopularTimesPicker";
+import { BookingTimesContent } from "./BookingTimesContent";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { getNowInTimezone, formatCurrentTimeInTimezone, isViewerInTimezone } from "@/utils/date";
 import { fmtDateString } from "@/utils/formatters";
@@ -22,18 +21,15 @@ import {
   isOpenOnDate,
 } from "@/utils/openingHours";
 import { ServiceDateTime } from "@/utils/serviceDateTime";
-import { getRestaurantDate } from "@/utils/restaurantTime";
-import { isWalkInOnlyOnDay, isWalkInOnlyOnDate, walkInDaysLabel } from "@/utils/walkIn";
+import { isWalkInOnlyOnDay, isWalkInOnlyOnDate } from "@/utils/walkIn";
 import { dateExceptionDates } from "@/utils/dateExceptions";
 import {
   clampPartySize,
   isPartyAboveOnlineMax,
   isPartyBelowOnlineMin,
-  minOnlinePartySize,
   partySizeOptions,
   pickerDaysAhead,
 } from "@/utils/bookingLimits";
-import WalkInNotice from "./WalkInNotice";
 import LargePartyNotice from "./LargePartyNotice";
 import LargePartyNoticeModal from "./LargePartyNoticeModal";
 import { MOBILE_BREAKPOINT } from "@/constants/breakpoints";
@@ -512,46 +508,27 @@ export default function BookingForm({
       ? restaurant.bookingSlotIntervalMinutes
       : 30;
 
-  const timesContent = isClosedDay ? (
-    <ThemedText style={[styles.closedDayNotice, { color: colors.error }]}>
-      {t("booking.form.closedDayNotice")}
-    </ThemedText>
-  ) : partyBelowOnlineMin ? (
-    <ThemedText
-      style={[styles.closedDayNotice, { color: colors.muted }]}
-      testID="party-below-min-notice"
-    >
-      {t("booking.form.partyBelowMinNotice", { min: minOnlinePartySize(restaurant) })}
-    </ThemedText>
-  ) : isWalkInDay ? (
-    <WalkInNotice
-      scope="day"
-      daysLabel={walkInDaysLabel(restaurant) ?? undefined}
-      onJoinWaitlist={date === getRestaurantDate(timezone) ? onJoinWaitlist : undefined}
+  const timesContent = (
+    <BookingTimesContent
+      restaurant={restaurant}
+      isClosedDay={isClosedDay}
+      partyBelowOnlineMin={partyBelowOnlineMin}
+      isWalkInDay={isWalkInDay}
+      date={date}
+      time={time}
+      timezone={timezone}
+      availabilitySlots={availabilitySlots}
+      minPickerTime={minPickerTime}
+      maxPickerTime={maxPickerTime}
+      slotIntervalMinutes={slotIntervalMinutes}
+      hidePastBeforeMinutes={hidePastBeforeMinutes}
+      isDrawer={isDrawer}
+      nextDayHint={nextDayHint}
+      errorColor={colors.error}
+      mutedColor={colors.muted}
+      onSelectTime={setTime}
+      onJoinWaitlist={onJoinWaitlist}
     />
-  ) : (
-    <>
-      <PopularTimesPicker
-        slots={availabilitySlots}
-        selectedTime={time}
-        onSelectTime={setTime}
-        selectedDate={date}
-        timezone={timezone}
-        minTime={minPickerTime}
-        maxTime={maxPickerTime}
-        intervalMinutes={slotIntervalMinutes}
-        hideBeforeMinutes={hidePastBeforeMinutes}
-        wrap={isDrawer}
-      />
-      {nextDayHint ? (
-        <View style={styles.nextDayHintRow}>
-          <Icon name="moon-outline" size="xs" color={colors.muted} />
-          <ThemedText testID="next-day-hint" style={[styles.nextDayHint, { color: colors.muted }]}>
-            {nextDayHint}
-          </ThemedText>
-        </View>
-      ) : null}
-    </>
   );
 
   const timesBlock = (label: string) => (
