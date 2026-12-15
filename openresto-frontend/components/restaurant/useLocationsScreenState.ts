@@ -56,6 +56,7 @@ export function useLocationsScreenState({
 
   const itemRefs = useRef<Record<number, ViewInstance | null>>({});
   const didDeepLink = useRef(false);
+  const didCheckAutoOpen = useRef(false);
   const scrollTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const loadRestaurants = useCallback(() => {
@@ -97,6 +98,20 @@ export function useLocationsScreenState({
       ? suggestNextBooking(restaurants[0], restaurants[0].timezone || "UTC")?.date
       : undefined;
   const date = dateOverride ?? nextSingleDate ?? today;
+
+  // On the first successful load, a single-location brand can skip the location
+  // selection step. Do not steal explicit deep links or open a drawer after a
+  // refresh, and leave the list usable when there is no schedulable booking.
+  useEffect(() => {
+    if (loading || loadFailed || didCheckAutoOpen.current) return;
+    didCheckAutoOpen.current = true;
+    if (highlightId || initialWaitlist || restaurants.length !== 1) return;
+    const restaurant = restaurants[0];
+    const next = suggestNextBooking(restaurant, restaurant.timezone || "UTC");
+    if (!next) return;
+    setDateOverride(next.date);
+    setDrawer({ restaurant, time: initialTime ?? next.time });
+  }, [loading, loadFailed, restaurants, highlightId, initialWaitlist, initialTime]);
 
   const registerRef = useCallback((id: number, ref: ViewInstance | null) => {
     itemRefs.current[id] = ref;
