@@ -41,6 +41,8 @@ import {
   adminDeleteSocialLink,
 } from "@/api/admin";
 
+import i18n from "@/i18n";
+
 // Admin API now uses credentials: "include" for cookie-based auth — no mock needed
 
 const mockFetch = jest.fn();
@@ -744,6 +746,53 @@ describe("saveEmailSettings", () => {
   it("returns null on network error", async () => {
     mockFetch.mockRejectedValueOnce(new Error("offline"));
     expect(await saveEmailSettings(data)).toBeNull();
+  });
+});
+
+describe("localized SMTP API responses", () => {
+  afterEach(async () => {
+    await i18n.changeLanguage("en");
+  });
+
+  it("translates known success responses and preserves SMTP diagnostic details", async () => {
+    await i18n.changeLanguage("nl");
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ message: "Email settings saved." }),
+    });
+    expect(
+      await saveEmailSettings({
+        host: "smtp.test.com",
+        port: 587,
+        username: "user",
+        password: "pass",
+        enableSsl: true,
+        sendBookingConfirmations: false,
+        sendRestaurantBookingAlerts: false,
+      })
+    ).toEqual({ ok: true, data: { message: "E-mailinstellingen opgeslagen." } });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ message: "Connection successful." }),
+    });
+    expect(await testEmailConnection()).toEqual({ ok: true, message: "Verbinding geslaagd." });
+
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        message: "Connection failed: SMTP timeout",
+        code: "email.connection_failed",
+        args: { detail: "SMTP timeout" },
+      }),
+    });
+    expect(await testEmailConnection()).toEqual({
+      ok: false,
+      message: "Verbinding mislukt: SMTP timeout",
+    });
+
+    mockFetch.mockRejectedValueOnce(new Error("offline"));
+    expect(await testEmailConnection()).toEqual({ ok: false, message: "Netwerkfout." });
   });
 });
 

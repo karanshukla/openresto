@@ -4,6 +4,7 @@ import { EmailSettingsCard } from "@/components/admin/settings/EmailSettingsCard
 import { EmailDeliveryPanel } from "@/components/admin/settings/EmailDeliveryPanel";
 import { useEmailSettings } from "@/hooks/use-email-settings";
 import * as adminApi from "@/api/admin";
+import i18n from "@/i18n";
 
 jest.mock("@expo/vector-icons", () => ({
   Ionicons: () => null,
@@ -123,6 +124,24 @@ describe("EmailSettingsCard", () => {
     expect(screen.getByText("Gmail")).toBeTruthy();
     expect(screen.getByText("Outlook 365")).toBeTruthy();
     expect(screen.getByText("Custom SMTP")).toBeTruthy();
+  });
+
+  it("localizes provider labels and hints when the language changes", async () => {
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByText("Custom SMTP")).toBeTruthy());
+    try {
+      await act(async () => {
+        await i18n.changeLanguage("nl");
+      });
+      expect(screen.getByLabelText("Eigen SMTP-server")).toBeTruthy();
+      expect(screen.getByText("Gebruik een app-wachtwoord")).toBeTruthy();
+      expect(screen.getByText("Moderne authenticatie")).toBeTruthy();
+      expect(screen.getByText("Je eigen server")).toBeTruthy();
+    } finally {
+      await act(async () => {
+        await i18n.changeLanguage("en");
+      });
+    }
   });
 
   it("selects Gmail provider and sets host", async () => {

@@ -562,7 +562,8 @@
     "embed": {
       "origin_invalid": "«{{origin}}» no es una dirección de sitio. Usa el formato https://example.com.",
       "too_many_origins": "Como máximo {{max}} sitios pueden mostrar el widget de reservas."
-    }
+    },
+    "network": "Error de red."
   },
   "lookup": {
     "cancelModal": {
@@ -1546,7 +1547,8 @@
         "sendTestLabel": "Enviar un correo de prueba",
         "testingButton": "Probando…",
         "retestButton": "Volver a probar",
-        "sendTestButton": "Enviar prueba"
+        "sendTestButton": "Enviar prueba",
+        "connectionSuccessMessage": "Conexión correcta."
       },
       "contact": {
         "title": "Contacto y sitio web",
@@ -1842,7 +1844,16 @@
         "fromEmailLabel": "Correo del remitente",
         "footerHintVerified": "Conexión verificada · confirmaciones listas",
         "footerHintUnverified": "Pruebe la conexión antes de activar las confirmaciones",
-        "saveButton": "Guardar configuración SMTP"
+        "saveButton": "Guardar configuración SMTP",
+        "providers": {
+          "custom": "SMTP personalizado",
+          "gmailHint": "Usa una contraseña de aplicación",
+          "outlookHint": "Autenticación moderna",
+          "customHint": "Tu propio servidor"
+        },
+        "saveFailed": "No se pudo guardar.",
+        "saveToApply": "Los correos se enviarán mediante tu cuenta SMTP. Guarda para aplicar los cambios.",
+        "savedMessage": "Configuración de correo guardada."
       },
       "users": {
         "title": "Usuarios",

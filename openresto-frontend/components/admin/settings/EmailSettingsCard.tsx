@@ -105,12 +105,14 @@ export function EmailSettingsCard({
             <View style={styles.providerGrid}>
               {EMAIL_PROVIDERS.map((p) => {
                 const on = activeProviderId === p.id;
+                const name =
+                  p.id === "custom" ? t("admin.settings.emailSettings.providers.custom") : p.name;
                 return (
                   <Pressable
                     key={p.id}
                     onPress={() => selectProvider(p)}
                     accessibilityRole="radio"
-                    accessibilityLabel={p.name}
+                    accessibilityLabel={name}
                     accessibilityState={{ checked: on }}
                     style={[
                       styles.providerCard,
@@ -133,9 +135,9 @@ export function EmailSettingsCard({
                     >
                       <Icon name={p.icon} size={15} color={on ? primaryColor : mutedColor} />
                     </View>
-                    <ThemedText style={styles.providerName}>{p.name}</ThemedText>
+                    <ThemedText style={styles.providerName}>{name}</ThemedText>
                     <ThemedText style={[styles.providerHint, { color: mutedColor }]}>
-                      {p.hint}
+                      {t(`admin.settings.emailSettings.providers.${p.id}Hint`)}
                     </ThemedText>
                     {on && (
                       <View style={[styles.providerCheck, { backgroundColor: primaryColor }]}>
