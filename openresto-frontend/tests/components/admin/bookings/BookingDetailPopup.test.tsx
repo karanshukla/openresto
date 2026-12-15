@@ -1435,9 +1435,11 @@ describe("BookingDetailPopup", () => {
       render(<BookingDetailPopup {...baseProps} />);
       await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
 
-      fireEvent.press(
-        screen.getByLabelText("Close booking details", { includeHiddenElements: true })
-      );
+      const backdrop = screen.getByLabelText("Close booking details", {
+        includeHiddenElements: true,
+      });
+      expect(backdrop.props.tabIndex).toBe(-1);
+      fireEvent.press(backdrop);
       expect(baseProps.onClose).toHaveBeenCalledTimes(1);
     });
   });
