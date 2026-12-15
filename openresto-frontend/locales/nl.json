@@ -309,7 +309,22 @@
     },
     "keyboardShortcuts": {
       "closeLabel": "Sluit sneltoetsen",
-      "title": "Sneltoetsen"
+      "title": "Sneltoetsen",
+      "descriptions": {
+        "dashboard": "Ga naar dashboard",
+        "bookings": "Ga naar reserveringen",
+        "locations": "Ga naar locaties",
+        "brand": "Ga naar merkinstellingen",
+        "search": "Zoek reserveringen op naam, e-mailadres of referentie",
+        "create": "Maak een nieuwe reservering",
+        "down": "Verplaats de selectie omlaag in de reserveringslijst",
+        "up": "Verplaats de selectie omhoog in de reserveringslijst",
+        "open": "Open de geselecteerde reservering",
+        "extend": "Open de opties om de geselecteerde reservering te verlengen",
+        "closeDialog": "Sluit een geopend dialoogvenster",
+        "toggleHelp": "Toon of verberg deze sneltoetsenhulp",
+        "lookup": "Ga naar Mijn reservering zoeken"
+      }
     },
     "language": {
       "switcherLabel": "Taal"

@@ -309,7 +309,22 @@
     },
     "keyboardShortcuts": {
       "closeLabel": "Tastenkombinationen schließen",
-      "title": "Tastenkombinationen"
+      "title": "Tastenkombinationen",
+      "descriptions": {
+        "dashboard": "Zum Dashboard",
+        "bookings": "Zu den Reservierungen",
+        "locations": "Zu den Standorten",
+        "brand": "Zu den Markeneinstellungen",
+        "search": "Reservierungen nach Name, E-Mail oder Referenz suchen",
+        "create": "Neue Reservierung erstellen",
+        "down": "Auswahl in der Reservierungsliste nach unten verschieben",
+        "up": "Auswahl in der Reservierungsliste nach oben verschieben",
+        "open": "Ausgewählte Reservierung öffnen",
+        "extend": "Optionen zum Verlängern der ausgewählten Reservierung öffnen",
+        "closeDialog": "Geöffneten Dialog schließen",
+        "toggleHelp": "Diese Hilfe ein- oder ausblenden",
+        "lookup": "Zur Suche nach meiner Reservierung wechseln"
+      }
     },
     "language": {
       "switcherLabel": "Sprache"
