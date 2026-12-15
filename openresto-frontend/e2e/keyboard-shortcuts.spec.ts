@@ -251,11 +251,12 @@ test.describe("Admin keyboard shortcuts", () => {
       await page.keyboard.press("Enter");
       const detailsHeading = page.getByText("Booking Details");
       await expect(detailsHeading).toBeVisible({ timeout: 10_000 });
-      // Scope to the dialog (react-native-web's Modal renders role="dialog")
-      // and take .first() — the underlying list row (still mounted behind
-      // the overlay) and the popup's own "Email"/"To:" fields all contain
-      // the address, which is a strict-mode ambiguity for a bare getByText.
-      await expect(page.getByRole("dialog").getByText(uniqueEmail).first()).toBeVisible();
+      // Scope to the popup's own labelled dialog, not any role="dialog":
+      // react-native-web's Modal wraps it in an unnamed one. Take .first()
+      // because the popup's "Email"/"To:" fields both contain the address.
+      await expect(
+        page.getByRole("dialog", { name: "Booking details" }).getByText(uniqueEmail).first()
+      ).toBeVisible();
 
       await pressEscapeUntilClosed(page, detailsHeading);
 

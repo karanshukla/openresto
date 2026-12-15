@@ -94,7 +94,9 @@ test.describe("Admin extend bookings", () => {
 
     // ── Smoke-test: the dashboard "Extend Bookings" button opens a modal ───────
     await page.getByText("Extend Bookings", { exact: true }).click();
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("dialog", { name: "Extend bookings" })).toBeVisible({
+      timeout: 10_000,
+    });
     await page.keyboard.press("Escape");
   });
 });
