@@ -269,7 +269,9 @@ describe("LocationsScreen", () => {
   });
 
   it("does not auto-open a booking for a single walk-in-only location", async () => {
-    (fetchRestaurants as jest.Mock).mockResolvedValue([{ ...mockRestaurants[0], walkInOnly: true }]);
+    (fetchRestaurants as jest.Mock).mockResolvedValue([
+      { ...mockRestaurants[0], walkInOnly: true },
+    ]);
     renderWithProviders(<LocationsScreen />);
     await waitFor(() => expect(screen.getByTestId("location-item-1")).toBeTruthy());
     expect(screen.queryByTestId("mock-drawer")).toBeNull();
