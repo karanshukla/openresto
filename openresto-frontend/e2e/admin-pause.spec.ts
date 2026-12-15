@@ -106,8 +106,9 @@ test.describe("Admin pause bookings", () => {
   test("dashboard Pause Bookings action opens the modal", async ({ page }) => {
     await gotoAdminDashboard(page);
     await page.getByText("Pause Bookings", { exact: true }).click();
-    // The dialog should appear within 10 s
-    await expect(page.locator('[role="dialog"]')).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("dialog", { name: "Pause bookings" })).toBeVisible({
+      timeout: 10_000,
+    });
     // Close it without doing anything
     await page.keyboard.press("Escape");
   });
