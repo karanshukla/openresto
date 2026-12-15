@@ -14,13 +14,14 @@ import { ThemedText } from "@/components/themed-text";
 import Button from "@/components/common/Button";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { Icon } from "@/components/common/Icon";
-import { LocationPills } from "@/components/admin/locations/LocationPills";
 import { waitlistPartyName } from "@/components/admin/waitlist/WaitlistRow";
 import { WaitlistCard } from "@/components/admin/tonight/WaitlistCard";
 import { SeatOptions } from "@/components/admin/tonight/SeatOptions";
 import { FloorTile } from "@/components/admin/tonight/FloorTile";
 import { ArrivalRow } from "@/components/admin/tonight/ArrivalRow";
 import { UndoBar } from "@/components/admin/tonight/UndoBar";
+import { TonightHeader } from "@/components/admin/tonight/TonightHeader";
+import { TonightPickBanner } from "@/components/admin/tonight/TonightPickBanner";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { theme } from "@/theme/theme";
@@ -34,7 +35,6 @@ import {
   type FloorUnit,
   type Tonight,
 } from "@/api/tonight";
-import { fmtTime } from "@/utils/formatters";
 import {
   floorCounts,
   groupArrivals,
@@ -257,34 +257,14 @@ export default function TonightScreen() {
 
   const pickBanner = () =>
     picked && (
-      <View
-        testID="pick-banner"
-        role="status"
-        accessibilityLiveRegion="polite"
-        style={[styles.pickBanner, { borderColor: primaryColor, backgroundColor: colors.card }]}
-      >
-        <Icon name="grid-outline" size="lg" color={primaryColor} />
-        <View style={styles.pickText}>
-          <ThemedText style={styles.pickTitle}>
-            {t("admin.tonight.pick.title", {
-              name: picked.name,
-              guests: t("admin.tonight.party.guests", { count: picked.seats }),
-            })}
-          </ThemedText>
-          <ThemedText style={[styles.pickHint, { color: colors.muted }]}>
-            {t("admin.tonight.pick.hint")}
-          </ThemedText>
-        </View>
-        <Button
-          size="md"
-          variant="secondary"
-          tone="neutral"
-          onPress={() => setPicked(null)}
-          testID="pick-cancel"
-        >
-          {t("admin.tonight.pick.cancel")}
-        </Button>
-      </View>
+      <TonightPickBanner
+        name={picked.name}
+        seats={picked.seats}
+        primaryColor={primaryColor}
+        cardBg={colors.card}
+        mutedColor={colors.muted}
+        onCancel={() => setPicked(null)}
+      />
     );
 
   const tile = (unit: FloorUnit) => (
@@ -510,64 +490,25 @@ export default function TonightScreen() {
   };
 
   const counts = floorCounts(tableUnits);
-  const summaryChip = (
-    key: "free" | "seated" | "overdue" | "waiting",
-    count: number,
-    dot: string
-  ) => (
-    <View key={key} style={[styles.summaryChip, { backgroundColor: colors.surfaceAlt }]}>
-      <View style={[styles.summaryDot, { backgroundColor: dot }]} />
-      <ThemedText style={styles.summaryText} testID={`summary-${key}`}>
-        {t(`admin.tonight.summary.${key}`, { count })}
-      </ThemedText>
-    </View>
-  );
-  const toneText = (state: "free" | "seated" | "overdue") =>
-    isDark ? theme.floor[state].text.dark : theme.floor[state].text.light;
 
   return (
     <View style={styles.screen} onLayout={onLayout} testID="tonight-screen">
       {Platform.OS !== "web" && <Stack.Screen options={{ title: t("admin.tonight.title") }} />}
 
-      <View style={styles.header}>
-        <View style={styles.titleRow}>
-          <ThemedText type="h1">{t("admin.tonight.title")}</ThemedText>
-          {fetchedAt !== null && (
-            <ThemedText
-              testID="tonight-updated"
-              style={[styles.updated, { color: stale ? colors.error : colors.muted }]}
-            >
-              {stale ? t("admin.tonight.loadFailed") + " " : ""}
-              {t("admin.tonight.updated", { time: fmtTime(new Date(fetchedAt)) })}
-            </ThemedText>
-          )}
-        </View>
-        {restaurants && restaurants.length > 1 && (
-          <LocationPills
-            restaurants={restaurants}
-            selectedId={selectedId}
-            onSelect={setRestaurantId}
-          />
-        )}
-        {data && (
-          <View style={styles.summary}>
-            {summaryChip("free", counts.free, toneText("free"))}
-            {summaryChip("seated", counts.seated, toneText("seated"))}
-            {counts.overdue > 0 && summaryChip("overdue", counts.overdue, toneText("overdue"))}
-            {summaryChip("waiting", entries.length, primaryColor)}
-          </View>
-        )}
-        {error && (
-          <ThemedText
-            testID="tonight-error"
-            style={[styles.error, { color: colors.error }]}
-            role="alert"
-            accessibilityLiveRegion="assertive"
-          >
-            {error}
-          </ThemedText>
-        )}
-      </View>
+      <TonightHeader
+        restaurants={restaurants}
+        selectedId={selectedId}
+        onSelectRestaurant={setRestaurantId}
+        fetchedAt={fetchedAt}
+        stale={stale}
+        hasData={!!data}
+        counts={counts}
+        waitingCount={entries.length}
+        error={error}
+        isDark={isDark}
+        primaryColor={primaryColor}
+        colors={colors}
+      />
 
       {restaurants === null || (restaurants.length > 0 && data === undefined) ? (
         <View style={styles.center}>

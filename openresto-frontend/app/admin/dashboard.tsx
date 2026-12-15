@@ -13,16 +13,18 @@ import {
 import { useRouter, Stack } from "expo-router";
 import { getAdminDashboardStats, AdminDashboardStats, BookingSummaryDto } from "@/api/admin";
 import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPopup";
-import { StatusBadge } from "@/components/admin/bookings/StatusBadge";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { theme, ThemeColors } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import RestaurantActionModal from "@/components/admin/bookings/RestaurantActionModal";
 import AlertModal from "@/components/common/AlertModal";
 import { styles } from "@/styles/admin/dashboard.styles";
-import { Icon, type IconName } from "@/components/common/Icon";
+import { Icon } from "@/components/common/Icon";
 import { CoverPacingCard } from "@/components/admin/dashboard/CoverPacingCard";
 import { ScheduleConflictsBanner } from "@/components/admin/dashboard/ScheduleConflictsBanner";
-import { fmtMonthDay, fmtNumber, fmtTime, fmtWeekday } from "@/utils/formatters";
+import { MetricCard, type DashboardMetricStat } from "@/components/admin/dashboard/MetricCard";
+import { OccupancyChart } from "@/components/admin/dashboard/OccupancyChart";
+import { RecentBookingItem } from "@/components/admin/dashboard/RecentBookingItem";
+import { fmtNumber } from "@/utils/formatters";
 
 export default function AdminDashboardScreen() {
   const { t } = useTranslation();
@@ -51,7 +53,7 @@ export default function AdminDashboardScreen() {
     loadStats();
   }, []);
 
-  const metricCards = stats
+  const metricCards: DashboardMetricStat[] = stats
     ? [
         {
           label: t("admin.dashboard.metrics.todayBookings.label"),
@@ -60,14 +62,14 @@ export default function AdminDashboardScreen() {
             stats.noShowCount > 0
               ? t("admin.dashboard.metrics.todayBookings.noShows", { count: stats.noShowCount })
               : t("admin.dashboard.metrics.todayBookings.sub"),
-          icon: "calendar-outline" as const,
+          icon: "calendar-outline",
           accent: "#2563eb",
         },
         {
           label: t("admin.dashboard.metrics.activeHolds.label"),
           value: stats.activeHoldsCount,
           sub: t("admin.dashboard.metrics.activeHolds.sub"),
-          icon: "book-outline" as const,
+          icon: "book-outline",
           accent: primaryColor,
         },
         {
@@ -82,23 +84,20 @@ export default function AdminDashboardScreen() {
                   count: stats.pausedCount,
                 })
               : t("admin.dashboard.metrics.restaurantStatus.subActive"),
-          icon:
-            stats.pausedCount > 0
-              ? ("pause-circle-outline" as const)
-              : ("checkmark-circle-outline" as const),
+          icon: stats.pausedCount > 0 ? "pause-circle-outline" : "checkmark-circle-outline",
           accent: stats.pausedCount > 0 ? theme.colors.error : theme.colors.success,
         },
         {
           label: t("admin.dashboard.metrics.totalCovers.label"),
           value: fmtNumber(stats.totalCovers),
           sub: t("admin.dashboard.metrics.totalCovers.sub"),
-          icon: "people-outline" as const,
+          icon: "people-outline",
           accent: "#d97706",
         },
       ]
     : [];
 
-  const QUICK_ACTIONS = [
+  const quickActions = [
     {
       title: t("admin.bookings.newBooking"),
       icon: "person-add-outline" as const,
@@ -194,20 +193,23 @@ export default function AdminDashboardScreen() {
               </View>
 
               <View style={[styles.actionsCol, isWide && styles.actionsColWide]}>
-                {QUICK_ACTIONS.map((action) => (
+                {quickActions.map((action) => (
                   <Pressable
                     key={action.title}
                     onPress={() => (action.route ? router.push(action.route) : action.onPress?.())}
                     accessibilityRole={action.route ? "link" : "button"}
                     accessibilityLabel={action.title}
-                    style={({ hovered }: any) => [
+                    style={(state) => [
                       styles.actionCard,
                       { backgroundColor: colors.card, borderColor: colors.border },
                       action.primary && {
                         backgroundColor: primaryColor,
                         borderColor: primaryColor,
                       },
-                      hovered && { opacity: 0.9, transform: [{ scale: 0.98 }] },
+                      Boolean("hovered" in state && state.hovered) && {
+                        opacity: 0.9,
+                        transform: [{ scale: 0.98 }],
+                      },
                     ]}
                   >
                     <Icon
@@ -255,7 +257,7 @@ export default function AdminDashboardScreen() {
                 </View>
               ) : (
                 stats?.recentBookings.map((b: BookingSummaryDto) => (
-                  <BookingItem
+                  <RecentBookingItem
                     key={b.bookingRef}
                     booking={b}
                     colors={colors}
@@ -295,277 +297,5 @@ export default function AdminDashboardScreen() {
         onMutated={loadStats}
       />
     </ThemedView>
-  );
-}
-
-function MetricCard({
-  stat,
-  colors,
-}: {
-  stat: {
-    label: string;
-    value: string | number;
-    sub: string;
-    icon: IconName;
-    accent: string;
-  };
-  colors: ThemeColors;
-}) {
-  return (
-    <View style={[styles.metricCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={[styles.metricIconWrap, { backgroundColor: `${stat.accent}14` }]}>
-        <Icon name={stat.icon} size="xl" color={stat.accent} />
-      </View>
-      <ThemedText style={styles.metricValue}>{stat.value}</ThemedText>
-      <ThemedText style={[styles.metricLabel, { color: colors.muted }]}>{stat.label}</ThemedText>
-      <ThemedText style={[styles.metricSub, { color: colors.muted }]}>{stat.sub}</ThemedText>
-    </View>
-  );
-}
-
-function OccupancyChart({
-  primaryColor,
-  colors,
-  isDark,
-  data,
-  dates,
-  counts,
-}: {
-  primaryColor: string;
-  colors: ThemeColors;
-  isDark: boolean;
-  data: number[];
-  dates?: string[];
-  counts?: number[];
-}) {
-  const { t } = useTranslation();
-  const chartData = data?.length > 0 ? data : [0, 0, 0, 0, 0, 0, 0];
-  const [labelMode, setLabelMode] = useState<"relative" | "calendar">("relative");
-
-  const relativeLabels = [
-    t("admin.dashboard.chart.dayLabel.tMinus6"),
-    t("admin.dashboard.chart.dayLabel.tMinus5"),
-    t("admin.dashboard.chart.dayLabel.tMinus4"),
-    t("admin.dashboard.chart.dayLabel.tMinus3"),
-    t("admin.dashboard.chart.dayLabel.tMinus2"),
-    t("admin.dashboard.chart.dayLabel.tMinus1"),
-    t("admin.dashboard.chart.dayLabel.today"),
-  ];
-  const formatCalendar = (iso: string) => fmtMonthDay(new Date(iso));
-
-  const labelFor = (i: number) => {
-    if (labelMode === "calendar" && dates && dates[i]) {
-      return i === 6 ? t("admin.dashboard.chart.dayLabel.today") : formatCalendar(dates[i]);
-    }
-    return relativeLabels[i];
-  };
-
-  const hasCounts = !!counts && counts.length > 0;
-  const peakCount = hasCounts ? Math.max(...(counts as number[])) : 0;
-  const peakIndex = hasCounts ? (counts as number[]).indexOf(peakCount) : -1;
-  const totalBookings = hasCounts ? (counts as number[]).reduce((a, b) => a + b, 0) : 0;
-  const peakWeekday =
-    peakIndex >= 0 && dates && dates[peakIndex]
-      ? fmtWeekday(new Date(dates[peakIndex]))
-      : peakIndex >= 0
-        ? relativeLabels[peakIndex]
-        : "";
-
-  const summary =
-    totalBookings > 0
-      ? t("admin.dashboard.chart.summary", {
-          count: totalBookings,
-          perDay: (totalBookings / 7).toFixed(1),
-          weekday: peakWeekday,
-        })
-      : t("admin.dashboard.chart.summaryEmpty");
-
-  return (
-    <View style={styles.chartArea}>
-      <View style={styles.chartHeaderRow}>
-        <ThemedText
-          testID="occupancy-summary"
-          style={[styles.summaryText, { color: colors.muted }]}
-        >
-          {summary}
-        </ThemedText>
-        <View style={styles.toggleRow}>
-          <Pressable
-            testID="occupancy-toggle-relative"
-            onPress={() => setLabelMode("relative")}
-            accessibilityRole="radio"
-            accessibilityLabel={t("admin.dashboard.chart.toggle.relativeLabel")}
-            accessibilityState={{ checked: labelMode === "relative" }}
-            style={[
-              styles.toggleSegment,
-              labelMode === "relative"
-                ? { backgroundColor: primaryColor }
-                : { backgroundColor: `${colors.muted}14` },
-            ]}
-          >
-            <ThemedText
-              style={[
-                styles.toggleText,
-                { color: labelMode === "relative" ? theme.colors.white : colors.muted },
-              ]}
-            >
-              {t("admin.dashboard.chart.toggle.relativeText")}
-            </ThemedText>
-          </Pressable>
-          <Pressable
-            testID="occupancy-toggle-calendar"
-            onPress={() => setLabelMode("calendar")}
-            accessibilityRole="radio"
-            accessibilityLabel={t("admin.dashboard.chart.toggle.calendarLabel")}
-            accessibilityState={{ checked: labelMode === "calendar" }}
-            style={[
-              styles.toggleSegment,
-              labelMode === "calendar"
-                ? { backgroundColor: primaryColor }
-                : { backgroundColor: `${colors.muted}14` },
-            ]}
-          >
-            <ThemedText
-              style={[
-                styles.toggleText,
-                { color: labelMode === "calendar" ? theme.colors.white : colors.muted },
-              ]}
-            >
-              {t("admin.dashboard.chart.toggle.datesText")}
-            </ThemedText>
-          </Pressable>
-        </View>
-      </View>
-      <View style={styles.chartBars}>
-        {chartData.map((val, i) => {
-          const isPeak = i === peakIndex;
-          const count = hasCounts ? (counts as number[])[i] : null;
-          return (
-            <View key={i} style={styles.barContainer}>
-              <ThemedText
-                testID={`occupancy-count-${i}`}
-                style={[
-                  styles.countLabel,
-                  { color: isPeak ? primaryColor : colors.muted },
-                  isPeak && styles.countLabelPeak,
-                ]}
-              >
-                {count === null ? "–" : count}
-              </ThemedText>
-              <View style={styles.barTrack}>
-                <View
-                  style={[
-                    styles.barFill,
-                    {
-                      backgroundColor: isPeak
-                        ? primaryColor
-                        : isDark
-                          ? `${primaryColor}99`
-                          : `${primaryColor}55`,
-                      height: `${Math.max(2, val)}%` as `${number}%`,
-                    },
-                  ]}
-                />
-              </View>
-              <ThemedText style={[styles.barLabel, { color: colors.muted }]}>
-                {labelFor(i)}
-              </ThemedText>
-            </View>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-function BookingItem({
-  booking,
-  colors,
-  isDark,
-  onPress,
-}: {
-  booking: BookingSummaryDto;
-  colors: ThemeColors;
-  isDark: boolean;
-  onPress: () => void;
-}) {
-  const { t } = useTranslation();
-  const now = new Date();
-  const startTime = new Date(booking.date);
-  const endTime = booking.endTime
-    ? new Date(booking.endTime)
-    : new Date(startTime.getTime() + 60 * 60 * 1000);
-
-  const isCancelled = !!booking.isCancelled;
-  const isActive = !isCancelled && now >= startTime && now <= endTime;
-
-  const bubbleBg = isCancelled
-    ? `${theme.colors.error}1a`
-    : isActive
-      ? `${colors.success}18`
-      : `${colors.muted}14`;
-
-  const bubbleTextColor = isCancelled
-    ? theme.colors.error
-    : isActive
-      ? colors.success
-      : colors.muted;
-
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t(
-        isCancelled
-          ? "admin.dashboard.recentBookings.itemLabelCancelled"
-          : "admin.dashboard.recentBookings.itemLabel",
-        {
-          time: fmtTime(startTime),
-          guest: booking.customerName ?? booking.customerEmail,
-          seats: t("booking.form.partySize", { count: booking.seats }),
-          restaurant: booking.restaurantName,
-        }
-      )}
-      style={({ hovered }: any) => [
-        styles.bookingItem,
-        { borderTopColor: colors.border },
-        hovered && { backgroundColor: `${colors.muted}08` },
-        isActive && { backgroundColor: `${colors.success}05` },
-      ]}
-    >
-      <View style={[styles.bookingTime, { backgroundColor: bubbleBg }]}>
-        <ThemedText style={[styles.bookingTimeText, { color: bubbleTextColor }]}>
-          {fmtTime(startTime)}
-        </ThemedText>
-      </View>
-      <View style={styles.bookingInfo}>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          <ThemedText style={styles.bookingEmail} numberOfLines={1}>
-            {booking.customerName ?? booking.customerEmail}
-          </ThemedText>
-          {isCancelled ? (
-            <View style={styles.cancelledBadge}>
-              <ThemedText style={styles.cancelledBadgeText}>
-                {t("admin.bookings.status.cancelled")}
-              </ThemedText>
-            </View>
-          ) : (
-            <StatusBadge booking={booking} isDark={isDark} />
-          )}
-        </View>
-        {booking.customerName && (
-          <ThemedText style={[styles.bookingMeta, { color: colors.muted }]} numberOfLines={1}>
-            {booking.customerEmail}
-          </ThemedText>
-        )}
-        <ThemedText style={[styles.bookingMeta, { color: colors.muted }]}>
-          {t("admin.dashboard.recentBookings.meta", {
-            seats: t("booking.form.partySize", { count: booking.seats }),
-            restaurant: booking.restaurantName,
-          })}
-        </ThemedText>
-      </View>
-      <Icon name="chevron-forward" size="md" color={colors.muted} />
-    </Pressable>
   );
 }

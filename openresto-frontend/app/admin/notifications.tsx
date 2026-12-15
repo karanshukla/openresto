@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from "react";
-import { ActivityIndicator, Pressable, ScrollView, View, Platform } from "react-native";
+import { ActivityIndicator, ScrollView, View, Platform } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
-import { hexToRgba } from "@/utils/colors";
+import { useToast } from "@/hooks/use-toast";
 import Button from "@/components/common/Button";
-import { ButtonRow } from "@/components/common/ButtonRow";
 import { fetchRestaurants } from "@/api/restaurants";
 import {
   getNotifications,
@@ -21,9 +20,10 @@ import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPop
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { PushBanner } from "@/components/admin/notifications/PushBanner";
 import { NotificationRow } from "@/components/admin/notifications/NotificationRow";
+import { NotificationsHeader } from "@/components/admin/notifications/NotificationsHeader";
+import { NotificationsFilterBar } from "@/components/admin/notifications/NotificationsFilterBar";
 import { PAGE_SIZE, PIN_STORAGE_KEY, getTypeFilters } from "@/utils/notifications";
 import { styles } from "@/components/admin/notifications/notifications.styles";
-import HorizontalScroller from "@/components/common/HorizontalScroller";
 import { Icon } from "@/components/common/Icon";
 
 export default function NotificationsScreen() {
@@ -49,19 +49,7 @@ export default function NotificationsScreen() {
   const [error, setError] = useState(false);
   const [markingAll, setMarkingAll] = useState(false);
   const [popupBookingId, setPopupBookingId] = useState<number | null>(null);
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const showToast = useCallback((msg: string) => {
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setToast(msg);
-    toastTimerRef.current = setTimeout(() => setToast(null), 2500);
-  }, []);
-  useEffect(
-    () => () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    },
-    []
-  );
+  const { toast, showToast } = useToast();
 
   const [pinnedIds, setPinnedIds] = useState<Set<number>>(() => {
     if (Platform.OS !== "web") return new Set();
@@ -285,7 +273,7 @@ export default function NotificationsScreen() {
   const handleClearRead = async () => {
     const readIds = items.filter((x) => x.isRead && !pinnedIds.has(x.id)).map((x) => x.id);
     // istanbul ignore next -- defensive guard: the "Clear read" button is disabled
-    // under this exact condition (see `!hasRead` below), so it can't be pressed empty.
+    // under this exact condition (see `!hasClearableRead` below), so it can't be pressed empty.
     if (readIds.length === 0) return;
     setClearingRead(true);
     await deleteNotifications(readIds);
@@ -297,6 +285,7 @@ export default function NotificationsScreen() {
 
   const hasMore = items.length < totalCount;
   const unreadCount = items.filter((x) => !x.isRead).length;
+  const hasClearableRead = items.some((x) => x.isRead && !pinnedIds.has(x.id));
 
   const pinnedFirst = useMemo(
     () => ({
@@ -343,177 +332,37 @@ export default function NotificationsScreen() {
           <Stack.Screen options={{ title: t("admin.notifications.pageTitle") }} />
         )}
 
-        <View style={styles.pageHeader}>
-          <View style={styles.headerRow}>
-            <View style={styles.pageTitleRow}>
-              <ThemedText type="h1">{t("admin.notifications.pageTitle")}</ThemedText>
-              {unreadCount > 0 && (
-                <View style={[styles.unreadBadge, { backgroundColor: primaryColor }]}>
-                  <ThemedText style={styles.unreadBadgeText}>
-                    {unreadCount > 99 ? "99+" : unreadCount}
-                  </ThemedText>
-                </View>
-              )}
-            </View>
-
-            {/* One filled button per cluster: marking read is the routine action, so the two
-                destructive ones sit at outlined weight beside it rather than shouting equally. */}
-            <ButtonRow style={styles.headerActions}>
-              <Button
-                variant="secondary"
-                tone="danger"
-                size="md"
-                icon="trash-outline"
-                onPress={() => setConfirmDeleteAll(true)}
-                disabled={deletingAll || items.length === 0}
-                loading={deletingAll}
-                accessibilityLabel={t("admin.notifications.deleteAllLabel")}
-                accessibilityHint={t("admin.notifications.deleteAllHint")}
-              >
-                {deletingAll
-                  ? t("admin.notifications.deletingAll")
-                  : t("admin.notifications.deleteAll")}
-              </Button>
-
-              {(() => {
-                const hasRead = items.some((x) => x.isRead && !pinnedIds.has(x.id));
-                return (
-                  <Button
-                    variant="secondary"
-                    tone="danger"
-                    size="md"
-                    icon="checkmark-circle-outline"
-                    onPress={handleClearRead}
-                    disabled={clearingRead || !hasRead}
-                    loading={clearingRead}
-                    accessibilityLabel={t("admin.notifications.clearReadLabel")}
-                  >
-                    {clearingRead
-                      ? t("admin.notifications.clearingRead")
-                      : t("admin.notifications.clearRead")}
-                  </Button>
-                );
-              })()}
-
-              <Button
-                size="md"
-                icon="checkmark-done-outline"
-                onPress={handleMarkAllRead}
-                disabled={markingAll || unreadCount === 0}
-                loading={markingAll}
-                accessibilityLabel={t("admin.notifications.markAllReadLabel")}
-              >
-                {markingAll
-                  ? t("admin.notifications.markingAllRead")
-                  : t("admin.notifications.markAllRead")}
-              </Button>
-            </ButtonRow>
-          </View>
-
-          <ThemedText style={[styles.pageSub, { color: mutedColor }]}>
-            {loading
-              ? t("common.status.loading")
-              : t("admin.notifications.totalCount", { count: totalCount })}
-          </ThemedText>
-        </View>
+        <NotificationsHeader
+          loading={loading}
+          totalCount={totalCount}
+          unreadCount={unreadCount}
+          hasItems={items.length > 0}
+          hasClearableRead={hasClearableRead}
+          deletingAll={deletingAll}
+          clearingRead={clearingRead}
+          markingAll={markingAll}
+          primaryColor={primaryColor}
+          mutedColor={mutedColor}
+          onDeleteAll={() => setConfirmDeleteAll(true)}
+          onClearRead={handleClearRead}
+          onMarkAllRead={handleMarkAllRead}
+        />
 
         <PushBanner primaryColor={primaryColor} isDark={isDark} />
 
-        <View style={styles.filtersSection}>
-          <HorizontalScroller
-            label={t("admin.notifications.locationsScrollerLabel")}
-            contentContainerStyle={styles.pillRow}
-          >
-            {[{ id: null, name: t("admin.notifications.allLocations") }, ...restaurants].map(
-              (r) => {
-                const active =
-                  r.id === null ? selectedRestaurantId === null : selectedRestaurantId === r.id;
-                return (
-                  <Pressable
-                    key={r.id ?? "all"}
-                    onPress={() => setSelectedRestaurantId(r.id)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={r.name}
-                    accessibilityState={{ checked: active }}
-                    style={[
-                      styles.pill,
-                      active
-                        ? { backgroundColor: primaryColor, borderColor: primaryColor }
-                        : { backgroundColor: "transparent", borderColor },
-                    ]}
-                  >
-                    <ThemedText style={[styles.pillText, { color: active ? "#fff" : mutedColor }]}>
-                      {r.name}
-                    </ThemedText>
-                  </Pressable>
-                );
-              }
-            )}
-          </HorizontalScroller>
-
-          <View style={styles.pillRow2}>
-            <HorizontalScroller
-              label={t("admin.notifications.typesScrollerLabel")}
-              contentContainerStyle={styles.pillRow}
-            >
-              {typeFilters.map((f) => {
-                const active = selectedType === f.value;
-                return (
-                  <Pressable
-                    key={f.value}
-                    onPress={() => setSelectedType(f.value)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={f.label}
-                    accessibilityState={{ checked: active }}
-                    style={[
-                      styles.pill,
-                      active
-                        ? {
-                            backgroundColor: hexToRgba(primaryColor, 0.12),
-                            borderColor: primaryColor,
-                          }
-                        : { backgroundColor: "transparent", borderColor },
-                    ]}
-                  >
-                    <ThemedText
-                      style={[styles.pillText, { color: active ? primaryColor : mutedColor }]}
-                    >
-                      {f.label}
-                    </ThemedText>
-                  </Pressable>
-                );
-              })}
-            </HorizontalScroller>
-
-            <Pressable
-              onPress={() => setUnreadOnly((v) => !v)}
-              role="switch"
-              aria-checked={unreadOnly}
-              accessibilityLabel={t("admin.notifications.unreadOnlyLabel")}
-              accessibilityState={{ checked: unreadOnly }}
-              style={[
-                styles.pill,
-                styles.pillRow,
-                { gap: 5 },
-                unreadOnly
-                  ? { backgroundColor: hexToRgba(primaryColor, 0.12), borderColor: primaryColor }
-                  : { backgroundColor: "transparent", borderColor },
-              ]}
-            >
-              <View
-                style={[
-                  styles.unreadDot,
-                  { backgroundColor: unreadOnly ? primaryColor : mutedColor },
-                ]}
-              />
-              <ThemedText
-                style={[styles.pillText, { color: unreadOnly ? primaryColor : mutedColor }]}
-              >
-                {t("admin.notifications.filterUnread")}
-              </ThemedText>
-            </Pressable>
-          </View>
-        </View>
+        <NotificationsFilterBar
+          restaurants={restaurants}
+          selectedRestaurantId={selectedRestaurantId}
+          onSelectRestaurant={setSelectedRestaurantId}
+          typeFilters={typeFilters}
+          selectedType={selectedType}
+          onSelectType={setSelectedType}
+          unreadOnly={unreadOnly}
+          onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
+          borderColor={borderColor}
+          mutedColor={mutedColor}
+          primaryColor={primaryColor}
+        />
 
         {loading ? (
           <View style={styles.center}>

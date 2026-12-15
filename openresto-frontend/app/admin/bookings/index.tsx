@@ -16,14 +16,7 @@ import { NewBookingModal } from "@/components/admin/bookings/NewBookingModal";
 import { useEffect, useRef, useState } from "react";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useBookingsGrid } from "@/hooks/use-bookings-grid";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  useWindowDimensions,
-  View,
-  Platform,
-} from "react-native";
+import { ActivityIndicator, ScrollView, useWindowDimensions, View, Platform } from "react-native";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
 import { useAppTheme } from "@/hooks/use-app-theme";
 
@@ -42,13 +35,18 @@ import {
   type SortKey,
   type SortState,
 } from "@/components/admin/bookings/sorting";
+import {
+  BookingsToolbar,
+  type BookingsViewMode,
+} from "@/components/admin/bookings/BookingsToolbar";
+import { TimetableLegend } from "@/components/admin/bookings/TimetableLegend";
 import { styles } from "@/components/admin/bookings/bookings.styles";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { fmtDate, isoDate } from "@/utils/formatters";
 import { Icon } from "@/components/common/Icon";
 
-type ViewMode = "timetable" | "service" | "list";
+type ViewMode = BookingsViewMode;
 
 /**
  * Modes drawn from the grid fetch (sections + that day's bookings) rather than the list fetch, so
@@ -387,70 +385,18 @@ export default function AdminBookingsScreen() {
       </View>
 
       {!searchQuery && (
-        <View style={styles.filterBar} testID="bookings-toolbar">
-          {restaurants.length > 1 && (
-            <View style={styles.locationChips}>
-              {restaurants.map((r) => (
-                <Pressable
-                  key={r.id}
-                  style={[
-                    styles.chip,
-                    { borderColor },
-                    r.id === selectedRestaurantId && {
-                      backgroundColor: PRIMARY,
-                      borderColor: PRIMARY,
-                    },
-                  ]}
-                  onPress={() => handleSelectRestaurant(r.id)}
-                >
-                  <ThemedText
-                    style={
-                      r.id === selectedRestaurantId
-                        ? styles.chipTextActive
-                        : [styles.chipText, { color: mutedColor }]
-                    }
-                  >
-                    {r.name}
-                  </ThemedText>
-                </Pressable>
-              ))}
-            </View>
-          )}
-
-          <View style={styles.viewControls}>
-            <View style={[styles.modeToggle, { borderColor, backgroundColor: cardBg }]}>
-              {(
-                [
-                  { key: "timetable", icon: "grid-outline" },
-                  { key: "service", icon: "restaurant-outline" },
-                  { key: "list", icon: "list-outline" },
-                ] as const
-              ).map(({ key, icon }) => (
-                <Pressable
-                  key={key}
-                  testID={`view-toggle-${key}`}
-                  style={[styles.modeBtn, viewMode === key && { backgroundColor: PRIMARY }]}
-                  onPress={() => (usesGrid(key) ? switchToGridMode(key) : setViewMode(key))}
-                  accessibilityRole="radio"
-                  accessibilityLabel={t(`admin.bookings.viewToggle.${key}Label`)}
-                  accessibilityState={{ checked: viewMode === key }}
-                >
-                  <Icon name={icon} size={15} color={viewMode === key ? "#fff" : mutedColor} />
-                  {isWide && (
-                    <ThemedText
-                      style={[
-                        styles.modeBtnText,
-                        { color: viewMode === key ? "#fff" : mutedColor },
-                      ]}
-                    >
-                      {t(`admin.bookings.viewToggle.${key}`)}
-                    </ThemedText>
-                  )}
-                </Pressable>
-              ))}
-            </View>
-          </View>
-        </View>
+        <BookingsToolbar
+          restaurants={restaurants}
+          selectedRestaurantId={selectedRestaurantId}
+          viewMode={viewMode}
+          isWide={isWide}
+          borderColor={borderColor}
+          cardBg={cardBg}
+          mutedColor={mutedColor}
+          primaryColor={PRIMARY}
+          onSelectRestaurant={handleSelectRestaurant}
+          onSelectViewMode={(key) => (usesGrid(key) ? switchToGridMode(key) : setViewMode(key))}
+        />
       )}
 
       {effectiveViewMode === "list" && !searchQuery && (
@@ -495,54 +441,12 @@ export default function AdminBookingsScreen() {
             />
           ) : (
             <>
-              <View style={[styles.gridLegend, { borderBottomColor: borderColor }]}>
-                <View
-                  style={[
-                    styles.legendItem,
-                    {
-                      backgroundColor: `${PRIMARY}22`,
-                      borderRadius: 6,
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                    },
-                  ]}
-                >
-                  <View style={[styles.legendDot, { backgroundColor: PRIMARY }]} />
-                  <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-                    {t("admin.bookings.timetable.legend.seatedNow")}
-                  </ThemedText>
-                </View>
-                <View
-                  style={[
-                    styles.legendItem,
-                    { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-                  ]}
-                >
-                  <View style={[styles.legendDot, { backgroundColor: `${PRIMARY}44` }]} />
-                  <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-                    {t("admin.bookings.timetable.legend.booked")}
-                  </ThemedText>
-                </View>
-                <View
-                  style={[
-                    styles.legendItem,
-                    { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.legendDot,
-                      { width: 3, backgroundColor: colors.error, borderRadius: 0 },
-                    ]}
-                  />
-                  <ThemedText style={[styles.legendText, { color: mutedColor }]}>
-                    {t("admin.bookings.timetable.legend.now")}
-                  </ThemedText>
-                </View>
-                <ThemedText style={[styles.legendText, { color: mutedColor, marginLeft: 4 }]}>
-                  {t("admin.bookings.timetable.legend.tapHint")}
-                </ThemedText>
-              </View>
+              <TimetableLegend
+                borderColor={borderColor}
+                mutedColor={mutedColor}
+                primaryColor={PRIMARY}
+                errorColor={colors.error}
+              />
               <AvailabilityGrid
                 sections={gridSections}
                 bookings={gridBookings}
