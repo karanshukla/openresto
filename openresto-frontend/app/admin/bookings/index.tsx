@@ -268,7 +268,13 @@ export default function AdminBookingsScreen() {
           ArrowDown: () => moveRowFocus(1),
           k: () => moveRowFocus(-1),
           ArrowUp: () => moveRowFocus(-1),
-          Enter: () => openFocusedRow(),
+          Enter: (e) => {
+            if (focusedRowId == null) return;
+            // Prevent the browser from dispatching a synthetic click to whatever <button>
+            // react-native-web's ModalFocusTrap focuses as BookingDetailPopup mounts.
+            e.preventDefault();
+            openFocusedRow();
+          },
           e: () => openFocusedRow("extend"),
         }
       : {}

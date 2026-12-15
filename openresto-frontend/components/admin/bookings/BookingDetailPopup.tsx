@@ -276,6 +276,9 @@ export function BookingDetailPopup({
           onPress={onClose}
           accessibilityRole="button"
           accessibilityLabel={t("admin.bookings.detail.closeLabel")}
+          // Out of the tab order so react-native-web's ModalFocusTrap lands on the dialog's
+          // controls rather than the dismiss backdrop.
+          tabIndex={-1}
         />
         <View
           role="dialog"

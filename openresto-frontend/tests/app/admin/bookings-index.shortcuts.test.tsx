@@ -69,10 +69,12 @@ global.fetch = jest.fn(() =>
   Promise.resolve({ ok: true, json: () => Promise.resolve([{ id: 1, name: "Resto 1" }]) })
 ) as jest.Mock;
 
-function dispatchKeydown(key: string) {
+function dispatchKeydown(key: string): KeyboardEvent {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
   act(() => {
-    window.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+    window.dispatchEvent(event);
   });
+  return event;
 }
 
 describe("AdminBookingsScreen keyboard row selection", () => {
@@ -127,8 +129,9 @@ describe("AdminBookingsScreen keyboard row selection", () => {
     await switchToList();
 
     dispatchKeydown("j");
-    dispatchKeydown("Enter");
+    const enterEvent = dispatchKeydown("Enter");
 
+    expect(enterEvent.defaultPrevented).toBe(true);
     await waitFor(() => expect(screen.getByTestId("popup-booking-id").props.children).toBe(1));
     expect(screen.getByTestId("popup-initial-focus").props.children).toBe("none");
   });
@@ -178,8 +181,9 @@ describe("AdminBookingsScreen keyboard row selection", () => {
   it("does nothing on Enter before any row has been focused with j/k", async () => {
     await switchToList();
 
-    dispatchKeydown("Enter");
+    const enterEvent = dispatchKeydown("Enter");
 
+    expect(enterEvent.defaultPrevented).toBe(false);
     expect(screen.getByTestId("popup-booking-id").props.children).toBe("none");
   });
 

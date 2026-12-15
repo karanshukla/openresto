@@ -190,7 +190,14 @@ export default function Select({
           onPress never fires — the modal just dismisses on pointer-up. A ScrollView with
           nestedScrollEnabled + direct Pressable rows is reliable cross-platform.
         */}
-        <ScrollView ref={listRef} style={styles.list} nestedScrollEnabled>
+        <ScrollView
+          ref={listRef}
+          style={styles.list}
+          nestedScrollEnabled
+          // Out of the tab order so Chromium's keyboard-focusable scrollers don't let
+          // react-native-web's ModalFocusTrap steal focus from the listbox panel.
+          tabIndex={-1}
+        >
           {options.map((item, i) => {
             const isSelected = i === selectedIndex;
             const isActive = i === activeIndex;

@@ -3,7 +3,7 @@
  */
 import React from "react";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
-import { Modal, Platform } from "react-native";
+import { Modal, Platform, ScrollView } from "react-native";
 import Select from "@/components/common/Select";
 import { TYPEAHEAD_RESET_MS } from "@/utils/listboxKeys";
 import { useBrand } from "@/context/BrandContext";
@@ -417,6 +417,13 @@ describe("Select highlight", () => {
     fireEvent(screen.getByRole("combobox"), "keyDown", { key: "End", preventDefault: jest.fn() });
 
     expect(() => rerender(<Select options={[PEOPLE[0]]} onSelect={onSelect} />)).not.toThrow();
+  });
+
+  it("keeps the options ScrollView out of the tab order so Chromium scroller focus does not steal the listbox", () => {
+    render(<Select selectedValue="1" options={PEOPLE} onSelect={onSelect} />);
+    fireEvent.press(screen.getByText("Ada Lovelace"));
+
+    expect(screen.UNSAFE_getByType(ScrollView).props.tabIndex).toBe(-1);
   });
 });
 
