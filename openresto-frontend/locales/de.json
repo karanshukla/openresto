@@ -562,7 +562,8 @@
     "embed": {
       "origin_invalid": "„{{origin}}“ ist keine Website-Adresse. Verwenden Sie die Form https://example.com.",
       "too_many_origins": "Höchstens {{max}} Websites können das Reservierungs-Widget zeigen."
-    }
+    },
+    "network": "Netzwerkfehler."
   },
   "lookup": {
     "cancelModal": {
@@ -1546,7 +1547,8 @@
         "sendTestLabel": "Test-E-Mail senden",
         "testingButton": "Wird getestet…",
         "retestButton": "Erneut testen",
-        "sendTestButton": "Test senden"
+        "sendTestButton": "Test senden",
+        "connectionSuccessMessage": "Verbindung erfolgreich."
       },
       "contact": {
         "title": "Kontakt & Website",
@@ -1842,7 +1844,16 @@
         "fromEmailLabel": "Absender-E-Mail",
         "footerHintVerified": "Verbindung geprüft · Bestätigungen bereit",
         "footerHintUnverified": "Testen Sie die Verbindung, bevor Sie Bestätigungen aktivieren",
-        "saveButton": "SMTP-Einstellungen speichern"
+        "saveButton": "SMTP-Einstellungen speichern",
+        "providers": {
+          "custom": "Eigener SMTP-Server",
+          "gmailHint": "App-Passwort verwenden",
+          "outlookHint": "Moderne Authentifizierung",
+          "customHint": "Eigener Server"
+        },
+        "saveFailed": "Speichern fehlgeschlagen.",
+        "saveToApply": "E-Mails werden über Ihr SMTP-Konto versendet. Zum Übernehmen speichern.",
+        "savedMessage": "E-Mail-Einstellungen gespeichert."
       },
       "users": {
         "title": "Benutzer",

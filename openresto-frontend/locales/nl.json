@@ -562,7 +562,8 @@
     "embed": {
       "origin_invalid": "‘{{origin}}’ is geen geldig websiteadres. Gebruik het formaat https://example.com.",
       "too_many_origins": "Maximaal {{max}} websites mogen de reserveringswidget tonen."
-    }
+    },
+    "network": "Netwerkfout."
   },
   "lookup": {
     "cancelModal": {
@@ -1546,7 +1547,8 @@
         "sendTestLabel": "Verstuur een testmail",
         "testingButton": "Testen…",
         "retestButton": "Opnieuw testen",
-        "sendTestButton": "Testmail versturen"
+        "sendTestButton": "Testmail versturen",
+        "connectionSuccessMessage": "Verbinding geslaagd."
       },
       "contact": {
         "title": "Contact & website",
@@ -1842,7 +1844,16 @@
         "fromEmailLabel": "E-mailadres afzender",
         "footerHintVerified": "Verbinding gecontroleerd · bevestigingen gereed",
         "footerHintUnverified": "Test de verbinding voordat je bevestigingen inschakelt",
-        "saveButton": "SMTP-instellingen opslaan"
+        "saveButton": "SMTP-instellingen opslaan",
+        "providers": {
+          "custom": "Eigen SMTP-server",
+          "gmailHint": "Gebruik een app-wachtwoord",
+          "outlookHint": "Moderne authenticatie",
+          "customHint": "Je eigen server"
+        },
+        "saveFailed": "Opslaan mislukt.",
+        "saveToApply": "E-mails worden via je SMTP-account verstuurd. Sla op om de wijziging toe te passen.",
+        "savedMessage": "E-mailinstellingen opgeslagen."
       },
       "users": {
         "title": "Gebruikers",

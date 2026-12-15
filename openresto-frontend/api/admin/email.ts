@@ -1,4 +1,6 @@
 import { get, post, patch } from "../client";
+import { apiErrorMessage } from "@/api/errors";
+import i18n from "@/i18n";
 import { runAdminMutation, type AdminMutationResult } from "./helpers";
 
 export interface EmailFailureDto {
@@ -77,18 +79,40 @@ export async function getEmailSettings(): Promise<EmailSettingsDto> {
   }
 }
 
-export function saveEmailSettings(
+export async function saveEmailSettings(
   data: Omit<EmailSettingsDto, "isConfigured">
 ): Promise<AdminMutationResult<{ message: string }> | null> {
-  return runAdminMutation(() => patch("/admin/email-settings", data), "Failed to save.");
+  const result = await runAdminMutation<{ message: string }>(
+    () => patch("/admin/email-settings", data),
+    i18n.t("admin.settings.emailSettings.saveFailed")
+  );
+  if (result?.ok && result.data.message === "Email settings saved.") {
+    return {
+      ok: true,
+      data: { ...result.data, message: i18n.t("admin.settings.emailSettings.savedMessage") },
+    };
+  }
+  return result;
 }
 
 export async function testEmailConnection(): Promise<{ ok: boolean; message: string }> {
   try {
     const res = await post("/admin/email-settings/test");
     const data = await res.json();
-    return { ok: res.ok, message: data.message };
+    if (!res.ok) {
+      return {
+        ok: false,
+        message: apiErrorMessage(data, i18n.t("admin.settings.smtpTest.failFallback")),
+      };
+    }
+    return {
+      ok: true,
+      message:
+        data.message === "Connection successful."
+          ? i18n.t("admin.settings.smtpTest.connectionSuccessMessage")
+          : data.message,
+    };
   } catch {
-    return { ok: false, message: "Network error." };
+    return { ok: false, message: i18n.t("errors.network") };
   }
 }
