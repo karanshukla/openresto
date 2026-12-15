@@ -309,7 +309,22 @@
     },
     "keyboardShortcuts": {
       "closeLabel": "Fermer les raccourcis clavier",
-      "title": "Raccourcis clavier"
+      "title": "Raccourcis clavier",
+      "descriptions": {
+        "dashboard": "Aller au tableau de bord",
+        "bookings": "Aller aux réservations",
+        "locations": "Aller aux établissements",
+        "brand": "Aller aux paramètres de marque",
+        "search": "Rechercher par nom, e-mail ou référence",
+        "create": "Créer une réservation",
+        "down": "Descendre dans la liste des réservations",
+        "up": "Monter dans la liste des réservations",
+        "open": "Ouvrir la réservation sélectionnée",
+        "extend": "Ouvrir les options de prolongation de la réservation sélectionnée",
+        "closeDialog": "Fermer la boîte de dialogue ouverte",
+        "toggleHelp": "Afficher ou masquer cette aide",
+        "lookup": "Accéder à la recherche de ma réservation"
+      }
     },
     "language": {
       "switcherLabel": "Langue"
