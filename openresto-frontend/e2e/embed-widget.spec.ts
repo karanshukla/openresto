@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { test, expect, type Browser } from "@playwright/test";
-import { futureDateStr, selectBookingDate } from "./helpers";
+import { fillBookingContact, futureDateStr, selectBookingDate } from "./helpers";
 import { ADMIN_STATE_FILE } from "./global-setup";
 
 const PASTA_PLACE_ID = 1;
@@ -120,8 +120,7 @@ test.describe("Embedded booking widget", () => {
       .getByLabel(/^\d{2}:\d{2}$/)
       .first()
       .click();
-    await frame.getByPlaceholder("Your full name").fill("E2E Embedded");
-    await frame.getByPlaceholder("your@email.com").fill(TEST_EMAIL);
+    await fillBookingContact(frame, "E2E Embedded", TEST_EMAIL);
 
     await expect(frame.locator("text=Table held")).toBeVisible({ timeout: 30_000 });
     await frame.getByText("Confirm Booking").click();

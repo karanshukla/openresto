@@ -1,5 +1,11 @@
 import { test, expect, type Browser } from "@playwright/test";
-import { futureDateStr, openBookingDrawer, selectBookingDate, selectMealWindow } from "./helpers";
+import {
+  fillBookingContact,
+  futureDateStr,
+  openBookingDrawer,
+  selectBookingDate,
+  selectMealWindow,
+} from "./helpers";
 import { ADMIN_STATE_FILE } from "./global-setup";
 
 const PASTA_PLACE_ID = 1;
@@ -57,8 +63,7 @@ test.describe("Customer booking end to end", { tag: "@smoke" }, () => {
     expect(bookedTime).toMatch(/^\d{2}:\d{2}$/);
 
     // ── 4. Fill customer details to trigger the hold (debounce = 2 s) ────────
-    await page.getByPlaceholder("Your full name").fill("E2E Booking Flow");
-    await page.getByPlaceholder("your@email.com").fill(TEST_EMAIL);
+    await fillBookingContact(page, "E2E Booking Flow", TEST_EMAIL);
 
     // ── 5. Hold banner appears (allow 30 s to handle any slot re-selection) ──
     await expect(page.locator("text=Table held")).toBeVisible({ timeout: 30_000 });

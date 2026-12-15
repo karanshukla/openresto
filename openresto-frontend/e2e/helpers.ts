@@ -161,6 +161,63 @@ export async function openBookingDrawer(page: Page): Promise<string> {
   return label.slice(-5);
 }
 
+/**
+ * Fills the booking form's Name and Email controlled inputs and verifies that
+ * React actually received both `onChange` updates.
+ *
+ * On Linux WebKit in CI, Playwright's `locator.fill()` intermittently drops the
+ * synthetic `input` event before it reaches React 19's controlled `onChange`
+ * delegation (microsoft/playwright#40303), leaving `customerEmail` or
+ * `customerName` empty in React state — so either `POST /api/holds` never fires
+ * ("Table held" never appears) or `Confirm Booking` stays permanently disabled.
+ *
+ * Verifying that the hold status leaves `idle` ("Checking availability…" or
+ * "Table held") proves `setCustomerEmail` ran and forces a React re-render; if
+ * `setCustomerName` had been dropped, React reconciles the name input back to
+ * `""`, which the follow-up `toHaveValue(name)` check catches and retries via
+ * key-by-key `pressSequentially`.
+ */
+export async function fillBookingContact(
+  root: Page | FrameLocator,
+  name: string,
+  email: string
+): Promise<void> {
+  const nameInput = root.getByPlaceholder("Your full name");
+  const emailInput = root.getByPlaceholder("your@email.com");
+  const holdStarted = root.locator("text=/Checking availability|Table held/");
+
+  await expect(nameInput).toBeVisible({ timeout: 10_000 });
+  await expect(emailInput).toBeVisible({ timeout: 10_000 });
+
+  await nameInput.click();
+  await nameInput.fill(name);
+
+  let emailAttempt = 0;
+  await expect(async () => {
+    emailAttempt += 1;
+    await emailInput.click();
+    if (emailAttempt === 1) {
+      await emailInput.fill(email);
+    } else {
+      await emailInput.clear();
+      await emailInput.pressSequentially(email);
+    }
+    await expect(holdStarted.first()).toBeVisible({ timeout: 2_500 });
+  }).toPass({ timeout: 15_000 });
+
+  // `setCustomerEmail` above triggered a React re-render of BookingForm; if
+  // `nameInput.fill()` was dropped on WebKit, React has now snapped the DOM
+  // input back to `""`. Re-enter via `pressSequentially` if needed.
+  if ((await nameInput.inputValue()) !== name) {
+    await expect(async () => {
+      await nameInput.click();
+      await nameInput.clear();
+      await nameInput.pressSequentially(name);
+      await expect(nameInput).toHaveValue(name, { timeout: 1_000 });
+    }).toPass({ timeout: 10_000 });
+  }
+}
+
 /** Returns a UTC ISO timestamp for N minutes ago. */
 export function pastUtcISO(minutesAgo: number): string {
   return new Date(Date.now() - minutesAgo * 60_000).toISOString();
