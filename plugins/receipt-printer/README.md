@@ -4,6 +4,10 @@ Official out-of-the-box pull-with-lease plugin for printing OpenResto reservatio
 
 Built on OpenResto's generic `/api/plugins/v1/*` protocol — no database file access, no inbound firewall ports at the restaurant, works identically with SQLite and PostgreSQL.
 
+## In production
+
+[Eilanderij Kolhorn](https://www.eilanderij.nl) prints its reservation tickets with this agent on an Epson TM-T88V.
+
 ## Quick start
 
 1. In OpenResto **Admin → Settings → API & Plugins**, find **Receipt Printer** in the built-in catalog and click **Install**.

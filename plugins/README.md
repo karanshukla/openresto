@@ -7,7 +7,7 @@ OpenResto supports out-of-process plugins over two delivery transports:
 
 ## Built-in plugins
 
-- **[Receipt Printer](./receipt-printer/README.md)** (`receipt-printer`): Official Go pull agent for printing localized 58 mm / 80 mm reservation tickets to local ESC/POS thermal printers over TCP. Ships in OpenResto's built-in plugin catalog (`Admin → Settings → API & Plugins`).
+- **[Receipt Printer](./receipt-printer/README.md)** (`receipt-printer`): Official Go pull agent for printing localized 58 mm / 80 mm reservation tickets to local ESC/POS thermal printers over TCP. Ships in OpenResto's built-in plugin catalog (`Admin → Settings → API & Plugins`). Runs in production at [Eilanderij Kolhorn](https://www.eilanderij.nl).
 
 ## Building & sharing a third-party plugin (`openresto-plugin.json`)
 
