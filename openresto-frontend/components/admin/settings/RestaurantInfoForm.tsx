@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useBrand } from "@/context/BrandContext";
+import { PaymentPolicySection } from "./PaymentPolicySection";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { useAppTheme } from "@/hooks/use-app-theme";
@@ -62,6 +64,7 @@ export function RestaurantInfoForm({
   const borderColor = colors.border;
   const surface2 = isDark ? "#252729" : "#f9fafb";
 
+  const { paymentsEnabled } = useBrand();
   const [name, setName] = useState(restaurant.name);
   const [address, setAddress] = useState(restaurant.address ?? "");
   const [description, setDescription] = useState(restaurant.description ?? "");
@@ -395,6 +398,16 @@ export function RestaurantInfoForm({
         mutedColor={mutedColor}
         warningColor={colors.warning}
       />
+
+      {paymentsEnabled && (
+        <PaymentPolicySection
+          restaurant={restaurant}
+          cardBg={colors.card}
+          borderColor={borderColor}
+          primaryColor={primaryColor}
+          mutedColor={mutedColor}
+        />
+      )}
 
       <OpeningHoursSection
         customHours={customHours}

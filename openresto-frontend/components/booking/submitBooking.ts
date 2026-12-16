@@ -47,3 +47,8 @@ export async function submitBooking(
   }
   return booking;
 }
+
+/** Where the guest pays the card hold or deposit their new booking is waiting on, or null when it waits on nothing. */
+export function pendingCheckoutUrl(booking: BookingDto | null): string | null {
+  return booking?.payment?.state === "Pending" ? (booking.payment.checkoutUrl ?? null) : null;
+}

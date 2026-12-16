@@ -1,5 +1,6 @@
 import { get, post, del, put } from "../client";
 import { apiErrorMessage } from "@/api/errors";
+import type { BookingPaymentDto } from "@/api/bookings";
 
 export interface BookingDetailDto {
   id: number;
@@ -37,6 +38,8 @@ export interface BookingDetailDto {
   undoStatus?: BookingStatus | null;
   /** Other bookings under the guest's email marked as no-shows; null where not counted. */
   previousNoShows?: number | null;
+  /** The card hold or deposit, with whether it can be charged or released now. */
+  payment?: BookingPaymentDto | null;
 }
 
 export type BookingStatus = "Booked" | "Arrived" | "Seated" | "Finished" | "NoShow";
@@ -220,4 +223,24 @@ export async function adminUpdateBookingFull(
     console.error("adminUpdateBookingFull error:", err);
     throw err;
   }
+}
+
+/** Charges the no-show or late-cancellation fee to the guest's saved card. A decline comes back on the booking, not as an error. */
+export async function adminChargeBookingPayment(id: number): Promise<BookingDetailDto> {
+  const res = await post(`/admin/bookings/${id}/payment/charge`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(apiErrorMessage(body, "Failed to charge the fee."));
+  }
+  return await res.json();
+}
+
+/** Waives a card hold or refunds a deposit. */
+export async function adminReleaseBookingPayment(id: number): Promise<BookingDetailDto> {
+  const res = await post(`/admin/bookings/${id}/payment/release`);
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(apiErrorMessage(body, "Failed to release the payment."));
+  }
+  return await res.json();
 }

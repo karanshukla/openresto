@@ -20,7 +20,8 @@ import { theme } from "@/theme/theme";
 import { RestaurantDto } from "@/api/restaurants";
 import { fmtDateString } from "@/utils/formatters";
 import BookingForm, { BookingFormData } from "@/components/booking/BookingForm";
-import { submitBooking } from "@/components/booking/submitBooking";
+import { pendingCheckoutUrl, submitBooking } from "@/components/booking/submitBooking";
+import { openCheckout } from "@/utils/openCheckout";
 import WaitlistPanel from "@/components/waitlist/WaitlistPanel";
 import Select from "@/components/common/Select";
 import { shouldDismissSheet } from "@/utils/panelMotion";
@@ -134,6 +135,13 @@ export default function BookingDrawer({
     setSubmitError(null);
     try {
       const newBooking = await submitBooking(restaurant, data);
+      const checkoutUrl = pendingCheckoutUrl(newBooking);
+      // The booking waits for its card hold or deposit. Stripe brings a web guest back to the
+      // confirmation page; native opens the browser and shows that page under it.
+      if (checkoutUrl) {
+        openCheckout(checkoutUrl);
+        if (Platform.OS === "web") return;
+      }
       const email = encodeURIComponent(data.customerEmail);
       // Only once the booking is real: an error has to stay readable in the sheet it was
       // made in.

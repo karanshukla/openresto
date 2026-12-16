@@ -14,6 +14,8 @@ export interface BookingDockState {
   heldTableName?: string | null;
   disabled: boolean;
   submitting: boolean;
+  /** True when confirming sends the guest on to pay a card hold or deposit. */
+  paysOnSubmit?: boolean;
   onSubmit: () => void;
   onRefresh?: () => void;
 }
@@ -75,6 +77,7 @@ export function usePublishBookingDock(dock: BookingDockState | null) {
     heldTableName,
     disabled,
     submitting,
+    paysOnSubmit,
   } = dock ?? {};
   const onSubmit = dock?.onSubmit;
   const onRefresh = dock?.onRefresh;
@@ -91,6 +94,7 @@ export function usePublishBookingDock(dock: BookingDockState | null) {
             heldTableName,
             disabled: disabled as boolean,
             submitting: submitting as boolean,
+            paysOnSubmit,
             onSubmit,
             onRefresh,
           }
@@ -106,6 +110,7 @@ export function usePublishBookingDock(dock: BookingDockState | null) {
     heldTableName,
     disabled,
     submitting,
+    paysOnSubmit,
     onSubmit,
     onRefresh,
   ]);

@@ -12,7 +12,10 @@ import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
 
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("@/api/restaurants", () => ({ fetchRestaurants: jest.fn() }));
-jest.mock("@/components/booking/submitBooking", () => ({ submitBooking: jest.fn() }));
+jest.mock("@/components/booking/submitBooking", () => ({
+  ...jest.requireActual("@/components/booking/submitBooking"),
+  submitBooking: jest.fn(),
+}));
 jest.mock("@/utils/embedHeight", () => ({ reportEmbedHeight: jest.fn() }));
 
 jest.mock("@/components/booking/BookingForm", () => {
@@ -109,6 +112,21 @@ describe("EmbedBooking", () => {
 
     fireEvent.press(screen.getByText("Book another table"));
     expect(await screen.findByTestId("submit-trigger")).toBeTruthy();
+  });
+
+  it("sends the guest on to pay when the booking waits on a card hold", async () => {
+    (submitBooking as jest.Mock).mockResolvedValue({
+      id: 7,
+      bookingRef: "ABC123",
+      payment: { mode: "CardHold", state: "Pending", checkoutUrl: "https://checkout.example/c" },
+    });
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    renderWithProviders(<EmbedBooking locationId={1} />);
+
+    fireEvent.press(await screen.findByTestId("submit-trigger"));
+    fireEvent.press(await screen.findByTestId("embed-continue-to-payment"));
+
+    expect(openURL).toHaveBeenCalledWith("https://checkout.example/c");
   });
 
   it("stays on the form when no booking comes back", async () => {

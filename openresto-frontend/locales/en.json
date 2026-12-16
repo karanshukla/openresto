@@ -87,7 +87,12 @@
       "timezoneHint": "All times are in {{timezone}} (currently {{time}} there)",
       "walkInsOnlyReason": "Walk-ins only",
       "partySizeMore": "{{count}}+ guests",
-      "partyBelowMinNotice": "Online bookings are for parties of {{min}} or more. For a smaller party, just come in or give us a call."
+      "partyBelowMinNotice": "Online bookings are for parties of {{min}} or more. For a smaller party, just come in or give us a call.",
+      "continueToPaymentLabel": "Continue to payment",
+      "cardHoldNotice_one": "A card is needed to hold this booking. Nothing is charged now; {{amount}} is charged if you don't come or cancel less than {{count}} hour before.",
+      "cardHoldNotice_other": "A card is needed to hold this booking. Nothing is charged now; {{amount}} is charged if you don't come or cancel less than {{count}} hours before.",
+      "depositNotice_one": "A deposit of {{amount}} confirms this booking and comes off your bill. Cancel at least {{count}} hour before for a full refund.",
+      "depositNotice_other": "A deposit of {{amount}} confirms this booking and comes off your bill. Cancel at least {{count}} hours before for a full refund."
     },
     "guestDetails": {
       "bookedUnder": "Booked under {{name}}",
@@ -255,6 +260,18 @@
       "bookAnother": "Book another table",
       "unavailable": "Online booking isn't available right now.",
       "viewBooking": "View booking"
+    },
+    "payment": {
+      "awaitingTitle": "Awaiting payment",
+      "pendingCardHold": "This booking is confirmed once a card is saved to hold it. {{amount}} is only charged for a no-show or a late cancellation.",
+      "pendingDeposit": "This booking is confirmed once the {{amount}} deposit is paid.",
+      "held_one": "Card on file. {{amount}} is charged if you don't come or cancel less than {{count}} hour before.",
+      "held_other": "Card on file. {{amount}} is charged if you don't come or cancel less than {{count}} hours before.",
+      "paid_one": "Deposit of {{amount}} paid; it comes off your bill. Cancel at least {{count}} hour before for a full refund.",
+      "paid_other": "Deposit of {{amount}} paid; it comes off your bill. Cancel at least {{count}} hours before for a full refund.",
+      "refunded": "Your {{amount}} deposit has been refunded.",
+      "released": "The card hold was released. Nothing was charged.",
+      "charged": "A {{amount}} fee was charged to your card."
     }
   },
   "common": {
@@ -427,7 +444,8 @@
       "too_soon": "Online bookings need at least {{minutes}} minutes' notice.",
       "party_below_online_min": "Online bookings are for parties of {{min}} or more.",
       "party_above_online_max": "Online bookings are for parties of up to {{max}}. Please contact us for a larger group.",
-      "off_slot_interval": "Bookings at this location start every {{minutes}} minutes. Please choose an available time slot."
+      "off_slot_interval": "Bookings at this location start every {{minutes}} minutes. Please choose an available time slot.",
+      "not_found": "Booking not found."
     },
     "brand": {
       "accent_color_invalid": "Invalid accent color hex code.",
@@ -505,7 +523,8 @@
       "date_exception_hours_required": "Special hours on {{date}} need an opening and a closing time.",
       "booking_horizon_invalid": "Days ahead must be between 0 and {{max}}, or blank for no limit.",
       "booking_notice_invalid": "Minimum notice must be between 1 and {{max}} minutes, or blank for none.",
-      "online_party_size_invalid": "Online party size limits must run from at least {{min}} to at most {{max}}, smallest first."
+      "online_party_size_invalid": "Online party size limits must run from at least {{min}} to at most {{max}}, smallest first.",
+      "payment_policy_invalid": "That payment policy isn't valid."
     },
     "social_link": {
       "label_required": "Social link label cannot be empty.",
@@ -563,7 +582,14 @@
       "origin_invalid": "\"{{origin}}\" isn't a site address. Use the form https://example.com.",
       "too_many_origins": "At most {{max}} sites can show the booking widget."
     },
-    "network": "Network error."
+    "network": "Network error.",
+    "payment": {
+      "unavailable": "Payments are unavailable right now. Please try again shortly.",
+      "not_found": "This booking has no card hold or deposit.",
+      "not_chargeable": "This booking has no fee to charge.",
+      "not_releasable": "This booking has nothing to release or refund.",
+      "refund_failed": "Stripe refused the refund. Try again, or refund it from the Stripe dashboard."
+    }
   },
   "lookup": {
     "cancelModal": {
@@ -1034,7 +1060,25 @@
         "failedToCancel": "Failed to cancel the booking.",
         "failedToRestore": "Failed to restore booking.",
         "failedToUpdate": "Failed to update booking.",
-        "failedToPermanentlyDelete": "Failed to permanently delete the booking."
+        "failedToPermanentlyDelete": "Failed to permanently delete the booking.",
+        "payment": {
+          "cardHoldTitle": "Card hold",
+          "depositTitle": "Deposit",
+          "pending": "The guest hasn't finished paying, so the booking isn't confirmed yet.",
+          "held": "Card on file for a {{amount}} no-show fee.",
+          "paid": "{{amount}} deposit paid. Deduct it from the bill, or refund it.",
+          "charged": "{{amount}} fee charged.",
+          "released": "Card hold released. Nothing was charged.",
+          "refunded": "{{amount}} deposit refunded.",
+          "needsAuthentication": "The charge was declined because the card needs the guest to approve it. Ask them to pay in person, or waive the fee.",
+          "declined": "The charge was declined ({{code}}). Try again, or waive the fee.",
+          "charge": "Charge {{amount}}",
+          "waive": "Waive fee",
+          "refund": "Refund deposit",
+          "confirmCharge": "Charge {{amount}} to the guest's card?",
+          "confirmRefund": "Refund the {{amount}} deposit?",
+          "confirmWaive": "Waive the fee and release the card?"
+        }
       },
       "newBookingModal": {
         "closeFormLabel": "Close the new booking form",
@@ -2354,6 +2398,27 @@
           "title": "Configure · {{name}}",
           "saveButton": "Save"
         }
+      },
+      "paymentPolicy": {
+        "title": "Card hold or deposit",
+        "modeLabel": "Online bookings",
+        "modeNone": "No card needed",
+        "modeCardHold": "Card hold (charge no-shows)",
+        "modeDeposit": "Deposit",
+        "cardHoldHint": "The guest saves a card with Stripe. Nothing is charged unless you charge a no-show or a late cancellation.",
+        "depositHint": "The guest pays when booking. Cancelling before the cutoff refunds it automatically.",
+        "perGuestLabel": "Amount per guest",
+        "flatLabel": "Flat amount per booking",
+        "currencyLabel": "Currency",
+        "cutoffLabel": "Cancellation cutoff (hours)",
+        "cutoffHint": "Cancelling later than this before the booking keeps the hold or deposit for you to settle.",
+        "minPartyLabel": "From party size",
+        "summaryCardHold": "Card hold · {{amount}} per guest + {{flat}}",
+        "summaryDeposit": "Deposit · {{amount}} per guest + {{flat}}",
+        "currencyBlocked": "Not saved: enter a three-letter currency code, such as eur.",
+        "amountBlocked": "Not saved: set an amount per guest, a flat amount, or both.",
+        "cutoffBlocked": "Not saved: the cutoff must be a whole number of hours, up to 720.",
+        "minPartyBlocked": "Not saved: the party size must be between 1 and 50."
       }
     },
     "sidebar": {

@@ -3,7 +3,8 @@ import { ActivityIndicator, Linking, ScrollView, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { fetchRestaurants, RestaurantDto } from "@/api/restaurants";
 import BookingForm, { BookingFormData } from "@/components/booking/BookingForm";
-import { submitBooking } from "@/components/booking/submitBooking";
+import { pendingCheckoutUrl, submitBooking } from "@/components/booking/submitBooking";
+import { openExternal } from "@/utils/openExternal";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
 import Select from "@/components/common/Select";
@@ -20,6 +21,8 @@ interface Confirmed {
   seats: number;
   date: string;
   time: string;
+  /** Set while the booking waits on a card hold or deposit. */
+  checkoutUrl: string | null;
 }
 
 /**
@@ -60,6 +63,7 @@ export default function EmbedBooking({ locationId }: { locationId?: number }) {
           seats: data.seats,
           date: data.date,
           time: data.time,
+          checkoutUrl: pendingCheckoutUrl(booking),
         });
       }
     } catch (err) {
@@ -82,7 +86,11 @@ export default function EmbedBooking({ locationId }: { locationId?: number }) {
           testID="embed-confirmation"
           style={[styles.confirmed, { borderColor: colors.border, backgroundColor: colors.card }]}
         >
-          <ThemedText style={styles.title}>{t("booking.result.routeTitleConfirmed")}</ThemedText>
+          <ThemedText style={styles.title}>
+            {confirmed.checkoutUrl
+              ? t("booking.payment.awaitingTitle")
+              : t("booking.result.routeTitleConfirmed")}
+          </ThemedText>
           <ThemedText style={{ color: colors.muted }}>
             {confirmed.restaurantName} ·{" "}
             {t("booking.drawer.summaryLine", {
@@ -116,6 +124,14 @@ export default function EmbedBooking({ locationId }: { locationId?: number }) {
             <Button variant="ghost" tone="brand" onPress={() => setConfirmed(null)}>
               {t("booking.embed.bookAnother")}
             </Button>
+            {confirmed.checkoutUrl && (
+              <Button
+                testID="embed-continue-to-payment"
+                onPress={() => openExternal(confirmed.checkoutUrl!)}
+              >
+                {t("booking.form.continueToPaymentLabel")}
+              </Button>
+            )}
           </ButtonRow>
         </View>
       );

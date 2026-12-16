@@ -87,7 +87,12 @@
       "timezoneHint": "Alle Zeiten sind in {{timezone}} (dort ist es derzeit {{time}} Uhr)",
       "walkInsOnlyReason": "Nur ohne Reservierung",
       "partySizeMore": "{{count}}+ Gäste",
-      "partyBelowMinNotice": "Online-Buchungen sind für Gruppen ab {{min}} Personen. Für eine kleinere Gruppe kommen Sie einfach vorbei oder rufen Sie uns an."
+      "partyBelowMinNotice": "Online-Buchungen sind für Gruppen ab {{min}} Personen. Für eine kleinere Gruppe kommen Sie einfach vorbei oder rufen Sie uns an.",
+      "continueToPaymentLabel": "Weiter zur Zahlung",
+      "cardHoldNotice_one": "Zur Sicherung dieser Reservierung wird eine Karte benötigt. Jetzt wird nichts belastet; {{amount}} werden belastet, wenn Sie nicht kommen oder weniger als {{count}} Stunde vorher stornieren.",
+      "cardHoldNotice_other": "Zur Sicherung dieser Reservierung wird eine Karte benötigt. Jetzt wird nichts belastet; {{amount}} werden belastet, wenn Sie nicht kommen oder weniger als {{count}} Stunden vorher stornieren.",
+      "depositNotice_one": "Eine Anzahlung von {{amount}} bestätigt diese Reservierung und wird mit der Rechnung verrechnet. Stornieren Sie mindestens {{count}} Stunde vorher für eine volle Erstattung.",
+      "depositNotice_other": "Eine Anzahlung von {{amount}} bestätigt diese Reservierung und wird mit der Rechnung verrechnet. Stornieren Sie mindestens {{count}} Stunden vorher für eine volle Erstattung."
     },
     "guestDetails": {
       "bookedUnder": "Reserviert auf den Namen {{name}}",
@@ -255,6 +260,18 @@
       "bookAnother": "Weiteren Tisch reservieren",
       "unavailable": "Online-Reservierungen sind gerade nicht verfügbar.",
       "viewBooking": "Reservierung ansehen"
+    },
+    "payment": {
+      "awaitingTitle": "Zahlung ausstehend",
+      "pendingCardHold": "Diese Reservierung ist bestätigt, sobald eine Karte zur Sicherung hinterlegt ist. {{amount}} werden nur bei Nichterscheinen oder später Stornierung belastet.",
+      "pendingDeposit": "Diese Reservierung ist bestätigt, sobald die Anzahlung von {{amount}} bezahlt ist.",
+      "held_one": "Karte hinterlegt. {{amount}} werden belastet, wenn Sie nicht kommen oder weniger als {{count}} Stunde vorher stornieren.",
+      "held_other": "Karte hinterlegt. {{amount}} werden belastet, wenn Sie nicht kommen oder weniger als {{count}} Stunden vorher stornieren.",
+      "paid_one": "Anzahlung von {{amount}} bezahlt; sie wird mit der Rechnung verrechnet. Stornieren Sie mindestens {{count}} Stunde vorher für eine volle Erstattung.",
+      "paid_other": "Anzahlung von {{amount}} bezahlt; sie wird mit der Rechnung verrechnet. Stornieren Sie mindestens {{count}} Stunden vorher für eine volle Erstattung.",
+      "refunded": "Ihre Anzahlung von {{amount}} wurde erstattet.",
+      "released": "Die Kartensicherung wurde aufgehoben. Es wurde nichts belastet.",
+      "charged": "Eine Gebühr von {{amount}} wurde Ihrer Karte belastet."
     }
   },
   "common": {
@@ -427,7 +444,8 @@
       "too_soon": "Online-Buchungen brauchen mindestens {{minutes}} Minuten Vorlauf.",
       "party_below_online_min": "Online-Buchungen sind für Gruppen ab {{min}} Personen.",
       "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe.",
-      "off_slot_interval": "Buchungen an diesem Standort beginnen alle {{minutes}} Minuten. Bitte wählen Sie ein verfügbares Zeitfenster."
+      "off_slot_interval": "Buchungen an diesem Standort beginnen alle {{minutes}} Minuten. Bitte wählen Sie ein verfügbares Zeitfenster.",
+      "not_found": "Reservierung nicht gefunden."
     },
     "brand": {
       "accent_color_invalid": "Ungültiger Hexcode für die Akzentfarbe.",
@@ -505,7 +523,8 @@
       "date_exception_hours_required": "Sonderzeiten am {{date}} brauchen eine Öffnungs- und eine Schließzeit.",
       "booking_horizon_invalid": "Tage im Voraus müssen zwischen 0 und {{max}} liegen, oder leer für kein Limit.",
       "booking_notice_invalid": "Der Mindestvorlauf muss zwischen 1 und {{max}} Minuten liegen, oder leer für keinen.",
-      "online_party_size_invalid": "Die Grenzen der Gruppengröße online müssen von mindestens {{min}} bis höchstens {{max}} reichen, die kleinste zuerst."
+      "online_party_size_invalid": "Die Grenzen der Gruppengröße online müssen von mindestens {{min}} bis höchstens {{max}} reichen, die kleinste zuerst.",
+      "payment_policy_invalid": "Diese Zahlungsregel ist ungültig."
     },
     "social_link": {
       "label_required": "Die Bezeichnung des Social-Media-Links darf nicht leer sein.",
@@ -563,7 +582,14 @@
       "origin_invalid": "„{{origin}}“ ist keine Website-Adresse. Verwenden Sie die Form https://example.com.",
       "too_many_origins": "Höchstens {{max}} Websites können das Reservierungs-Widget zeigen."
     },
-    "network": "Netzwerkfehler."
+    "network": "Netzwerkfehler.",
+    "payment": {
+      "unavailable": "Zahlungen sind gerade nicht verfügbar. Bitte versuchen Sie es gleich noch einmal.",
+      "not_found": "Diese Reservierung hat weder Kartensicherung noch Anzahlung.",
+      "not_chargeable": "Für diese Reservierung ist keine Gebühr zu belasten.",
+      "not_releasable": "Für diese Reservierung gibt es nichts freizugeben oder zu erstatten.",
+      "refund_failed": "Stripe hat die Erstattung abgelehnt. Versuchen Sie es erneut oder erstatten Sie im Stripe-Dashboard."
+    }
   },
   "lookup": {
     "cancelModal": {
@@ -1034,7 +1060,25 @@
         "failedToCancel": "Die Buchung konnte nicht storniert werden.",
         "failedToRestore": "Die Buchung konnte nicht wiederhergestellt werden.",
         "failedToUpdate": "Die Buchung konnte nicht aktualisiert werden.",
-        "failedToPermanentlyDelete": "Die Buchung konnte nicht endgültig gelöscht werden."
+        "failedToPermanentlyDelete": "Die Buchung konnte nicht endgültig gelöscht werden.",
+        "payment": {
+          "cardHoldTitle": "Kartensicherung",
+          "depositTitle": "Anzahlung",
+          "pending": "Der Gast hat die Zahlung nicht abgeschlossen, die Reservierung ist daher noch nicht bestätigt.",
+          "held": "Karte hinterlegt für eine No-Show-Gebühr von {{amount}}.",
+          "paid": "Anzahlung von {{amount}} bezahlt. Mit der Rechnung verrechnen oder erstatten.",
+          "charged": "Gebühr von {{amount}} belastet.",
+          "released": "Kartensicherung aufgehoben. Es wurde nichts belastet.",
+          "refunded": "Anzahlung von {{amount}} erstattet.",
+          "needsAuthentication": "Die Belastung wurde abgelehnt, weil die Karte die Freigabe des Gastes verlangt. Bitten Sie ihn, vor Ort zu zahlen, oder erlassen Sie die Gebühr.",
+          "declined": "Die Belastung wurde abgelehnt ({{code}}). Versuchen Sie es erneut oder erlassen Sie die Gebühr.",
+          "charge": "{{amount}} belasten",
+          "waive": "Gebühr erlassen",
+          "refund": "Anzahlung erstatten",
+          "confirmCharge": "{{amount}} der Karte des Gastes belasten?",
+          "confirmRefund": "Anzahlung von {{amount}} erstatten?",
+          "confirmWaive": "Gebühr erlassen und Karte freigeben?"
+        }
       },
       "newBookingModal": {
         "closeFormLabel": "Formular für neue Buchung schließen",
@@ -2354,6 +2398,27 @@
           "title": "Konfigurieren · {{name}}",
           "saveButton": "Speichern"
         }
+      },
+      "paymentPolicy": {
+        "title": "Kartensicherung oder Anzahlung",
+        "modeLabel": "Online-Reservierungen",
+        "modeNone": "Keine Karte nötig",
+        "modeCardHold": "Kartensicherung (No-Shows belasten)",
+        "modeDeposit": "Anzahlung",
+        "cardHoldHint": "Der Gast hinterlegt eine Karte bei Stripe. Es wird nichts belastet, außer Sie belasten ein Nichterscheinen oder eine späte Stornierung.",
+        "depositHint": "Der Gast zahlt bei der Reservierung. Eine Stornierung vor der Frist wird automatisch erstattet.",
+        "perGuestLabel": "Betrag pro Gast",
+        "flatLabel": "Pauschalbetrag pro Reservierung",
+        "currencyLabel": "Währung",
+        "cutoffLabel": "Stornierungsfrist (Stunden)",
+        "cutoffHint": "Eine spätere Stornierung behält die Sicherung oder Anzahlung, damit Sie sie abrechnen.",
+        "minPartyLabel": "Ab Gruppengröße",
+        "summaryCardHold": "Kartensicherung · {{amount}} pro Gast + {{flat}}",
+        "summaryDeposit": "Anzahlung · {{amount}} pro Gast + {{flat}}",
+        "currencyBlocked": "Nicht gespeichert: Geben Sie einen dreistelligen Währungscode ein, z. B. eur.",
+        "amountBlocked": "Nicht gespeichert: Legen Sie einen Betrag pro Gast, einen Pauschalbetrag oder beides fest.",
+        "cutoffBlocked": "Nicht gespeichert: Die Frist muss eine ganze Stundenzahl bis 720 sein.",
+        "minPartyBlocked": "Nicht gespeichert: Die Gruppengröße muss zwischen 1 und 50 liegen."
       }
     },
     "sidebar": {

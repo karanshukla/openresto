@@ -154,6 +154,8 @@ export interface RestaurantDto {
   minOnlinePartySize?: number | null;
   /** Largest party that may book online; bigger parties are asked to get in touch. Null is no limit. */
   maxOnlinePartySize?: number | null;
+  /** Card hold or deposit asked of online guests; enforced only when `brand.paymentsEnabled`. */
+  paymentPolicy?: PaymentPolicyDto;
   sections: SectionDto[];
   /** Combinable-table groups defined for this restaurant (#271/#273). Empty/undefined when none. */
   groups?: TableGroupDto[];
@@ -198,4 +200,18 @@ export interface UpdateRestaurantRequest {
   menuUrl?: string | null;
   phoneNumber?: string | null;
   emailAddress?: string | null;
+}
+
+export type GuestPaymentMode = "None" | "CardHold" | "Deposit";
+
+/** A location's card-hold or deposit policy (#516). Amounts are in the currency's minor unit. */
+export interface PaymentPolicyDto {
+  mode: GuestPaymentMode;
+  amountPerGuest: number;
+  flatAmount: number;
+  /** Lower-case ISO 4217 code, e.g. "eur". */
+  currency?: string | null;
+  /** Parties below this book without paying; null applies to every party. */
+  minPartySize?: number | null;
+  cancellationCutoffHours: number;
 }

@@ -9,6 +9,8 @@ import HoldStatusBanner from "./HoldStatusBanner";
 import { useBookingDock, useHasBookingDock, usePublishBookingDock } from "./BookingDockContext";
 import { BookingTimesContent } from "./BookingTimesContent";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useBrand } from "@/context/BrandContext";
+import { formatMoney, paymentRequirementFor } from "@/utils/payment";
 import { getNowInTimezone, formatCurrentTimeInTimezone, isViewerInTimezone } from "@/utils/date";
 import { fmtDateString } from "@/utils/formatters";
 import { isValidEmail } from "@/utils/validation";
@@ -117,6 +119,8 @@ export default function BookingForm({
   // opens on a party size the server would turn away.
   const [seatsState, setSeats] = useState(() => clampPartySize(restaurant, initialSeats ?? 2));
   const seats = controlledSeats ?? seatsState;
+  const { paymentsEnabled } = useBrand();
+  const payment = paymentRequirementFor(restaurant, seats, paymentsEnabled);
   const changeSeats = (value: number) => (onSeatsChange ? onSeatsChange(value) : setSeats(value));
   const [submitting, setSubmitting] = useState(false);
   const [seatingOpen, setSeatingOpen] = useState(false);
@@ -354,6 +358,7 @@ export default function BookingForm({
           heldTableName,
           disabled: !isValid || submitting,
           submitting,
+          paysOnSubmit: payment !== null,
           onSubmit: dockedSubmit,
           onRefresh,
         }
@@ -460,6 +465,23 @@ export default function BookingForm({
 
   const gdprText = t("booking.form.gdprText");
 
+  const paymentNotice = payment && (
+    <ThemedText style={[styles.hint, { color: colors.muted }]}>
+      {payment.mode === "Deposit"
+        ? t("booking.form.depositNotice", {
+            amount: formatMoney(payment.amount, payment.currency),
+            count: payment.cancellationCutoffHours,
+          })
+        : t("booking.form.cardHoldNotice", {
+            amount: formatMoney(payment.amount, payment.currency),
+            count: payment.cancellationCutoffHours,
+          })}
+    </ThemedText>
+  );
+  const confirmLabel = payment
+    ? t("booking.form.continueToPaymentLabel")
+    : t("booking.form.confirmLabel");
+
   const confirmButton = (
     <Button
       onPress={handleSubmit}
@@ -467,7 +489,7 @@ export default function BookingForm({
       loading={submitting}
       accessibilityLabel={t("booking.form.confirmBookingLabel")}
     >
-      {submitting ? t("booking.form.confirmingLabel") : t("booking.form.confirmLabel")}
+      {submitting ? t("booking.form.confirmingLabel") : confirmLabel}
     </Button>
   );
 
@@ -564,6 +586,7 @@ export default function BookingForm({
     // well would put a second Confirm in the scroll behind the first.
     holdBanner: docked ? null : holdBanner,
     holdRequiredHint: docked ? null : holdRequiredHint,
+    paymentNotice,
     confirmButton: docked ? null : confirmButton,
     gdprText,
   };

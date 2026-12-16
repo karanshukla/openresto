@@ -87,7 +87,12 @@
       "timezoneHint": "Todos los horarios están en {{timezone}} (allí son actualmente las {{time}})",
       "walkInsOnlyReason": "Solo sin reserva",
       "partySizeMore": "{{count}} o más comensales",
-      "partyBelowMinNotice": "Las reservas en línea son para grupos de {{min}} o más personas. Para un grupo más pequeño, ven directamente o llámanos."
+      "partyBelowMinNotice": "Las reservas en línea son para grupos de {{min}} o más personas. Para un grupo más pequeño, ven directamente o llámanos.",
+      "continueToPaymentLabel": "Continuar al pago",
+      "cardHoldNotice_one": "Se necesita una tarjeta para garantizar esta reserva. No se cobra nada ahora; se cobrarán {{amount}} si no vienes o cancelas con menos de {{count}} hora de antelación.",
+      "cardHoldNotice_other": "Se necesita una tarjeta para garantizar esta reserva. No se cobra nada ahora; se cobrarán {{amount}} si no vienes o cancelas con menos de {{count}} horas de antelación.",
+      "depositNotice_one": "Un depósito de {{amount}} confirma esta reserva y se descuenta de la cuenta. Cancela con al menos {{count}} hora de antelación para un reembolso completo.",
+      "depositNotice_other": "Un depósito de {{amount}} confirma esta reserva y se descuenta de la cuenta. Cancela con al menos {{count}} horas de antelación para un reembolso completo."
     },
     "guestDetails": {
       "bookedUnder": "Reservado a nombre de {{name}}",
@@ -255,6 +260,18 @@
       "bookAnother": "Reservar otra mesa",
       "unavailable": "La reserva en línea no está disponible en este momento.",
       "viewBooking": "Ver la reserva"
+    },
+    "payment": {
+      "awaitingTitle": "Pendiente de pago",
+      "pendingCardHold": "Esta reserva se confirma en cuanto se guarde una tarjeta para garantizarla. Solo se cobran {{amount}} por no presentarse o cancelar tarde.",
+      "pendingDeposit": "Esta reserva se confirma en cuanto se pague el depósito de {{amount}}.",
+      "held_one": "Tarjeta guardada. Se cobrarán {{amount}} si no vienes o cancelas con menos de {{count}} hora de antelación.",
+      "held_other": "Tarjeta guardada. Se cobrarán {{amount}} si no vienes o cancelas con menos de {{count}} horas de antelación.",
+      "paid_one": "Depósito de {{amount}} pagado; se descuenta de la cuenta. Cancela con al menos {{count}} hora de antelación para un reembolso completo.",
+      "paid_other": "Depósito de {{amount}} pagado; se descuenta de la cuenta. Cancela con al menos {{count}} horas de antelación para un reembolso completo.",
+      "refunded": "Se ha reembolsado tu depósito de {{amount}}.",
+      "released": "Se ha liberado la garantía de la tarjeta. No se ha cobrado nada.",
+      "charged": "Se ha cobrado un cargo de {{amount}} a tu tarjeta."
     }
   },
   "common": {
@@ -427,7 +444,8 @@
       "too_soon": "Las reservas en línea necesitan al menos {{minutes}} minutos de antelación.",
       "party_below_online_min": "Las reservas en línea son para grupos de {{min}} o más personas.",
       "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor.",
-      "off_slot_interval": "Las reservas en este local comienzan cada {{minutes}} minutos. Elija un horario disponible."
+      "off_slot_interval": "Las reservas en este local comienzan cada {{minutes}} minutos. Elija un horario disponible.",
+      "not_found": "No se encontró la reserva."
     },
     "brand": {
       "accent_color_invalid": "Código hexadecimal de color de acento no válido.",
@@ -505,7 +523,8 @@
       "date_exception_hours_required": "El horario especial del {{date}} necesita una hora de apertura y de cierre.",
       "booking_horizon_invalid": "Los días de antelación deben estar entre 0 y {{max}}, o en blanco para sin límite.",
       "booking_notice_invalid": "La antelación mínima debe estar entre 1 y {{max}} minutos, o en blanco para ninguna.",
-      "online_party_size_invalid": "Los límites de tamaño del grupo en línea deben ir de al menos {{min}} a como máximo {{max}}, el más pequeño primero."
+      "online_party_size_invalid": "Los límites de tamaño del grupo en línea deben ir de al menos {{min}} a como máximo {{max}}, el más pequeño primero.",
+      "payment_policy_invalid": "Esa política de pago no es válida."
     },
     "social_link": {
       "label_required": "La etiqueta del enlace social no puede estar vacía.",
@@ -563,7 +582,14 @@
       "origin_invalid": "«{{origin}}» no es una dirección de sitio. Usa el formato https://example.com.",
       "too_many_origins": "Como máximo {{max}} sitios pueden mostrar el widget de reservas."
     },
-    "network": "Error de red."
+    "network": "Error de red.",
+    "payment": {
+      "unavailable": "Los pagos no están disponibles ahora mismo. Inténtalo de nuevo en unos momentos.",
+      "not_found": "Esta reserva no tiene garantía de tarjeta ni depósito.",
+      "not_chargeable": "Esta reserva no tiene ningún cargo que cobrar.",
+      "not_releasable": "Esta reserva no tiene nada que liberar ni reembolsar.",
+      "refund_failed": "Stripe rechazó el reembolso. Inténtalo de nuevo o reembolsa desde el panel de Stripe."
+    }
   },
   "lookup": {
     "cancelModal": {
@@ -1034,7 +1060,25 @@
         "failedToCancel": "No se pudo cancelar la reserva.",
         "failedToRestore": "No se pudo restaurar la reserva.",
         "failedToUpdate": "No se pudo actualizar la reserva.",
-        "failedToPermanentlyDelete": "No se pudo eliminar permanentemente la reserva."
+        "failedToPermanentlyDelete": "No se pudo eliminar permanentemente la reserva.",
+        "payment": {
+          "cardHoldTitle": "Garantía con tarjeta",
+          "depositTitle": "Depósito",
+          "pending": "El cliente no ha terminado de pagar, así que la reserva aún no está confirmada.",
+          "held": "Tarjeta guardada para un cargo por no presentarse de {{amount}}.",
+          "paid": "Depósito de {{amount}} pagado. Descuéntalo de la cuenta o reembólsalo.",
+          "charged": "Cargo de {{amount}} cobrado.",
+          "released": "Garantía liberada. No se ha cobrado nada.",
+          "refunded": "Depósito de {{amount}} reembolsado.",
+          "needsAuthentication": "El cargo fue rechazado porque la tarjeta necesita la aprobación del cliente. Pídele que pague en persona o anula el cargo.",
+          "declined": "El cargo fue rechazado ({{code}}). Inténtalo de nuevo o anula el cargo.",
+          "charge": "Cobrar {{amount}}",
+          "waive": "Anular cargo",
+          "refund": "Reembolsar depósito",
+          "confirmCharge": "¿Cobrar {{amount}} a la tarjeta del cliente?",
+          "confirmRefund": "¿Reembolsar el depósito de {{amount}}?",
+          "confirmWaive": "¿Anular el cargo y liberar la tarjeta?"
+        }
       },
       "newBookingModal": {
         "closeFormLabel": "Cerrar el formulario de nueva reserva",
@@ -2354,6 +2398,27 @@
           "title": "Configurar · {{name}}",
           "saveButton": "Guardar"
         }
+      },
+      "paymentPolicy": {
+        "title": "Garantía con tarjeta o depósito",
+        "modeLabel": "Reservas en línea",
+        "modeNone": "Sin tarjeta",
+        "modeCardHold": "Garantía con tarjeta (cobrar no presentados)",
+        "modeDeposit": "Depósito",
+        "cardHoldHint": "El cliente guarda una tarjeta en Stripe. No se cobra nada salvo que cobres una ausencia o una cancelación tardía.",
+        "depositHint": "El cliente paga al reservar. Cancelar antes del plazo lo reembolsa automáticamente.",
+        "perGuestLabel": "Importe por persona",
+        "flatLabel": "Importe fijo por reserva",
+        "currencyLabel": "Moneda",
+        "cutoffLabel": "Plazo de cancelación (horas)",
+        "cutoffHint": "Cancelar más tarde conserva la garantía o el depósito para que lo resuelvas tú.",
+        "minPartyLabel": "A partir de (personas)",
+        "summaryCardHold": "Garantía con tarjeta · {{amount}} por persona + {{flat}}",
+        "summaryDeposit": "Depósito · {{amount}} por persona + {{flat}}",
+        "currencyBlocked": "No guardado: introduce un código de moneda de tres letras, como eur.",
+        "amountBlocked": "No guardado: indica un importe por persona, un importe fijo o ambos.",
+        "cutoffBlocked": "No guardado: el plazo debe ser un número entero de horas, hasta 720.",
+        "minPartyBlocked": "No guardado: el número de personas debe estar entre 1 y 50."
       }
     },
     "sidebar": {
