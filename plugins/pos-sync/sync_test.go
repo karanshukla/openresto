@@ -518,3 +518,25 @@ func TestManifest_DeclaresEverySettingTheAgentReads(t *testing.T) {
 		t.Errorf("transport = %s", m.Transport)
 	}
 }
+
+func TestCheckCommand_ShowsMappingAndChangesNothing(t *testing.T) {
+	a, f, pos := setup(t, config{Tables: map[string]string{"T7": "Table 7"}}, booking{ID: 1, TableID: intp(7), Date: t0})
+	pos.checks = []posCheck{
+		{ID: "a", TableKey: "T7", OpenedAt: t0, Paid: true},
+		{ID: "b", TableKey: "Patio 3", OpenedAt: t0},
+		{ID: "c", TableKey: "Patio 3", OpenedAt: t0, Voided: true},
+	}
+	var out strings.Builder
+	if err := runCheck(context.Background(), &out, a, checkLookback); err != nil {
+		t.Fatal(err)
+	}
+	s := out.String()
+	for _, want := range []string{`"T7"`, "-> Table 7 (#7)", "1 of 3 checks map", `"Patio 3" (2 checks)`, "19:00"} {
+		if !strings.Contains(s, want) {
+			t.Errorf("output lacks %q:\n%s", want, s)
+		}
+	}
+	if len(f.posts) != 0 || !pos.since[0].Equal(t0.Add(-checkLookback)) {
+		t.Fatalf("posts = %v since = %v", f.posts, pos.since)
+	}
+}

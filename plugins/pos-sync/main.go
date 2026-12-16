@@ -45,7 +45,6 @@ const (
 	defaultPollInterval = 30 * time.Second
 	minPollInterval     = 15 * time.Second
 	defaultSquareURL    = "https://connect.squareup.com"
-	defaultSquareVer    = "2025-01-23"
 )
 
 func isHTTPSOrigin(raw string) bool {
@@ -120,11 +119,7 @@ func buildSource(c config, client *http.Client) (posSource, error) {
 		if base == "" {
 			base = defaultSquareURL
 		}
-		ver := c.Square.Version
-		if ver == "" {
-			ver = defaultSquareVer
-		}
-		return &squareSource{baseURL: strings.TrimRight(base, "/"), locationID: c.Square.LocationID, token: token, version: ver, client: client}, nil
+		return &squareSource{baseURL: strings.TrimRight(base, "/"), locationID: c.Square.LocationID, token: token, version: c.Square.Version, client: client}, nil
 	case "toast":
 		secret, err := readSecret(c.Toast.ClientSecretFile, "Toast client secret")
 		if err != nil {
@@ -150,10 +145,11 @@ func loadConfig(path string) (config, error) {
 }
 
 func main() {
-	if len(os.Args) != 2 {
-		log.Fatal("usage: openresto-pos-agent CONFIG.json")
+	check := len(os.Args) == 3 && os.Args[1] == "--check"
+	if len(os.Args) != 2 && !check {
+		log.Fatal("usage: openresto-pos-agent [--check] CONFIG.json")
 	}
-	c, err := loadConfig(os.Args[1])
+	c, err := loadConfig(os.Args[len(os.Args)-1])
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -165,6 +161,14 @@ func main() {
 	src, err := buildSource(c, client)
 	if err != nil {
 		log.Fatal(err)
+	}
+	resto := &openresto{base: strings.TrimRight(c.Server, "/"), token: token, client: client}
+	if check {
+		a := &agent{cfg: c, resto: resto, pos: src, now: time.Now}
+		if err := runCheck(context.Background(), os.Stdout, a, checkLookback); err != nil {
+			log.Fatal(err)
+		}
+		return
 	}
 	if err := os.MkdirAll(c.StateDir, 0700); err != nil {
 		log.Fatal("cannot create state directory")
@@ -185,7 +189,7 @@ func main() {
 	}
 	a := &agent{
 		cfg:      c,
-		resto:    &openresto{base: strings.TrimRight(c.Server, "/"), token: token, client: client},
+		resto:    resto,
 		pos:      src,
 		journal:  j,
 		interval: interval,

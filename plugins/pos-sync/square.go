@@ -37,7 +37,6 @@ func (s *squareSource) Fetch(ctx context.Context, since, until time.Time) ([]pos
 	for page := 0; page < squareMaxPages; page++ {
 		body := map[string]any{
 			"location_ids": []string{s.locationID},
-			"limit":        500,
 			"query": map[string]any{
 				"filter": map[string]any{
 					"state_filter": map[string]any{"states": []string{"OPEN", "COMPLETED", "CANCELED"}},
@@ -101,7 +100,10 @@ func (s *squareSource) post(ctx context.Context, path string, body, out any) err
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+s.token)
-	req.Header.Set("Square-Version", s.version)
+	// Without the header Square uses the version pinned to the seller's own application.
+	if s.version != "" {
+		req.Header.Set("Square-Version", s.version)
+	}
 	req.Header.Set("Content-Type", "application/json")
 	resp, err := s.client.Do(req)
 	if err != nil {

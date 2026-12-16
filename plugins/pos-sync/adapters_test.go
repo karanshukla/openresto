@@ -172,7 +172,7 @@ func TestToast_PaidByPaymentStatus_NotClosedDate(t *testing.T) {
 			t.Errorf("check %d = %+v, want %+v", i, g, w)
 		}
 	}
-	if q := f.queries[0]; q != "endDate=2026-12-12T18%3A01%3A00.000%2B0000&page=1&pageSize=100&startDate=2026-12-12T18%3A00%3A00.000%2B0000" {
+	if q := f.queries[0]; q != "endDate=2026-12-12T18%3A01%3A00.000Z&page=1&pageSize=100&startDate=2026-12-12T18%3A00%3A00.000Z" {
 		t.Errorf("ordersBulk query = %s", q)
 	}
 }
@@ -213,5 +213,21 @@ func TestToast_ReusesTheTokenAndLogsInAgainAfter401(t *testing.T) {
 	}
 	if f.logins != 2 {
 		t.Fatalf("logins = %d, want 2", f.logins)
+	}
+}
+
+func TestSquare_OmitsTheVersionHeaderUnlessPinned(t *testing.T) {
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got = append(got, r.Header.Get("Square-Version"))
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer srv.Close()
+	s := &squareSource{baseURL: srv.URL, locationID: "L", token: "x", client: srv.Client()}
+	if _, err := s.Fetch(context.Background(), t0, t0); err != nil {
+		t.Fatal(err)
+	}
+	if got[0] != "" {
+		t.Fatalf("Square-Version = %q, want none", got[0])
 	}
 }

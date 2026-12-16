@@ -65,6 +65,7 @@ type floor struct {
 	restaurantID int
 	loc          *time.Location
 	tablesByName map[string]int
+	tableNames   map[int]string
 	groupMembers map[int]map[int]bool
 	fetchedAt    time.Time
 }
@@ -78,11 +79,12 @@ func newFloor(id int, r restaurantInfo, now time.Time) *floor {
 	if err != nil {
 		loc = time.UTC
 	}
-	f := &floor{restaurantID: id, loc: loc, tablesByName: map[string]int{}, groupMembers: map[int]map[int]bool{}, fetchedAt: now}
+	f := &floor{restaurantID: id, loc: loc, tablesByName: map[string]int{}, tableNames: map[int]string{}, groupMembers: map[int]map[int]bool{}, fetchedAt: now}
 	for _, s := range r.Sections {
 		for _, t := range s.Tables {
 			if n := normalizeName(t.Name); n != "" {
 				f.tablesByName[n] = t.ID
+				f.tableNames[t.ID] = t.Name
 			}
 		}
 	}
@@ -111,6 +113,7 @@ type agent struct {
 	floor    *floor
 	interval time.Duration
 	now      func() time.Time
+	unmapped map[string]bool
 }
 
 var errNoLocation = errors.New("plugin is not scoped to a location; reinstall it for one location in OpenResto")
@@ -135,6 +138,18 @@ func (a *agent) tableFor(key string) (int, bool) {
 	}
 	id, ok := a.floor.tablesByName[normalizeName(name)]
 	return id, ok
+}
+
+// noteUnmapped logs each POS table that resolves to nothing once per run, so an owner building
+// the mapping can see what the POS calls its tables.
+func (a *agent) noteUnmapped(key string) {
+	if a.unmapped == nil {
+		a.unmapped = map[string]bool{}
+	}
+	if !a.unmapped[key] {
+		a.unmapped[key] = true
+		log.Printf("POS table %q maps to no OpenResto table; its checks are ignored", key)
+	}
 }
 
 type dayCache map[string][]booking
@@ -237,6 +252,7 @@ func (a *agent) reconcile(ctx context.Context, c posCheck, s settings, cache day
 	if l == nil {
 		tableID, ok := a.tableFor(c.TableKey)
 		if !ok {
+			a.noteUnmapped(c.TableKey)
 			return
 		}
 		candidates, err := a.bookingsAround(ctx, c.OpenedAt, cache)

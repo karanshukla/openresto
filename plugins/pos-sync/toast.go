@@ -53,6 +53,8 @@ const (
 	toastMaxPages      = 50
 	toastTablesRefresh = time.Hour
 	toastTimeLayout    = "2006-01-02T15:04:05.000-0700"
+	// Toast's ordersBulk examples send UTC with a literal Z; the agent always queries in UTC.
+	toastQueryLayout = "2006-01-02T15:04:05.000Z"
 )
 
 func (t *toastSource) clock() time.Time {
@@ -76,8 +78,8 @@ func (t *toastSource) Fetch(ctx context.Context, since, until time.Time) ([]posC
 	var out []posCheck
 	for page := 1; page <= toastMaxPages; page++ {
 		q := url.Values{}
-		q.Set("startDate", since.UTC().Format(toastTimeLayout))
-		q.Set("endDate", until.UTC().Format(toastTimeLayout))
+		q.Set("startDate", since.UTC().Format(toastQueryLayout))
+		q.Set("endDate", until.UTC().Format(toastQueryLayout))
 		q.Set("pageSize", strconv.Itoa(toastPageSize))
 		q.Set("page", strconv.Itoa(page))
 		var orders []toastOrder

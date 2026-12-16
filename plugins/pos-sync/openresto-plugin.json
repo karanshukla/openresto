@@ -7,10 +7,18 @@
   "author": "OpenResto",
   "homepageUrl": "https://github.com/karanshukla/openresto/tree/main/plugins/pos-sync",
   "transport": "pull",
-  "events": ["booking.status_changed"],
+  "events": [
+    "booking.status_changed"
+  ],
   "scopes": [
-    { "resource": "bookings", "access": "read" },
-    { "resource": "bookings", "access": "write" }
+    {
+      "resource": "bookings",
+      "access": "read"
+    },
+    {
+      "resource": "bookings",
+      "access": "write"
+    }
   ],
   "configSchema": [
     {
@@ -51,6 +59,7 @@
     "Save the one-time API key to a root-only file (mode 0600) on the machine that will run openresto-pos-agent.",
     "Create a Square personal access token, or Toast Standard API Access credentials, and save the secret to its own root-only file.",
     "Copy config.example.json, set vendor, your OpenResto origin, the POS ids and the table mapping, then start openresto-pos-agent.",
+    "Run openresto-pos-agent --check to see which POS tables map to which OpenResto tables.",
     "Turn on Dry run and Enable the plugin, open and pay a test check, and check the agent log names the right booking.",
     "Turn Dry run off."
   ]

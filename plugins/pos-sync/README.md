@@ -49,9 +49,10 @@ use Toast's `closedDate`, which Toast only sets at the nightly closeout for unti
 
 ## Setup
 
-1. In **Admin → Settings → API & Plugins**, choose **Import manifest** and upload
-   [`openresto-plugin.json`](./openresto-plugin.json). Install it **for one location**. It asks for
-   `bookings:read` and `bookings:write`, and no guest data.
+1. In **Admin → Settings → API & Plugins**, find **POS Sync (Square / Toast)** in the built-in
+   catalog and install it **for one location**. It asks for `bookings:read` and `bookings:write`,
+   and no guest data. Like every plugin it installs disabled. (The same manifest is in
+   [`openresto-plugin.json`](./openresto-plugin.json) for **Import manifest**.)
 2. Save the one-time API key to a root-only file, e.g. `/etc/openresto-pos-agent/token` (mode 0600).
 3. Get your POS credentials and save the secret to its own root-only file:
    - **Square**: create an application in the [Developer Console](https://developer.squareup.com/apps),
@@ -65,17 +66,25 @@ use Toast's `closedDate`, which Toast only sets at the nightly closeout for unti
    `/etc/openresto-pos-agent/config.json` and fill it in. Map every POS table you want automated
    under `tables` (POS name → OpenResto table name, both case-insensitive), or set
    `matchTablesByName` if they already share names.
-5. Build and start the agent:
+5. Check the mapping before anything runs for real. This reads the last 12 hours from the POS,
+   lists each check with the table the agent would use, and changes nothing:
 
    ```sh
    go build -trimpath -o openresto-pos-agent .
+   ./openresto-pos-agent --check /etc/openresto-pos-agent/config.json
+   ```
+
+   Any POS table listed under "no mapping" is ignored until you add it to `tables`.
+6. Start the agent:
+
+   ```sh
    ./openresto-pos-agent /etc/openresto-pos-agent/config.json
    ```
 
    or install [`systemd/openresto-pos-agent.service`](./systemd/openresto-pos-agent.service)
    (switch its `square` credential line to `toast` for Toast) and
    `systemctl enable --now openresto-pos-agent`.
-6. In OpenResto, turn on **Dry run** and **Enable** the plugin. Open and pay a check on a mapped
+7. In OpenResto, turn on **Dry run** and **Enable** the plugin. Open and pay a check on a mapped
    table and look for `dry run: would mark booking …` in the agent log. Then turn Dry run off.
 
 While the plugin is disabled the agent does nothing and skips what happened meanwhile, so
@@ -93,7 +102,7 @@ enabling it never replays a backlog.
 | `matchTablesByName` | Automate POS tables whose name matches an OpenResto table |
 | `tables` | POS table (Square ticket name, Toast table name) → OpenResto table name |
 | `square.locationId`, `square.tokenFile` | Square location and access token file |
-| `square.baseUrl`, `square.squareVersion` | Optional: `https://connect.squareupsandbox.com` for the sandbox; API version pin |
+| `square.baseUrl`, `square.squareVersion` | Optional: `https://connect.squareupsandbox.com` for the sandbox; an API version to pin (by default Square uses the version set on your application) |
 | `toast.baseUrl`, `toast.restaurantGuid`, `toast.clientId`, `toast.clientSecretFile` | Toast API hostname, location and credentials |
 
 ## Not verified yet
@@ -101,9 +110,14 @@ enabling it never replays a backlog.
 The tests run against fakes of both APIs built from their documentation. Neither has been run
 against a real account:
 
-- **Square**: whether Square for Restaurants gives a table's open ticket a ticket name that
-  matches the table (the open question in #459). If it doesn't, Square can't be automated
-  per table with this agent.
+- **Square, table names**: whether Square for Restaurants gives a table's open ticket a ticket
+  name that matches the table (the open question in #459). If it doesn't, Square can't be
+  automated per table with this agent. `--check` shows what the ticket names are.
+- **Square, open tickets**: Square documents that the Orders API returns orders "originated and
+  completed" on Square Point of Sale, but not whether a ticket that is still open shows up. If it
+  doesn't, the agent first sees each check when it is paid. It then seats and finishes the
+  booking together, so Finished still works, but nothing marks the party Seated when they sit
+  down. `--check` during service shows whether open checks appear.
 - **Toast**: Standard API Access needs a US restaurant on a paid plan.
 
 If you run either, please report on #459, including a dry-run log.

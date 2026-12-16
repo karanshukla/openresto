@@ -8,10 +8,7 @@ OpenResto supports out-of-process plugins over two delivery transports:
 ## Built-in plugins
 
 - **[Receipt Printer](./receipt-printer/README.md)** (`receipt-printer`): Official Go pull agent for printing localized 58 mm / 80 mm reservation tickets to local ESC/POS thermal printers over TCP. Ships in OpenResto's built-in plugin catalog (`Admin → Settings → API & Plugins`). Runs in production at [Eilanderij Kolhorn](https://www.eilanderij.nl).
-
-## More plugins
-
-- **[POS Sync](./pos-sync/README.md)** (`pos-sync`): Go pull agent that marks bookings Seated when a check opens on their table in Square or Toast, and Finished when it is paid. Read-only on the POS. Install it with **Import manifest**; it is not in the built-in catalog yet.
+- **[POS Sync](./pos-sync/README.md)** (`pos-sync`): Go pull agent that marks bookings Seated when a check opens on their table in Square or Toast, and Finished when it is paid. Read-only on the POS. Ships in the built-in catalog.
 
 ## Building & sharing a third-party plugin (`openresto-plugin.json`)
 
