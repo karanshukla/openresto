@@ -86,32 +86,20 @@ export async function saveEmailSettings(
     () => patch("/admin/email-settings", data),
     i18n.t("admin.settings.emailSettings.saveFailed")
   );
-  if (result?.ok && result.data.message === "Email settings saved.") {
-    return {
-      ok: true,
-      data: { ...result.data, message: i18n.t("admin.settings.emailSettings.savedMessage") },
-    };
-  }
-  return result;
+  if (!result?.ok) return result;
+  return { ok: true, data: { message: i18n.t("admin.settings.emailSettings.savedMessage") } };
 }
 
 export async function testEmailConnection(): Promise<{ ok: boolean; message: string }> {
   try {
     const res = await post("/admin/email-settings/test");
-    const data = await res.json();
     if (!res.ok) {
       return {
         ok: false,
-        message: apiErrorMessage(data, i18n.t("admin.settings.smtpTest.failFallback")),
+        message: apiErrorMessage(await res.json(), i18n.t("admin.settings.smtpTest.failFallback")),
       };
     }
-    return {
-      ok: true,
-      message:
-        data.message === "Connection successful."
-          ? i18n.t("admin.settings.smtpTest.connectionSuccessMessage")
-          : data.message,
-    };
+    return { ok: true, message: i18n.t("admin.settings.smtpTest.connectionSuccessMessage") };
   } catch {
     return { ok: false, message: i18n.t("errors.network") };
   }

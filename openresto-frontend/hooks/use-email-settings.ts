@@ -164,7 +164,6 @@ export interface EmailProvider {
   name: string;
   host: string;
   port: number;
-  hint: string;
   icon: "mail-outline" | "mail-open-outline" | "cog-outline";
 }
 
@@ -174,7 +173,6 @@ export const EMAIL_PROVIDERS: EmailProvider[] = [
     name: "Gmail",
     host: "smtp.gmail.com",
     port: 587,
-    hint: "Use an app password",
     icon: "mail-outline",
   },
   {
@@ -182,7 +180,6 @@ export const EMAIL_PROVIDERS: EmailProvider[] = [
     name: "Outlook 365",
     host: "smtp.office365.com",
     port: 587,
-    hint: "Modern auth",
     icon: "mail-open-outline",
   },
   {
@@ -190,7 +187,6 @@ export const EMAIL_PROVIDERS: EmailProvider[] = [
     name: "Custom SMTP",
     host: "",
     port: 587,
-    hint: "Your own host",
     icon: "cog-outline",
   },
 ];
