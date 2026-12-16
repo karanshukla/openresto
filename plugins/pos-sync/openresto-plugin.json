@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "id": "pos-sync",
+  "name": "POS Sync (Square / Toast)",
+  "version": "0.1.0",
+  "description": "Marks bookings Seated when a check opens on their table in Square or Toast, and Finished when it is paid. Read-only on the POS; an outbound pull agent on your side holds the POS credentials.",
+  "author": "OpenResto",
+  "homepageUrl": "https://github.com/karanshukla/openresto/tree/main/plugins/pos-sync",
+  "transport": "pull",
+  "events": ["booking.status_changed"],
+  "scopes": [
+    { "resource": "bookings", "access": "read" },
+    { "resource": "bookings", "access": "write" }
+  ],
+  "configSchema": [
+    {
+      "key": "seatOnCheckOpen",
+      "label": "Seat when a check opens",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": true,
+      "helpText": "A check opened on a mapped table marks that table's due booking Seated."
+    },
+    {
+      "key": "finishOnCheckPaid",
+      "label": "Finish when the check is paid",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": true,
+      "helpText": "Paying the last open check for a booking marks it Finished, which frees the table."
+    },
+    {
+      "key": "matchWindowMinutes",
+      "label": "Early check window (minutes)",
+      "type": "number",
+      "required": false,
+      "defaultValue": 30,
+      "helpText": "How long before a booking's start a check on its table still counts as that party's (0-180)."
+    },
+    {
+      "key": "dryRun",
+      "label": "Dry run",
+      "type": "boolean",
+      "required": false,
+      "defaultValue": false,
+      "helpText": "Log what the agent would change without changing any booking. Use it to check your table mapping."
+    }
+  ],
+  "setupSteps": [
+    "Install this plugin for one location. The agent only acts on that location's bookings.",
+    "Save the one-time API key to a root-only file (mode 0600) on the machine that will run openresto-pos-agent.",
+    "Create a Square personal access token, or Toast Standard API Access credentials, and save the secret to its own root-only file.",
+    "Copy config.example.json, set vendor, your OpenResto origin, the POS ids and the table mapping, then start openresto-pos-agent.",
+    "Turn on Dry run and Enable the plugin, open and pay a test check, and check the agent log names the right booking.",
+    "Turn Dry run off."
+  ]
+}

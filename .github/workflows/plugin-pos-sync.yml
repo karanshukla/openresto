@@ -1,0 +1,51 @@
+name: POS Sync Plugin
+
+on:
+  pull_request:
+    paths:
+      - "plugins/pos-sync/**"
+      - ".github/workflows/plugin-pos-sync.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "plugins/pos-sync/**"
+      - ".github/workflows/plugin-pos-sync.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: plugins/pos-sync
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: "1.24"
+          cache: false
+      - name: Run tests with race detector
+        run: go test -race ./...
+      - name: Run go vet
+        run: go vet ./...
+      - name: Cross-compile binaries
+        run: |
+          for target in linux/amd64 linux/arm64 windows/amd64 darwin/arm64; do
+            GOOS=${target%/*} GOARCH=${target#*/} CGO_ENABLED=0 go build -trimpath -o /tmp/agent-${target%/*}-${target#*/} .
+          done
+      - name: Stage Linux binaries
+        run: |
+          mkdir -p /tmp/pos-sync-artifacts
+          cp /tmp/agent-linux-amd64 /tmp/pos-sync-artifacts/openresto-pos-agent-linux-amd64
+          cp /tmp/agent-linux-arm64 /tmp/pos-sync-artifacts/openresto-pos-agent-linux-arm64
+          cp config.example.json config.toast.example.json openresto-plugin.json systemd/openresto-pos-agent.service /tmp/pos-sync-artifacts/
+          cd /tmp/pos-sync-artifacts
+          sha256sum openresto-pos-agent-linux-* > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pos-sync-plugin-artifacts
+          path: /tmp/pos-sync-artifacts/
+          retention-days: 7
