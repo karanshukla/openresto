@@ -720,12 +720,12 @@ describe("saveEmailSettings", () => {
     sendRestaurantBookingAlerts: false,
   };
 
-  it("patches email settings and returns response", async () => {
+  it("patches email settings and returns the localized confirmation", async () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ message: "Saved" }) });
 
     const result = await saveEmailSettings(data);
 
-    expect(result).toEqual({ ok: true, data: { message: "Saved" } });
+    expect(result).toEqual({ ok: true, data: { message: "Email settings saved." } });
     const [url, opts] = mockFetch.mock.calls[0];
     expect(url).toContain("/api/admin/email-settings");
     expect(opts.method).toBe("PATCH");
@@ -754,7 +754,7 @@ describe("localized SMTP API responses", () => {
     await i18n.changeLanguage("en");
   });
 
-  it("translates known success responses and preserves SMTP diagnostic details", async () => {
+  it("translates success responses and preserves SMTP diagnostic details", async () => {
     await i18n.changeLanguage("nl");
     mockFetch.mockResolvedValueOnce({
       ok: true,
@@ -797,7 +797,7 @@ describe("localized SMTP API responses", () => {
 });
 
 describe("testEmailConnection", () => {
-  it("returns ok true with message on success", async () => {
+  it("returns the localized confirmation on success, whatever the server's wording", async () => {
     mockFetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({ message: "Connection OK" }),
@@ -805,7 +805,7 @@ describe("testEmailConnection", () => {
 
     const result = await testEmailConnection();
 
-    expect(result).toEqual({ ok: true, message: "Connection OK" });
+    expect(result).toEqual({ ok: true, message: "Connection successful." });
     expect(mockFetch.mock.calls[0][0]).toContain("/api/admin/email-settings/test");
     expect(mockFetch.mock.calls[0][1].method).toBe("POST");
   });
