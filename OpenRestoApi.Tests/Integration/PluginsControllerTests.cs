@@ -229,6 +229,35 @@ public sealed class PluginsControllerTests(TestWebAppFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task PluginCatalog_ListsPosSync_AndInstallsItDisabled()
+    {
+        using HttpClient owner = factory.CreateAuthenticatedClient();
+
+        List<PluginCatalogItemDto> catalog = (await owner.GetFromJsonAsync<List<PluginCatalogItemDto>>("/api/admin/plugins/catalog", JsonOptions))!;
+        PluginCatalogItemDto? pos = catalog.FirstOrDefault(c => c.Manifest.Id == BuiltInPluginCatalog.PosSyncId);
+        Assert.NotNull(pos);
+        Assert.True(pos.BuiltIn);
+
+        using HttpResponseMessage installRes = await owner.PostAsJsonAsync("/api/admin/plugins/import", new ImportPluginManifestRequest
+        {
+            CatalogId = BuiltInPluginCatalog.PosSyncId,
+        });
+        Assert.Equal(HttpStatusCode.Created, installRes.StatusCode);
+        PluginCredentialsDto installed = (await installRes.Content.ReadFromJsonAsync<PluginCredentialsDto>(JsonOptions))!;
+        Assert.Equal(BuiltInPluginCatalog.PosSyncId, installed.Plugin.ManifestId);
+        Assert.False(installed.Plugin.Enabled);
+
+        // The agent reads its settings from /self and reads and moves bookings with its own key.
+        using HttpClient agent = CreateApiKeyClient(installed.ApiKey);
+        PluginSelfDto self = (await agent.GetFromJsonAsync<PluginSelfDto>("/api/plugins/v1/self", JsonOptions))!;
+        Assert.False(self.Enabled);
+        Assert.True(self.Config!["seatOnCheckOpen"].GetBoolean());
+        Assert.False(self.Config!["dryRun"].GetBoolean());
+        Assert.Equal(HttpStatusCode.OK, (await agent.GetAsync("/api/Admin/bookings")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await agent.PostAsJsonAsync("/api/Admin/bookings/999999/status", new { status = "Seated" })).StatusCode);
+    }
+
+    [Fact]
     public async Task PluginCatalog_AndManifestImportExport_WorkEndToEnd()
     {
         using HttpClient owner = factory.CreateAuthenticatedClient();

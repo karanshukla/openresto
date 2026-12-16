@@ -1,0 +1,13 @@
+{
+  "server": "https://reservations.example.org",
+  "tokenFile": "/run/credentials/openresto-pos-agent.service/token",
+  "stateDir": "/var/lib/openresto-pos-agent",
+  "vendor": "toast",
+  "matchTablesByName": true,
+  "toast": {
+    "baseUrl": "https://ws-api.toasttab.com",
+    "restaurantGuid": "00000000-0000-0000-0000-000000000000",
+    "clientId": "your-standard-api-client-id",
+    "clientSecretFile": "/run/credentials/openresto-pos-agent.service/toast"
+  }
+}

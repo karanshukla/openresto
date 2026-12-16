@@ -1,0 +1,30 @@
+[Unit]
+Description=OpenResto POS sync plugin agent (Square / Toast)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=openresto-pos-agent
+StateDirectoryMode=0700
+LoadCredential=token:/etc/openresto-pos-agent/token
+# The POS secret. For Toast use toast:/etc/openresto-pos-agent/toast instead; a missing file stops the unit.
+LoadCredential=square:/etc/openresto-pos-agent/square
+ExecStart=/usr/local/bin/openresto-pos-agent /etc/openresto-pos-agent/config.json
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Added
+
+- POS Sync plugin (`plugins/pos-sync`): a pull agent that marks bookings Seated when a check opens on their table in Square or Toast and Finished when it is paid. Read-only on the POS. Listed in the built-in plugin catalog and, like every plugin, installs disabled. ([#459](https://github.com/karanshukla/openresto/issues/459))
+
 ## [2.8.0] - 2026-12-02
 
 ### Added

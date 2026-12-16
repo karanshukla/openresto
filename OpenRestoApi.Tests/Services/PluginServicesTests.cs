@@ -373,6 +373,51 @@ public sealed class PluginServicesTests
     }
 
     [Fact]
+    public void BuiltInCatalog_ContainsValidPosSyncManifest_WithoutGuestAccess()
+    {
+        (string Category, PluginManifestDto Manifest)? pos = BuiltInPluginCatalog.FindById(BuiltInPluginCatalog.PosSyncId);
+        Assert.NotNull(pos);
+        Assert.Equal("pos", pos.Value.Category);
+
+        ValidatePluginManifestResponse result = PluginManifestValidator.ValidateManifest(pos.Value.Manifest);
+        Assert.True(result.Valid, string.Join("; ", result.Errors));
+        Assert.False(result.IncludesGuestPii);
+        Assert.Equal("pull", result.Manifest!.Transport);
+        Assert.Contains(result.Manifest.Scopes, s => s.Resource == ApiKeyScopes.Bookings && s.Access == ApiKeyScopes.Write);
+
+        Dictionary<string, JsonElement>? defaults = PluginManifestValidator.ValidateAndNormalizeConfig(
+            pos.Value.Manifest, null, applyDefaults: true);
+        Assert.NotNull(defaults);
+        Assert.True(defaults["seatOnCheckOpen"].GetBoolean());
+        Assert.True(defaults["finishOnCheckPaid"].GetBoolean());
+        Assert.Equal(30, defaults["matchWindowMinutes"].GetInt32());
+        Assert.False(defaults["dryRun"].GetBoolean());
+    }
+
+    /// <summary>
+    /// The catalog entry and plugins/pos-sync/openresto-plugin.json describe the same plugin: one
+    /// is what the admin installs, the other is what the agent's README and Import manifest use.
+    /// </summary>
+    [Fact]
+    public void BuiltInCatalog_PosSync_MatchesTheShippedManifest()
+    {
+        DirectoryInfo? dir = new(AppContext.BaseDirectory);
+        while (dir is not null && !File.Exists(Path.Combine(dir.FullName, "openresto.sln")))
+        {
+            dir = dir.Parent;
+        }
+        Assert.NotNull(dir);
+        string json = File.ReadAllText(Path.Combine(dir.FullName, "plugins", "pos-sync", "openresto-plugin.json"));
+
+        ValidatePluginManifestResponse shipped = PluginManifestValidator.ParseAndValidate(json);
+        Assert.True(shipped.Valid, string.Join("; ", shipped.Errors));
+        PluginManifestDto catalog = BuiltInPluginCatalog.FindById(BuiltInPluginCatalog.PosSyncId)!.Value.Manifest;
+        PluginManifestDto file = shipped.Manifest!;
+
+        Assert.Equal(PluginManifestValidator.Serialize(catalog), PluginManifestValidator.Serialize(file));
+    }
+
+    [Fact]
     public void ManifestValidator_RejectsInvalidManifestsAndEnforcesConfigSchema()
     {
         ValidatePluginManifestResponse badVersion = PluginManifestValidator.ParseAndValidate(

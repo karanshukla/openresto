@@ -1,0 +1,17 @@
+{
+  "server": "https://reservations.example.org",
+  "tokenFile": "/run/credentials/openresto-pos-agent.service/token",
+  "stateDir": "/var/lib/openresto-pos-agent",
+  "vendor": "square",
+  "pollIntervalSeconds": 30,
+  "matchTablesByName": false,
+  "tables": {
+    "Table 7": "Table 7",
+    "T8": "Table 8",
+    "Patio 1": "Terrace 1"
+  },
+  "square": {
+    "locationId": "L1234567890AB",
+    "tokenFile": "/run/credentials/openresto-pos-agent.service/square"
+  }
+}
