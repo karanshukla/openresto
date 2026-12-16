@@ -41,7 +41,8 @@ public class AdminService(
     INotificationQueue? notificationQueue = null,
     IAuditScope? audit = null,
     ICurrentUserService? currentUser = null,
-    IPluginEventPublisher? pluginEvents = null)
+    IPluginEventPublisher? pluginEvents = null,
+    BookingPaymentService? payments = null)
 {
     /// <summary>
     /// Castle's generated proxy constructors drop default values, so a Moq class mock reaches only
@@ -73,6 +74,7 @@ public class AdminService(
     private readonly IEmailService _emailService = emailService;
     private readonly BrandService? _brandService = brandService;
     private readonly INotificationQueue? _notificationQueue = notificationQueue;
+    private readonly BookingPaymentService? _payments = payments;
 
     public virtual async Task<AdminOverviewDto> GetOverviewAsync()
     {
@@ -449,6 +451,10 @@ public class AdminService(
         booking.IsCancelled = true;
         booking.CancelledAt = DateTime.UtcNow;
         await _bookingRepository.UpdateAsync(booking);
+        if (_payments is not null)
+        {
+            await _payments.SettleCancellationAsync(booking);
+        }
 
         Booking? withRestaurant = await _bookingRepository.GetByIdAsync(id);
         if (_notificationQueue != null)
@@ -1051,6 +1057,7 @@ public class AdminService(
             Status = b.Status.ToString(),
             NextStatuses = b.NextStatuses(DateTime.UtcNow).Select(s => s.ToString()).ToList(),
             UndoStatus = b.UndoStatus(DateTime.UtcNow)?.ToString(),
+            Payment = BookingPaymentDto.For(b, forStaff: true),
         };
         return BookingGuestVisibility.Apply(dto, _currentUser);
     }

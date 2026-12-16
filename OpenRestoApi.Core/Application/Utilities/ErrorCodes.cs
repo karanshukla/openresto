@@ -47,6 +47,7 @@ public static class ErrorCodes
     public const string BookingEmailSendFailed = "booking.email_send_failed";
     public const string BookingLookupEmailRequired = "booking.lookup_email_required";
     public const string BookingLookupNotFound = "booking.lookup_not_found";
+    public const string BookingNotFound = "booking.not_found";
     public const string BookingCancelEmailRequired = "booking.cancel_email_required";
     public const string BookingStatusInvalid = "booking.status_invalid";
     public const string BookingStatusCancelled = "booking.status_cancelled";
@@ -87,6 +88,7 @@ public static class ErrorCodes
 
     // ── Locations ────────────────────────────────────────────────────────────
     public const string RestaurantNotFound = "restaurant.not_found";
+    public const string RestaurantPaymentPolicyInvalid = "restaurant.payment_policy_invalid";
     public const string RestaurantNoSections = "restaurant.no_sections";
     public const string RestaurantNameRequired = "restaurant.name_required";
     public const string RestaurantArchiveBeforeDelete = "restaurant.archive_before_delete";
@@ -229,4 +231,11 @@ public static class ErrorCodes
     public const string PluginLeaseConflict = "plugin.lease_conflict";
     public const string PluginManifestInvalid = "plugin.manifest_invalid";
     public const string PluginCatalogItemNotFound = "plugin.catalog_item_not_found";
+
+    // ── Payments ─────────────────────────────────────────────────────────────
+    public const string PaymentUnavailable = "payment.unavailable";
+    public const string PaymentNotFound = "payment.not_found";
+    public const string PaymentNotChargeable = "payment.not_chargeable";
+    public const string PaymentNotReleasable = "payment.not_releasable";
+    public const string PaymentRefundFailed = "payment.refund_failed";
 }

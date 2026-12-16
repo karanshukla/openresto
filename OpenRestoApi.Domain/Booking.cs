@@ -66,6 +66,12 @@ public class Booking
     /// </summary>
     public DateTime? OriginalEndTime { get; set; }
 
+    /// <summary>The card hold or deposit behind this booking, or null when none was asked for.</summary>
+    public BookingPayment? Payment { get; set; }
+
+    /// <summary>True while the guest has not finished paying; the booking is not confirmed until they do.</summary>
+    public bool IsAwaitingPayment => Payment?.State == BookingPaymentState.Pending;
+
     /// <summary>
     /// True when this booking can still be cancelled — its start (<see cref="Date"/>) is
     /// within <see cref="CancellationGraceMinutes"/> of <paramref name="nowUtc"/>. Keys off

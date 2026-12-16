@@ -15,7 +15,7 @@ namespace OpenRestoApi.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.16");
 
             modelBuilder.Entity("OpenRestoApi.Core.Domain.AdminApiKey", b =>
                 {
@@ -393,6 +393,79 @@ namespace OpenRestoApi.Migrations
                     b.HasIndex("TableId");
 
                     b.ToTable("Bookings");
+                });
+
+            modelBuilder.Entity("OpenRestoApi.Core.Domain.BookingPayment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("Amount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("CancellationCutoffHours")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CheckoutSessionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CheckoutUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CustomerId")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FailureCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Mode")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentIntentId")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("PaymentMethodId")
+                        .HasMaxLength(255)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("CheckoutSessionId")
+                        .IsUnique();
+
+                    b.HasIndex("State");
+
+                    b.ToTable("BookingPayments");
                 });
 
             modelBuilder.Entity("OpenRestoApi.Core.Domain.BrandSettings", b =>
@@ -814,6 +887,9 @@ namespace OpenRestoApi.Migrations
                     b.Property<DateTime?>("BookingsPausedUntil")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("CancellationCutoffHours")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CloseTime")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -876,6 +952,24 @@ namespace OpenRestoApi.Migrations
 
                     b.Property<string>("OpenTime")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("PaymentAmountPerGuest")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PaymentCurrency")
+                        .HasMaxLength(3)
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("PaymentFlatAmount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("PaymentMinPartySize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("PaymentMode")
+                        .IsRequired()
+                        .HasMaxLength(16)
                         .HasColumnType("TEXT");
 
                     b.Property<string>("PhoneNumber")
@@ -1194,6 +1288,17 @@ namespace OpenRestoApi.Migrations
                     b.Navigation("TableGroup");
                 });
 
+            modelBuilder.Entity("OpenRestoApi.Core.Domain.BookingPayment", b =>
+                {
+                    b.HasOne("OpenRestoApi.Core.Domain.Booking", "Booking")
+                        .WithOne("Payment")
+                        .HasForeignKey("OpenRestoApi.Core.Domain.BookingPayment", "BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+                });
+
             modelBuilder.Entity("OpenRestoApi.Core.Domain.GuestPushSubscription", b =>
                 {
                     b.HasOne("OpenRestoApi.Core.Domain.Booking", "Booking")
@@ -1301,6 +1406,11 @@ namespace OpenRestoApi.Migrations
                     b.Navigation("Booking");
 
                     b.Navigation("Restaurant");
+                });
+
+            modelBuilder.Entity("OpenRestoApi.Core.Domain.Booking", b =>
+                {
+                    b.Navigation("Payment");
                 });
 
             modelBuilder.Entity("OpenRestoApi.Core.Domain.Restaurant", b =>

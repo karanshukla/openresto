@@ -2590,6 +2590,110 @@
         }
       }
     },
+    "/api/payments/stripe/webhook": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/restaurants/{id}/payment-policy": {
+      "put": {
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentPolicyDto"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentPolicyDto"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentPolicyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/payment/charge": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/admin/bookings/{id}/payment/release": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/plugins/v1/self": {
       "get": {
         "tags": [
@@ -4994,6 +5098,72 @@
               "string"
             ],
             "description": "Optional hold ID obtained from POST /api/holds.\nProvide this when creating a booking to validate and consume the hold.\nNot returned in responses."
+          },
+          "payment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "description": "The card hold or deposit the location asked for. While its state is \u0060Pending\u0060 the\nbooking is not confirmed: send the guest to string? BookingPaymentDto.CheckoutUrl.\nNot read from requests.",
+                "$ref": "#/components/schemas/BookingPaymentDto"
+              }
+            ]
+          }
+        }
+      },
+      "BookingPaymentDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "\u0060CardHold\u0060 or \u0060Deposit\u0060."
+          },
+          "state": {
+            "type": "string",
+            "description": "\u0060Pending\u0060, \u0060Held\u0060, \u0060Paid\u0060, \u0060Released\u0060, \u0060Refunded\u0060, \u0060Charged\u0060 or \u0060ChargeFailed\u0060."
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "description": "In the currency\u0027s minor unit (cents).",
+            "format": "int64"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cancellationCutoffHours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "checkoutUrl": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where the guest finishes paying, while string BookingPaymentDto.State is \u0060Pending\u0060."
+          },
+          "failureCode": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Stripe\u0027s decline code for a failed no-show charge; \u0060authentication_required\u0060 when the card issuer wants the guest to approve it."
+          },
+          "canCharge": {
+            "type": "boolean",
+            "description": "Staff only: the no-show or late-cancellation fee can be charged now."
+          },
+          "canRelease": {
+            "type": "boolean",
+            "description": "Staff only: the hold can be waived or the deposit refunded now."
           }
         }
       },
@@ -5722,6 +5892,57 @@
           }
         },
         "description": "Pause online bookings for a window starting now: either int? PauseRestaurantRequest.Minutes long, or, with\nstring? PauseRestaurantRequest.Until set to \u0060endOfService\u0060, until the current or next service today ends.\nExactly one of the two is given."
+      },
+      "PaymentPolicyDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "\u0060None\u0060, \u0060CardHold\u0060 or \u0060Deposit\u0060."
+          },
+          "amountPerGuest": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "flatAmount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "currency": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "ISO 4217 code, e.g. \u0060eur\u0060. Required unless string PaymentPolicyDto.Mode is \u0060None\u0060."
+          },
+          "minPartySize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "description": "Parties smaller than this book without paying. Null applies the policy to every party.",
+            "format": "int32"
+          },
+          "cancellationCutoffHours": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "A location\u0027s card-hold or deposit policy. Amounts are in the currency\u0027s minor unit (cents)."
       },
       "PlaceHoldRequest": {
         "type": "object",
@@ -6538,6 +6759,10 @@
             "description": "Max allowed spare seats over party size, or null for unrestricted (off).",
             "format": "int32"
           },
+          "paymentPolicy": {
+            "description": "Most guests whose online bookings may start in one slot, or null for no cap.",
+            "$ref": "#/components/schemas/PaymentPolicyDto"
+          },
           "maxCoversPerSlot": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
@@ -6545,7 +6770,6 @@
               "integer",
               "string"
             ],
-            "description": "Most guests whose online bookings may start in one slot, or null for no cap.",
             "format": "int32"
           },
           "guestsChooseTable": {
@@ -7352,6 +7576,9 @@
     },
     {
       "name": "Notifications"
+    },
+    {
+      "name": "Payments"
     },
     {
       "name": "PluginAgent"

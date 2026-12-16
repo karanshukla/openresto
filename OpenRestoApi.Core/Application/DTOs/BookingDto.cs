@@ -56,4 +56,11 @@ public class BookingDto
     /// Not returned in responses.
     /// </summary>
     public string? HoldId { get; set; }
+
+    /// <summary>
+    /// The card hold or deposit the location asked for. While its state is <c>Pending</c> the
+    /// booking is not confirmed: send the guest to <see cref="BookingPaymentDto.CheckoutUrl"/>.
+    /// Not read from requests.
+    /// </summary>
+    public BookingPaymentDto? Payment { get; set; }
 }

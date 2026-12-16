@@ -119,6 +119,9 @@ public class BookingDetailDto
     /// list was not counted (the dashboard's today list) or the booking has no email.
     /// </summary>
     public int? PreviousNoShows { get; set; }
+
+    /// <summary>The card hold or deposit, when the location asked for one.</summary>
+    public BookingPaymentDto? Payment { get; set; }
 }
 
 public class SetBookingStatusRequest

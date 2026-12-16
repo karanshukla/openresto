@@ -2231,4 +2231,33 @@ public class RestaurantManagementServiceTests
 
         Assert.Equal("closedDate", Assert.Single(conflicts!).Reason);
     }
+
+    [Fact]
+    public async Task UpdatePaymentPolicyAsync_SavesThePolicy_AndShowsItOnTheLocation()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdatePaymentPolicyAsync_SavesThePolicy_AndShowsItOnTheLocation));
+        db.Restaurants.Add(new Restaurant { Id = 1, Name = "R", Timezone = "UTC" });
+        db.SaveChanges();
+
+        PaymentPolicyDto? saved = await CreateService(db).UpdatePaymentPolicyAsync(1, new PaymentPolicyDto
+        {
+            Mode = "CardHold",
+            AmountPerGuest = 6000,
+            Currency = "eur",
+            CancellationCutoffHours = 8,
+        });
+        RestaurantDto? location = await CreateService(db).GetByIdAsync(1);
+
+        Assert.Equal("CardHold", saved!.Mode);
+        Assert.Equal(6000, location!.PaymentPolicy.AmountPerGuest);
+        Assert.Equal(8, location.PaymentPolicy.CancellationCutoffHours);
+    }
+
+    [Fact]
+    public async Task UpdatePaymentPolicyAsync_ReturnsNull_ForAnUnknownLocation()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdatePaymentPolicyAsync_ReturnsNull_ForAnUnknownLocation));
+
+        Assert.Null(await CreateService(db).UpdatePaymentPolicyAsync(9, new PaymentPolicyDto()));
+    }
 }

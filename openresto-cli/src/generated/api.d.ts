@@ -3079,6 +3079,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/stripe/webhook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/restaurants/{id}/payment-policy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PaymentPolicyDto"];
+                    "text/json": components["schemas"]["PaymentPolicyDto"];
+                    "application/*+json": components["schemas"]["PaymentPolicyDto"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bookings/{id}/payment/charge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/bookings/{id}/payment/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number;
+                };
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/plugins/v1/self": {
         parameters: {
             query?: never;
@@ -5051,6 +5195,29 @@ export interface components {
              *     Not returned in responses.
              */
             holdId?: null | string;
+            payment?: null | components["schemas"]["BookingPaymentDto"];
+        };
+        BookingPaymentDto: {
+            /** @description `CardHold` or `Deposit`. */
+            mode?: string;
+            /** @description `Pending`, `Held`, `Paid`, `Released`, `Refunded`, `Charged` or `ChargeFailed`. */
+            state?: string;
+            /**
+             * Format: int64
+             * @description In the currency's minor unit (cents).
+             */
+            amount?: number | string;
+            currency?: string;
+            /** Format: int32 */
+            cancellationCutoffHours?: number | string;
+            /** @description Where the guest finishes paying, while string BookingPaymentDto.State is `Pending`. */
+            checkoutUrl?: null | string;
+            /** @description Stripe's decline code for a failed no-show charge; `authentication_required` when the card issuer wants the guest to approve it. */
+            failureCode?: null | string;
+            /** @description Staff only: the no-show or late-cancellation fee can be charged now. */
+            canCharge?: boolean;
+            /** @description Staff only: the hold can be waived or the deposit refunded now. */
+            canRelease?: boolean;
         };
         bookingStatus: number;
         BrandRequest: {
@@ -5270,6 +5437,24 @@ export interface components {
             minutes?: null | number | string;
             /** @description Only `endOfService` is recognised: pause until today's service closes. */
             until?: null | string;
+        };
+        /** @description A location's card-hold or deposit policy. Amounts are in the currency's minor unit (cents). */
+        PaymentPolicyDto: {
+            /** @description `None`, `CardHold` or `Deposit`. */
+            mode?: string;
+            /** Format: int64 */
+            amountPerGuest?: number | string;
+            /** Format: int64 */
+            flatAmount?: number | string;
+            /** @description ISO 4217 code, e.g. `eur`. Required unless string PaymentPolicyDto.Mode is `None`. */
+            currency?: null | string;
+            /**
+             * Format: int32
+             * @description Parties smaller than this book without paying. Null applies the policy to every party.
+             */
+            minPartySize?: null | number | string;
+            /** Format: int32 */
+            cancellationCutoffHours?: number | string;
         };
         PlaceHoldRequest: {
             /** Format: int32 */
@@ -5531,10 +5716,9 @@ export interface components {
              * @description Max allowed spare seats over party size, or null for unrestricted (off).
              */
             maxTableOversizeSeats?: null | number | string;
-            /**
-             * Format: int32
-             * @description Most guests whose online bookings may start in one slot, or null for no cap.
-             */
+            /** @description Most guests whose online bookings may start in one slot, or null for no cap. */
+            paymentPolicy?: components["schemas"]["PaymentPolicyDto"];
+            /** Format: int32 */
             maxCoversPerSlot?: null | number | string;
             /** @description False when guests choose only a section and the server picks the table. */
             guestsChooseTable?: boolean;
