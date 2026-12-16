@@ -400,6 +400,52 @@ public class EmailTemplateServiceTests
         Assert.Equal(expected, _svc.BuildRestaurantAlertSubject(booking, MakeRestaurant(), kind));
     }
 
+    // ── Card holds and deposits ─────────────────────────────────────────────
+
+    private static Booking WithPayment(GuestPaymentMode mode, BookingPaymentState state, long amount = 6000, string currency = "eur")
+    {
+        Booking booking = MakeBooking();
+        booking.Payment = new BookingPayment
+        {
+            Mode = mode,
+            State = state,
+            Amount = amount,
+            Currency = currency,
+            CancellationCutoffHours = 24,
+        };
+        return booking;
+    }
+
+    [Fact]
+    public void BuildConfirmationEmail_StatesTheCardHoldPolicy_WhenTheCardIsHeld()
+    {
+        string html = _svc.BuildConfirmationEmail(
+            WithPayment(GuestPaymentMode.CardHold, BookingPaymentState.Held), MakeRestaurant(), _defaultBrand, DefaultWebsiteUrl);
+
+        Assert.Contains(">Card hold<", html);
+        Assert.Contains("EUR 60.00 is charged if you don&#39;t come or cancel less than 24 hours before.", html);
+    }
+
+    [Fact]
+    public void BuildConfirmationEmail_StatesTheDepositPolicy_WhenTheDepositIsPaid()
+    {
+        string html = _svc.BuildConfirmationEmail(
+            WithPayment(GuestPaymentMode.Deposit, BookingPaymentState.Paid, amount: 5000, currency: "jpy"),
+            MakeRestaurant(), _defaultBrand, DefaultWebsiteUrl);
+
+        Assert.Contains(">Deposit<", html);
+        Assert.Contains("JPY 5000 paid, taken off your bill.", html);
+    }
+
+    [Fact]
+    public void BuildConfirmationEmail_OmitsThePaymentRow_WhileCheckoutIsPending()
+    {
+        string html = _svc.BuildConfirmationEmail(
+            WithPayment(GuestPaymentMode.CardHold, BookingPaymentState.Pending), MakeRestaurant(), _defaultBrand, DefaultWebsiteUrl);
+
+        Assert.DoesNotContain("Card hold", html);
+    }
+
     // ── Optional Dutch localisation ──────────────────────────────────────────
 
     [Fact]

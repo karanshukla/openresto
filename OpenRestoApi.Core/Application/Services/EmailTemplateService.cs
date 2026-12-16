@@ -94,6 +94,8 @@ public sealed class EmailTemplateService : IEmailTemplateService
                </tr>
                """;
 
+        string paymentHtml = Row(PaymentLabel(booking.Payment, locale), PaymentPolicyText(booking.Payment, locale));
+
         string greetingName = string.IsNullOrWhiteSpace(booking.CustomerName)
             ? L(locale, "You're all set!", "Je reservering is geregeld!")
             : $"{L(locale, "You're all set,", "Gezellig dat je komt,")} {WebUtility.HtmlEncode(booking.CustomerName)}!";
@@ -129,6 +131,7 @@ public sealed class EmailTemplateService : IEmailTemplateService
                 {sectionHtml}
                 {tableHtml}
                 {specialReqsHtml}
+                {paymentHtml}
               </table>
               {directionsHtml}
             </td></tr>
@@ -156,6 +159,9 @@ public sealed class EmailTemplateService : IEmailTemplateService
             : $"{L(locale, "New booking", "Nieuwe reservering")} \u2013 {restaurant.Name}: {guests} {L(locale, "at", "om")} {when}";
     }
 
+    /// <summary>
+    /// 
+    /// </summary>
     /// <seealso>EmailTemplateServiceTests.BuildRestaurantAlertEmail_ListsTheBookingAndLinksToItInTheAdmin</seealso>
     /// <seealso>EmailTemplateServiceTests.BuildRestaurantAlertEmail_SaysCancelled_ForACancellation</seealso>
     public string BuildRestaurantAlertEmail(Booking booking, Restaurant restaurant, BrandSettings brand, string websiteUrl, RestaurantAlertKind kind, string locale = "en")
@@ -240,6 +246,40 @@ public sealed class EmailTemplateService : IEmailTemplateService
     }
 
     private static bool IsDutch(string? locale) => string.Equals(locale, "nl", StringComparison.OrdinalIgnoreCase);
+
+    private static string PaymentLabel(BookingPayment? payment, string locale) =>
+        payment?.Mode == GuestPaymentMode.Deposit ? L(locale, "Deposit", "Aanbetaling") : L(locale, "Card hold", "Kaartgarantie");
+
+    /// <summary>The policy the guest agreed to, once Stripe has the card or the deposit; null otherwise.</summary>
+    /// <seealso>EmailTemplateServiceTests.BuildConfirmationEmail_StatesTheCardHoldPolicy_WhenTheCardIsHeld</seealso>
+    /// <seealso>EmailTemplateServiceTests.BuildConfirmationEmail_OmitsThePaymentRow_WhileCheckoutIsPending</seealso>
+    private static string? PaymentPolicyText(BookingPayment? payment, string locale)
+    {
+        if (payment is null || payment.State is not (BookingPaymentState.Held or BookingPaymentState.Paid))
+            return null;
+
+        string amount = FormatMoney(payment.Amount, payment.Currency);
+        int hours = payment.CancellationCutoffHours;
+        string unit = hours == 1 ? L(locale, "hour", "uur") : L(locale, "hours", "uur");
+        return payment.Mode == GuestPaymentMode.Deposit
+            ? L(locale,
+                $"{amount} paid, taken off your bill. Cancel at least {hours} {unit} before for a full refund.",
+                $"{amount} betaald, gaat van je rekening af. Annuleer minstens {hours} {unit} van tevoren voor een volledige terugbetaling.")
+            : L(locale,
+                $"Nothing charged now. {amount} is charged if you don't come or cancel less than {hours} {unit} before.",
+                $"Er wordt nu niets afgeschreven. {amount} wordt afgeschreven als je niet komt of minder dan {hours} {unit} van tevoren annuleert.");
+    }
+
+    // Stripe's zero-decimal currencies: their amounts are already whole units.
+    private static readonly HashSet<string> ZeroDecimalCurrencies =
+        ["bif", "clp", "djf", "gnf", "jpy", "kmf", "krw", "mga", "pyg", "rwf", "ugx", "vnd", "vuv", "xaf", "xof", "xpf"];
+
+    private static string FormatMoney(long minorUnits, string currency)
+    {
+        bool whole = ZeroDecimalCurrencies.Contains(currency.ToLowerInvariant());
+        decimal major = whole ? minorUnits : minorUnits / 100m;
+        return $"{currency.ToUpperInvariant()} {major.ToString(whole ? "0" : "0.00", System.Globalization.CultureInfo.InvariantCulture)}";
+    }
 
     private static string L(string? locale, string english, string dutch) => IsDutch(locale) ? dutch : english;
 
