@@ -126,7 +126,33 @@ public sealed class PluginServicesTests
             JsonElement data = doc.RootElement.GetProperty("data");
             Assert.Equal("Jane Doe", data.GetProperty("customerName").GetString());
             Assert.Equal("Nut allergy", data.GetProperty("specialRequests").GetString());
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("cancelledAt").ValueKind);
         }
+    }
+
+    [Fact]
+    public void PayloadBuilder_IncludesCancelledAtAsUtc_WhenCancelled()
+    {
+        var restaurant = new Restaurant { Id = 1, Name = "Bistro", Timezone = "Europe/Amsterdam" };
+        var cancelledUnspecified = new DateTime(2026, 12, 5, 16, 30, 0, DateTimeKind.Unspecified);
+        var booking = new Booking
+        {
+            Id = 8,
+            BookingRef = "OR-654321",
+            RestaurantId = 1,
+            Seats = 2,
+            Date = new DateTime(2026, 12, 5, 18, 0, 0, DateTimeKind.Utc),
+            Status = BookingStatus.Booked,
+            IsCancelled = true,
+            CancelledAt = cancelledUnspecified,
+        };
+
+        string json = PluginEventPayloadBuilder.BuildBookingPayload(
+            PluginEventTypes.BookingCancelled, booking, restaurant, includeGuestIdentity: false, DateTime.UtcNow);
+        using JsonDocument doc = JsonDocument.Parse(json);
+        JsonElement data = doc.RootElement.GetProperty("data");
+        Assert.True(data.GetProperty("isCancelled").GetBoolean());
+        Assert.Equal("2026-12-05T16:30:00Z", data.GetProperty("cancelledAt").GetString());
     }
 
     [Fact]
@@ -392,6 +418,21 @@ public sealed class PluginServicesTests
         Assert.True(defaults["finishOnCheckPaid"].GetBoolean());
         Assert.Equal(30, defaults["matchWindowMinutes"].GetInt32());
         Assert.False(defaults["dryRun"].GetBoolean());
+    }
+
+    [Fact]
+    public void BuiltInCatalog_ContainsValidOutboundWebhookManifest_WithoutGuestAccess()
+    {
+        (string Category, PluginManifestDto Manifest)? webhook = BuiltInPluginCatalog.FindById(BuiltInPluginCatalog.OutboundWebhookId);
+        Assert.NotNull(webhook);
+        Assert.Equal("webhooks", webhook.Value.Category);
+
+        ValidatePluginManifestResponse result = PluginManifestValidator.ValidateManifest(webhook.Value.Manifest);
+        Assert.True(result.Valid, string.Join("; ", result.Errors));
+        Assert.False(result.IncludesGuestPii);
+        Assert.Equal("webhook", result.Manifest!.Transport);
+        Assert.Equal(PluginEventTypes.SubscribableOrdered, result.Manifest.Events);
+        Assert.Empty(result.Manifest.ConfigSchema);
     }
 
     /// <summary>

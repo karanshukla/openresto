@@ -258,6 +258,40 @@ public sealed class PluginsControllerTests(TestWebAppFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task PluginCatalog_ListsOutboundWebhook_AndInstallsItDisabled()
+    {
+        using HttpClient owner = factory.CreateAuthenticatedClient();
+
+        List<PluginCatalogItemDto> catalog = (await owner.GetFromJsonAsync<List<PluginCatalogItemDto>>("/api/admin/plugins/catalog", JsonOptions))!;
+        PluginCatalogItemDto? webhook = catalog.FirstOrDefault(c => c.Manifest.Id == BuiltInPluginCatalog.OutboundWebhookId);
+        Assert.NotNull(webhook);
+        Assert.True(webhook.BuiltIn);
+        Assert.Equal("webhook", webhook.Manifest.Transport);
+
+        // Missing webhookUrl is rejected.
+        using HttpResponseMessage missingUrlRes = await owner.PostAsJsonAsync("/api/admin/plugins/import", new ImportPluginManifestRequest
+        {
+            CatalogId = BuiltInPluginCatalog.OutboundWebhookId,
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, missingUrlRes.StatusCode);
+
+        // Installing with a valid HTTPS webhookUrl succeeds, starts disabled, issues a signing secret, and excludes guest PII by default.
+        using HttpResponseMessage installRes = await owner.PostAsJsonAsync("/api/admin/plugins/import", new ImportPluginManifestRequest
+        {
+            CatalogId = BuiltInPluginCatalog.OutboundWebhookId,
+            WebhookUrl = "https://hooks.example.com/openresto-events",
+        });
+        Assert.Equal(HttpStatusCode.Created, installRes.StatusCode);
+        PluginCredentialsDto installed = (await installRes.Content.ReadFromJsonAsync<PluginCredentialsDto>(JsonOptions))!;
+        Assert.Equal(BuiltInPluginCatalog.OutboundWebhookId, installed.Plugin.ManifestId);
+        Assert.Equal("webhook", installed.Plugin.Transport);
+        Assert.False(installed.Plugin.Enabled);
+        Assert.StartsWith(PluginWebhookSignature.SecretPrefix, installed.WebhookSecret);
+        Assert.DoesNotContain(installed.Plugin.Scopes, s => s.Resource == ApiKeyScopes.Guests);
+        Assert.Equal(PluginEventTypes.SubscribableOrdered, installed.Plugin.Events);
+    }
+
+    [Fact]
     public async Task PluginCatalog_AndManifestImportExport_WorkEndToEnd()
     {
         using HttpClient owner = factory.CreateAuthenticatedClient();
