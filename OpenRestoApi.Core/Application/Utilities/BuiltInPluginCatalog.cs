@@ -12,6 +12,7 @@ public static class BuiltInPluginCatalog
 {
     public const string ReceiptPrinterId = "receipt-printer";
     public const string PosSyncId = "pos-sync";
+    public const string OutboundWebhookId = "outbound-webhook";
 
     private static readonly IReadOnlyList<(string Category, PluginManifestDto Manifest)> Entries =
     [
@@ -142,6 +143,33 @@ public static class BuiltInPluginCatalog
                     "Run openresto-pos-agent --check to see which POS tables map to which OpenResto tables.",
                     "Turn on Dry run and Enable the plugin, open and pay a test check, and check the agent log names the right booking.",
                     "Turn Dry run off.",
+                ],
+            }
+        ),
+        (
+            "webhooks",
+            new PluginManifestDto
+            {
+                SchemaVersion = PluginManifestValidator.SupportedSchemaVersion,
+                Id = OutboundWebhookId,
+                Name = "Outbound Webhook",
+                Version = "1.0.0",
+                Description = "Pushes HMAC-SHA256 signed booking and waitlist events to any HTTPS endpoint (n8n, Zapier, Make, POS middleware, or a custom service).",
+                Author = "OpenResto",
+                HomepageUrl = "https://github.com/karanshukla/openresto/tree/main/plugins",
+                Transport = "webhook",
+                Events = [.. PluginEventTypes.SubscribableOrdered],
+                Scopes =
+                [
+                    new ApiKeyScopeDto { Resource = ApiKeyScopes.Bookings, Access = ApiKeyScopes.Read },
+                ],
+                ConfigSchema = [],
+                SetupSteps =
+                [
+                    "Save the one-time webhook signing secret (whsec_...) in your receiver.",
+                    "Verify X-OpenResto-Signature (t=<unix>,v1=<hex>) as HMAC-SHA256 over \"<unix>.<raw-body>\" and deduplicate on X-OpenResto-Delivery.",
+                    "Use Configure to narrow the subscribed events if you only need a subset.",
+                    "Click Test to send a signed plugin.test event and confirm a 2xx response before enabling live deliveries.",
                 ],
             }
         ),

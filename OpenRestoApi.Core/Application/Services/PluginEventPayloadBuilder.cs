@@ -78,6 +78,11 @@ public static class PluginEventPayloadBuilder
             ["seats"] = booking.Seats,
             ["status"] = booking.Status.ToString(),
             ["isCancelled"] = booking.IsCancelled,
+            ["cancelledAt"] = booking.CancelledAt.HasValue
+                ? (booking.CancelledAt.Value.Kind == DateTimeKind.Unspecified
+                    ? DateTime.SpecifyKind(booking.CancelledAt.Value, DateTimeKind.Utc)
+                    : booking.CancelledAt.Value.ToUniversalTime())
+                : null,
             ["sectionId"] = booking.SectionId,
             ["sectionName"] = booking.Section?.Name,
             ["tableId"] = booking.TableId,
