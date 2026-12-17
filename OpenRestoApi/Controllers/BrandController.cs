@@ -19,7 +19,8 @@ namespace OpenRestoApi.Controllers;
 public class BrandController(
     BrandService brandService,
     WalletPassService wallet,
-    IOptions<VapidSettings> vapidOptions) : ControllerBase
+    IOptions<VapidSettings> vapidOptions,
+    IOptions<StripeSettings> stripeOptions) : ControllerBase
 {
     private const string DefaultPrimaryColor = "#c2562b";
 
@@ -52,6 +53,7 @@ public class BrandController(
             RepositoryUrl = _brand.GetRepositoryUrl(),
             Wallet = wallet.Availability(),
             WebPushPublicKey = vapidOptions.Value.IsConfigured ? vapidOptions.Value.PublicKey : null,
+            PaymentsEnabled = stripeOptions.Value.IsConfigured,
         });
     }
 
@@ -252,4 +254,7 @@ public class BrandResponse
     /// not configured. Public by nature: it is the same key every admin browser already receives.
     /// </summary>
     public string? WebPushPublicKey { get; set; }
+
+    /// <summary>True when Stripe is configured, so a location's card-hold or deposit policy is enforced.</summary>
+    public bool PaymentsEnabled { get; set; }
 }

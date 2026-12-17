@@ -378,6 +378,9 @@ public class RestaurantDto
     public int? MaxTableOversizeSeats { get; set; }
 
     /// <summary>Most guests whose online bookings may start in one slot, or null for no cap.</summary>
+    /// <summary>The card-hold or deposit policy; enforced only while the server has Stripe configured (<c>paymentsEnabled</c> on <c>GET /api/brand</c>).</summary>
+    public PaymentPolicyDto PaymentPolicy { get; set; } = new();
+
     public int? MaxCoversPerSlot { get; set; }
 
     /// <summary>False when guests choose only a section and the server picks the table.</summary>

@@ -10,7 +10,10 @@ public partial class BookingMapper
     [MapperIgnoreTarget(nameof(BookingDto.isHeld))]
     [MapperIgnoreTarget(nameof(BookingDto.HoldId))]
     [MapperIgnoreTarget(nameof(BookingDto.MemberTableIds))]
+    [MapperIgnoreTarget(nameof(BookingDto.Payment))]
     [MapperIgnoreSource(nameof(Booking.Restaurant))]
+    [MapperIgnoreSource(nameof(Booking.Payment))]
+    [MapperIgnoreSource(nameof(Booking.IsAwaitingPayment))]
     [MapperIgnoreSource(nameof(Booking.TableGroup))]
     [MapProperty("Table.Name", nameof(BookingDto.TableName))]
     [MapProperty("Table.Seats", nameof(BookingDto.TableSeats))]
@@ -28,6 +31,7 @@ public partial class BookingMapper
     public BookingDto ToDtoWithGroup(Booking booking)
     {
         BookingDto dto = ToDto(booking);
+        dto.Payment = BookingPaymentDto.For(booking);
         if (booking.TableGroup is { } group)
         {
             dto.TableGroupId = group.Id;
@@ -63,6 +67,8 @@ public partial class BookingMapper
     [MapperIgnoreTarget(nameof(Booking.BookingRef))]
     [MapperIgnoreTarget(nameof(Booking.EndTime))]
     [MapperIgnoreTarget(nameof(Booking.TableGroup))]
+    [MapperIgnoreTarget(nameof(Booking.Payment))]
+    [MapperIgnoreSource(nameof(BookingDto.Payment))]
     [MapperIgnoreSource(nameof(BookingDto.isHeld))]
     [MapperIgnoreSource(nameof(BookingDto.HoldId))]
     [MapperIgnoreSource(nameof(BookingDto.MemberTableIds))]

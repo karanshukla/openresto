@@ -24,6 +24,27 @@ export interface BookingDto {
   sectionName?: string;
   tableSeats?: number;
   isCancelled?: boolean;
+  /** The card hold or deposit behind the booking; absent when the location asked for none. */
+  payment?: BookingPaymentDto | null;
+}
+
+export type BookingPaymentState =
+  "Pending" | "Held" | "Paid" | "Released" | "Refunded" | "Charged" | "ChargeFailed";
+
+export interface BookingPaymentDto {
+  mode: "CardHold" | "Deposit";
+  state: BookingPaymentState;
+  /** Minor units (cents). */
+  amount: number;
+  currency: string;
+  cancellationCutoffHours: number;
+  /** Where the guest finishes paying, while `state` is "Pending". */
+  checkoutUrl?: string | null;
+  failureCode?: string | null;
+  /** Staff only. */
+  canCharge?: boolean;
+  /** Staff only. */
+  canRelease?: boolean;
 }
 
 export interface BookingCreationDto {
@@ -65,6 +86,7 @@ function normalizeBooking(raw: Record<string, unknown>): BookingDto {
     sectionName: (raw.sectionName ?? raw.SectionName) as string | undefined,
     tableSeats: (raw.tableSeats ?? raw.TableSeats) as number | undefined,
     isCancelled: (raw.isCancelled ?? raw.IsCancelled) as boolean | undefined,
+    payment: (raw.payment ?? null) as BookingPaymentDto | null,
   };
 }
 

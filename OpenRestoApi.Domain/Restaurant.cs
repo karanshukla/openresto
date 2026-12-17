@@ -169,6 +169,30 @@ public class Restaurant
     public bool GuestsChooseTable { get; set; } = true;
 
     /// <summary>
+    /// What a guest booking online must leave: nothing, a card hold or a deposit. Only enforced
+    /// while Stripe is configured; resolve the amount with <see cref="GuestPaymentPolicy.For"/>.
+    /// </summary>
+    public GuestPaymentMode PaymentMode { get; set; } = GuestPaymentMode.None;
+
+    /// <summary>Minor units (cents) per guest; added to <see cref="PaymentFlatAmount"/>.</summary>
+    public long PaymentAmountPerGuest { get; set; }
+
+    /// <summary>Minor units (cents) per booking, whatever the party size.</summary>
+    public long PaymentFlatAmount { get; set; }
+
+    /// <summary>Lower-case ISO 4217 code, e.g. <c>eur</c>.</summary>
+    public string? PaymentCurrency { get; set; }
+
+    /// <summary>Parties smaller than this book without paying. Null applies the policy to every party.</summary>
+    public int? PaymentMinPartySize { get; set; }
+
+    /// <summary>
+    /// Hours before the sitting inside which a cancellation keeps the hold or deposit for staff to
+    /// settle. Earlier cancellations release or refund automatically.
+    /// </summary>
+    public int CancellationCutoffHours { get; set; } = GuestPaymentPolicy.DefaultCutoffHours;
+
+    /// <summary>
     /// True when a bookable unit of <paramref name="unitSeats"/> seats — a table or a
     /// combinable group — may take a party of <paramref name="partySize"/>: large enough to
     /// seat them, and not so much larger that <see cref="MaxTableOversizeSeats"/> would rather

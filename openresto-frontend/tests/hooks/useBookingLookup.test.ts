@@ -1,5 +1,9 @@
 import { renderHook, act, waitFor } from "@testing-library/react-native";
-import { useBookingLookup } from "@/hooks/useBookingLookup";
+import {
+  PAYMENT_POLL_ATTEMPTS,
+  PAYMENT_POLL_INTERVAL_MS,
+  useBookingLookup,
+} from "@/hooks/useBookingLookup";
 import { getBookingByRef, getBookingById, cancelBookingByRef } from "@/api/bookings";
 import { fetchRestaurantById } from "@/api/restaurants";
 
@@ -247,6 +251,122 @@ describe("useBookingLookup", () => {
       });
 
       expect(cancelBookingByRef).toHaveBeenCalledWith("REF123", "");
+    });
+  });
+
+  describe("a booking waiting on its payment", () => {
+    const pending = {
+      ...mockBooking,
+      payment: {
+        mode: "CardHold",
+        state: "Pending",
+        amount: 6000,
+        currency: "eur",
+        cancellationCutoffHours: 8,
+      },
+    };
+    const held = { ...pending, payment: { ...pending.payment, state: "Held" } };
+
+    afterEach(() => jest.useRealTimers());
+
+    it("is re-read until the webhook has confirmed it", async () => {
+      jest.useFakeTimers();
+      (getBookingByRef as jest.Mock)
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce(pending)
+        .mockResolvedValueOnce(held);
+      (fetchRestaurantById as jest.Mock).mockResolvedValue(null);
+      const { result } = renderHook(() => useBookingLookup());
+
+      await act(async () => {
+        await result.current.lookup("REF123", "test@test.com");
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(PAYMENT_POLL_INTERVAL_MS);
+      });
+      expect(result.current.booking?.payment?.state).toBe("Pending");
+      await act(async () => {
+        jest.advanceTimersByTime(PAYMENT_POLL_INTERVAL_MS);
+      });
+
+      expect(result.current.booking?.payment?.state).toBe("Held");
+      await act(async () => {
+        jest.advanceTimersByTime(PAYMENT_POLL_INTERVAL_MS * 3);
+      });
+      expect(getBookingByRef).toHaveBeenCalledTimes(3);
+    });
+
+    it("stops after the last attempt", async () => {
+      jest.useFakeTimers();
+      (getBookingByRef as jest.Mock).mockResolvedValue(pending);
+      (fetchRestaurantById as jest.Mock).mockResolvedValue(null);
+      const { result } = renderHook(() => useBookingLookup());
+
+      await act(async () => {
+        await result.current.lookup("REF123", "test@test.com");
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(PAYMENT_POLL_INTERVAL_MS * (PAYMENT_POLL_ATTEMPTS + 5));
+      });
+
+      expect(getBookingByRef).toHaveBeenCalledTimes(PAYMENT_POLL_ATTEMPTS + 1);
+    });
+
+    it("keeps showing the booking when a re-read fails", async () => {
+      jest.useFakeTimers();
+      (getBookingByRef as jest.Mock)
+        .mockResolvedValueOnce(pending)
+        .mockRejectedValue(new Error("down"));
+      (fetchRestaurantById as jest.Mock).mockResolvedValue(null);
+      const { result } = renderHook(() => useBookingLookup());
+
+      await act(async () => {
+        await result.current.lookup("REF123", "test@test.com");
+      });
+      await act(async () => {
+        jest.advanceTimersByTime(PAYMENT_POLL_INTERVAL_MS);
+      });
+
+      expect(result.current.booking?.payment?.state).toBe("Pending");
+    });
+
+    it("re-reads a cancelled booking to show what happened to its payment", async () => {
+      const released = {
+        ...held,
+        isCancelled: true,
+        payment: { ...held.payment, state: "Released" },
+      };
+      (getBookingByRef as jest.Mock).mockResolvedValueOnce(held).mockResolvedValueOnce(released);
+      (fetchRestaurantById as jest.Mock).mockResolvedValue(null);
+      (cancelBookingByRef as jest.Mock).mockResolvedValue(true);
+      const { result } = renderHook(() => useBookingLookup());
+
+      await act(async () => {
+        await result.current.lookup("REF123", "test@test.com");
+      });
+      await act(async () => {
+        await result.current.cancelBooking();
+      });
+
+      await waitFor(() => expect(result.current.booking?.payment?.state).toBe("Released"));
+    });
+
+    it("keeps the cancelled booking when the re-read fails", async () => {
+      (getBookingByRef as jest.Mock)
+        .mockResolvedValueOnce(held)
+        .mockRejectedValueOnce(new Error("down"));
+      (fetchRestaurantById as jest.Mock).mockResolvedValue(null);
+      (cancelBookingByRef as jest.Mock).mockResolvedValue(true);
+      const { result } = renderHook(() => useBookingLookup());
+
+      await act(async () => {
+        await result.current.lookup("REF123", "test@test.com");
+      });
+      await act(async () => {
+        await result.current.cancelBooking();
+      });
+
+      expect(result.current.booking?.isCancelled).toBe(true);
     });
   });
 });

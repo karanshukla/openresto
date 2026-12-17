@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getBookingByRef, getBookingById, cancelBookingByRef, BookingDto } from "@/api/bookings";
 import { fetchRestaurantById, RestaurantDto } from "@/api/restaurants";
 import { useErrorHandler } from "@/hooks/useErrorHandler";
@@ -7,6 +7,10 @@ export type BookingLookupStatus = "idle" | "loading" | "found" | "notFound" | "e
 
 export type LookupOutcome =
   { status: "found"; booking: BookingDto } | { status: "notFound" | "error" };
+
+/** How often, and for how long, a booking waiting on its payment is re-read for Stripe's webhook. */
+export const PAYMENT_POLL_INTERVAL_MS = 3000;
+export const PAYMENT_POLL_ATTEMPTS = 20;
 
 interface LookupOptions {
   /**
@@ -67,6 +71,35 @@ export function useBookingLookup() {
     }
   }, []);
 
+  /**
+   * A guest back from Stripe Checkout usually arrives before the webhook that confirms the
+   * booking, so a booking still waiting on its payment is re-read quietly until it isn't.
+   *
+   * @see [useBookingLookup.test.ts](../tests/hooks/useBookingLookup.test.ts) — pins that a pending
+   * booking is re-read until confirmed, and that a confirmed one is not.
+   */
+  const awaitingPayment =
+    !!booking?.bookingRef && !booking.isCancelled && booking.payment?.state === "Pending";
+  useEffect(() => {
+    if (!awaitingPayment || !booking?.bookingRef) return;
+    const ref = booking.bookingRef;
+    const email = booking.customerEmail ?? "";
+    let attempts = 0;
+    const timer = setInterval(() => {
+      attempts += 1;
+      if (attempts > PAYMENT_POLL_ATTEMPTS) {
+        clearInterval(timer);
+        return;
+      }
+      getBookingByRef(ref, email)
+        .then((fresh) => {
+          if (fresh && fresh.payment?.state !== "Pending") setBooking(fresh);
+        })
+        .catch(() => {});
+    }, PAYMENT_POLL_INTERVAL_MS);
+    return () => clearInterval(timer);
+  }, [awaitingPayment, booking?.bookingRef, booking?.customerEmail]);
+
   const reset = useCallback(() => {
     setStatus("idle");
     setBooking(null);
@@ -79,6 +112,12 @@ export function useBookingLookup() {
     try {
       await cancelBookingByRef(booking.bookingRef, booking.customerEmail ?? "");
       setBooking((prev) => (prev ? { ...prev, isCancelled: true } : prev));
+      // Cancelling may have released or refunded a card hold or deposit; show what it did.
+      if (booking.payment) {
+        getBookingByRef(booking.bookingRef, booking.customerEmail ?? "")
+          .then((fresh) => fresh && setBooking(fresh))
+          .catch(() => {});
+      }
       setShowCancelConfirm(false);
     } catch (err) {
       showError(err);

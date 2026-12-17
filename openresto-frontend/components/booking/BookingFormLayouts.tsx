@@ -29,6 +29,8 @@ export interface BookingFormParts {
   largePartyModal: ReactNode;
   holdBanner: ReactNode;
   holdRequiredHint: ReactNode;
+  /** The card hold or deposit this party owes, said before the guest confirms. */
+  paymentNotice: ReactNode;
   confirmButton: ReactNode;
   gdprText: string;
 }
@@ -159,6 +161,7 @@ export function BookingFormDrawerLayout({
       {parts.holdBanner}
 
       <View style={styles.drawerFooter}>
+        {parts.paymentNotice}
         <ThemedText style={[styles.gdpr, { color: mutedColor }]}>{parts.gdprText}</ThemedText>
         {parts.confirmButton}
         {parts.holdRequiredHint}
@@ -231,6 +234,7 @@ export function BookingFormInlineLayout({
 
       {!isTwoColumn && parts.holdBanner}
 
+      {parts.paymentNotice}
       <ThemedText style={[styles.gdpr, { color: mutedColor }]}>{parts.gdprText}</ThemedText>
 
       {parts.confirmButton}

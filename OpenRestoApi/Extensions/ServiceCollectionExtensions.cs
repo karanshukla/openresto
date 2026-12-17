@@ -481,6 +481,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IWalletCredentials, OpenRestoApi.Infrastructure.Wallet.WalletCredentialStore>();
         services.AddScoped<OpenRestoApi.Core.Application.Services.WalletPassService>();
 
+        // Card holds and deposits (#516): idle until Stripe:SecretKey and Stripe:WebhookSecret are set.
+        services.AddOptions<OpenRestoApi.Core.Application.Settings.StripeSettings>()
+                .BindConfiguration("Stripe");
+        services.AddScoped<IBookingPaymentRepository, OpenRestoApi.Infrastructure.Persistence.Repositories.BookingPaymentRepository>();
+        services.AddSingleton<IPaymentGateway, OpenRestoApi.Infrastructure.Payments.StripePaymentGateway>();
+        services.AddScoped<BookingPaymentService>();
+        services.AddHostedService<OpenRestoApi.Infrastructure.Payments.PaymentSweepWorker>();
+
         // Plugins: durable outbox for pull-with-lease agents and signed outbound webhooks.
         services.AddOptions<OpenRestoApi.Core.Application.Settings.PluginSettings>()
                 .BindConfiguration("Plugins");

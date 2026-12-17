@@ -65,7 +65,11 @@ export function DockedBookingSubmit() {
         fullWidth
         accessibilityLabel={t("booking.form.confirmBookingLabel")}
       >
-        {dock.submitting ? t("booking.form.confirmingLabel") : t("booking.form.confirmLabel")}
+        {dock.submitting
+          ? t("booking.form.confirmingLabel")
+          : dock.paysOnSubmit
+            ? t("booking.form.continueToPaymentLabel")
+            : t("booking.form.confirmLabel")}
       </Button>
     </View>
   );

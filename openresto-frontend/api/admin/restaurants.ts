@@ -1,4 +1,6 @@
-import { get, post, patch, del } from "../client";
+import { get, post, patch, put, del } from "../client";
+import { apiErrorMessage } from "@/api/errors";
+import type { PaymentPolicyDto } from "@/api/restaurants";
 import type { BookingDetailDto } from "./bookings";
 
 export interface CreateRestaurantRequest {
@@ -192,5 +194,20 @@ export async function reorderSections(
   } catch (err) {
     console.error("reorderSections error:", err);
     return false;
+  }
+}
+
+/** Saves a location's card-hold or deposit policy. Resolves to an error message, or null once saved. */
+export async function adminUpdatePaymentPolicy(
+  restaurantId: number,
+  policy: PaymentPolicyDto
+): Promise<string | null> {
+  try {
+    const res = await put(`/admin/restaurants/${restaurantId}/payment-policy`, policy);
+    if (res.ok) return null;
+    const body = await res.json().catch(() => ({}));
+    return apiErrorMessage(body, "Failed to save the payment policy.");
+  } catch {
+    return "Failed to save the payment policy.";
   }
 }

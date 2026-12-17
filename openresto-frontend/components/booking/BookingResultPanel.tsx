@@ -19,6 +19,7 @@ import CalendarActions from "@/components/booking/CalendarActions";
 import DirectionsActions from "@/components/booking/DirectionsActions";
 import ReminderToggle from "@/components/booking/ReminderToggle";
 import WalletActions from "@/components/booking/WalletActions";
+import BookingPaymentSummary from "@/components/booking/BookingPaymentSummary";
 import { mapFrameStyle, styles } from "./BookingResultPanel.styles";
 
 interface BookingResultPanelProps {
@@ -61,6 +62,7 @@ export default function BookingResultPanel({
   const ref = booking.bookingRef ?? "";
   const bookingIsPast = isPast(booking.date);
   const actionable = !booking.isCancelled && !bookingIsPast;
+  const awaitingPayment = !booking.isCancelled && booking.payment?.state === "Pending";
 
   // Cancelled and past override justBooked the same way they override "Booking Found" —
   // a booking that's already cancelled or over doesn't get a celebratory status.
@@ -68,14 +70,18 @@ export default function BookingResultPanel({
     ? t("booking.result.statusCancelled")
     : bookingIsPast
       ? t("booking.result.statusPassed")
-      : justBooked
-        ? t("booking.result.statusConfirmed")
-        : t("booking.result.statusFound");
+      : awaitingPayment
+        ? t("booking.payment.awaitingTitle")
+        : justBooked
+          ? t("booking.result.statusConfirmed")
+          : t("booking.result.statusFound");
   const statusIcon = booking.isCancelled
     ? "close-circle"
     : bookingIsPast
       ? "time-outline"
-      : "checkmark-circle";
+      : awaitingPayment
+        ? "card-outline"
+        : "checkmark-circle";
   const statusColor = booking.isCancelled
     ? theme.colors.error
     : bookingIsPast
@@ -238,6 +244,8 @@ export default function BookingResultPanel({
 
       <BookingGuestDetails booking={booking} mutedColor={colors.muted} />
 
+      {booking.payment && <BookingPaymentSummary payment={booking.payment} separator={divider} />}
+
       {ref && (
         <>
           {divider}
@@ -258,7 +266,7 @@ export default function BookingResultPanel({
       {/* Both are only worth offering for a sitting still ahead: a pass for a cancelled
           booking claims a table that is not held, and a reminder for one has nothing to
           remind. Each renders nothing where its platform or server cannot serve it. */}
-      {ref && actionable && (
+      {ref && actionable && !awaitingPayment && (
         <>
           <WalletActions bookingRef={ref} email={booking.customerEmail} separator={divider} />
           <ReminderToggle bookingRef={ref} email={booking.customerEmail} separator={divider} />

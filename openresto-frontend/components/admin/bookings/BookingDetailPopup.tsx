@@ -19,6 +19,8 @@ import {
   sendBookingEmail,
   adminRestoreBooking,
   adminSetBookingStatus,
+  adminChargeBookingPayment,
+  adminReleaseBookingPayment,
   BookingDetailDto,
   type BookingStatus,
 } from "@/api/admin";
@@ -33,6 +35,7 @@ import { BookingDetailHeader } from "./BookingDetailHeader";
 import { EditBookingForm } from "./EditBookingForm";
 import { ExtendBookingActions } from "./ExtendBookingActions";
 import { BookingStatusActions } from "./BookingStatusActions";
+import { BookingPaymentActions } from "./BookingPaymentActions";
 import { EmailGuestForm } from "./EmailGuestForm";
 import { composeBookingMoveNotice } from "@/utils/bookingMoveNotice";
 import { BookingActionButtons } from "./BookingActionButtons";
@@ -65,6 +68,7 @@ export function BookingDetailPopup({
   const [deleting, setDeleting] = useState(false);
   const [extending, setExtending] = useState(false);
   const [settingStatus, setSettingStatus] = useState(false);
+  const [settlingPayment, setSettlingPayment] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showPurgeConfirm, setShowPurgeConfirm] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -213,6 +217,20 @@ export function BookingDetailPopup({
       );
     }
     setSettingStatus(false);
+  };
+
+  const handlePayment = async (action: (id: number) => Promise<BookingDetailDto>) => {
+    if (!booking) return;
+    setSettlingPayment(true);
+    try {
+      setBooking(await action(booking.id));
+      onMutated?.();
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error ? err.message : t("admin.bookings.detail.failedToUpdate")
+      );
+    }
+    setSettlingPayment(false);
   };
 
   const handleUncancel = async () => {
@@ -394,6 +412,16 @@ export function BookingDetailPopup({
                         </View>
                       </View>
                     ) : null}
+                    {!editForm.editing && booking.payment && (
+                      <BookingPaymentActions
+                        payment={booking.payment}
+                        busy={settlingPayment}
+                        onCharge={() => handlePayment(adminChargeBookingPayment)}
+                        onRelease={() => handlePayment(adminReleaseBookingPayment)}
+                        borderColor={borderColor}
+                        mutedColor={mutedColor}
+                      />
+                    )}
                   </View>
                 </View>
 

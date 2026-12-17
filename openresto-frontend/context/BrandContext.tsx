@@ -49,6 +49,7 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
               ? { apple: Boolean(data.wallet.apple), google: Boolean(data.wallet.google) }
               : undefined,
             webPushPublicKey: data.webPushPublicKey || undefined,
+            paymentsEnabled: Boolean(data.paymentsEnabled),
           });
         }
         return data?.defaultLocale;

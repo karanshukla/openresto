@@ -87,7 +87,12 @@
       "timezoneHint": "Alle tijden zijn in {{timezone}} (daar is het nu {{time}})",
       "walkInsOnlyReason": "Alleen zonder reservering",
       "partySizeMore": "{{count}}+ gasten",
-      "partyBelowMinNotice": "Online reserveren kan vanaf {{min}} personen. Met minder gasten kun je gewoon langskomen of even bellen."
+      "partyBelowMinNotice": "Online reserveren kan vanaf {{min}} personen. Met minder gasten kun je gewoon langskomen of even bellen.",
+      "continueToPaymentLabel": "Verder naar betalen",
+      "cardHoldNotice_one": "Er is een kaart nodig om deze reservering te garanderen. Er wordt nu niets afgeschreven; {{amount}} wordt afgeschreven als je niet komt of minder dan {{count}} uur van tevoren annuleert.",
+      "cardHoldNotice_other": "Er is een kaart nodig om deze reservering te garanderen. Er wordt nu niets afgeschreven; {{amount}} wordt afgeschreven als je niet komt of minder dan {{count}} uur van tevoren annuleert.",
+      "depositNotice_one": "Een aanbetaling van {{amount}} bevestigt deze reservering en wordt verrekend met de rekening. Annuleer minstens {{count}} uur van tevoren voor volledige terugbetaling.",
+      "depositNotice_other": "Een aanbetaling van {{amount}} bevestigt deze reservering en wordt verrekend met de rekening. Annuleer minstens {{count}} uur van tevoren voor volledige terugbetaling."
     },
     "guestDetails": {
       "bookedUnder": "Gereserveerd op naam van {{name}}",
@@ -255,6 +260,18 @@
       "bookAnother": "Nog een tafel reserveren",
       "unavailable": "Online reserveren is op dit moment niet mogelijk.",
       "viewBooking": "Bekijk reservering"
+    },
+    "payment": {
+      "awaitingTitle": "Wacht op betaling",
+      "pendingCardHold": "Deze reservering is bevestigd zodra er een kaart is opgeslagen ter garantie. {{amount}} wordt alleen afgeschreven bij niet verschijnen of te laat annuleren.",
+      "pendingDeposit": "Deze reservering is bevestigd zodra de aanbetaling van {{amount}} is betaald.",
+      "held_one": "Kaart opgeslagen. {{amount}} wordt afgeschreven als je niet komt of minder dan {{count}} uur van tevoren annuleert.",
+      "held_other": "Kaart opgeslagen. {{amount}} wordt afgeschreven als je niet komt of minder dan {{count}} uur van tevoren annuleert.",
+      "paid_one": "Aanbetaling van {{amount}} betaald; die wordt verrekend met de rekening. Annuleer minstens {{count}} uur van tevoren voor volledige terugbetaling.",
+      "paid_other": "Aanbetaling van {{amount}} betaald; die wordt verrekend met de rekening. Annuleer minstens {{count}} uur van tevoren voor volledige terugbetaling.",
+      "refunded": "Je aanbetaling van {{amount}} is terugbetaald.",
+      "released": "De kaartgarantie is vrijgegeven. Er is niets afgeschreven.",
+      "charged": "Er is {{amount}} van je kaart afgeschreven."
     }
   },
   "common": {
@@ -427,7 +444,8 @@
       "too_soon": "Online reserveren moet minimaal {{minutes}} minuten van tevoren.",
       "party_below_online_min": "Online reserveren kan vanaf {{min}} gasten.",
       "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op.",
-      "off_slot_interval": "Reserveringen op deze locatie beginnen elke {{minutes}} minuten. Kies een beschikbaar tijdslot."
+      "off_slot_interval": "Reserveringen op deze locatie beginnen elke {{minutes}} minuten. Kies een beschikbaar tijdslot.",
+      "not_found": "Reservering niet gevonden."
     },
     "brand": {
       "accent_color_invalid": "Ongeldige hexadecimale accentkleur.",
@@ -505,7 +523,8 @@
       "date_exception_hours_required": "Afwijkende openingstijden op {{date}} vereisen een openings- en sluitingstijd.",
       "booking_horizon_invalid": "Aantal dagen vooruit moet tussen 0 en {{max}} liggen, of leeg voor geen limiet.",
       "booking_notice_invalid": "Minimale voorbereidingstijd moet tussen 1 en {{max}} minuten liggen, of leeg voor geen minimum.",
-      "online_party_size_invalid": "Online groepsgrootte moet tussen minimaal {{min}} en maximaal {{max}} liggen, met het minimum eerst."
+      "online_party_size_invalid": "Online groepsgrootte moet tussen minimaal {{min}} en maximaal {{max}} liggen, met het minimum eerst.",
+      "payment_policy_invalid": "Dat betaalbeleid is niet geldig."
     },
     "social_link": {
       "label_required": "Het label van de sociale link mag niet leeg zijn.",
@@ -563,7 +582,14 @@
       "origin_invalid": "‘{{origin}}’ is geen geldig websiteadres. Gebruik het formaat https://example.com.",
       "too_many_origins": "Maximaal {{max}} websites mogen de reserveringswidget tonen."
     },
-    "network": "Netwerkfout."
+    "network": "Netwerkfout.",
+    "payment": {
+      "unavailable": "Betalen is op dit moment niet mogelijk. Probeer het zo opnieuw.",
+      "not_found": "Deze reservering heeft geen kaartgarantie of aanbetaling.",
+      "not_chargeable": "Er valt voor deze reservering niets af te schrijven.",
+      "not_releasable": "Er valt voor deze reservering niets vrij te geven of terug te betalen.",
+      "refund_failed": "Stripe heeft de terugbetaling geweigerd. Probeer het opnieuw of betaal terug via het Stripe-dashboard."
+    }
   },
   "lookup": {
     "cancelModal": {
@@ -1034,7 +1060,25 @@
         "failedToCancel": "De reservering kon niet worden geannuleerd.",
         "failedToRestore": "De reservering kon niet worden hersteld.",
         "failedToUpdate": "De reservering kon niet worden bijgewerkt.",
-        "failedToPermanentlyDelete": "De reservering kon niet definitief worden verwijderd."
+        "failedToPermanentlyDelete": "De reservering kon niet definitief worden verwijderd.",
+        "payment": {
+          "cardHoldTitle": "Kaartgarantie",
+          "depositTitle": "Aanbetaling",
+          "pending": "De gast heeft de betaling niet afgerond, dus de reservering is nog niet bevestigd.",
+          "held": "Kaart opgeslagen voor een no-showvergoeding van {{amount}}.",
+          "paid": "Aanbetaling van {{amount}} betaald. Verreken met de rekening of betaal terug.",
+          "charged": "Vergoeding van {{amount}} afgeschreven.",
+          "released": "Kaartgarantie vrijgegeven. Er is niets afgeschreven.",
+          "refunded": "Aanbetaling van {{amount}} terugbetaald.",
+          "needsAuthentication": "De afschrijving is geweigerd omdat de kaart goedkeuring van de gast vraagt. Vraag de gast ter plekke te betalen, of scheld de vergoeding kwijt.",
+          "declined": "De afschrijving is geweigerd ({{code}}). Probeer het opnieuw, of scheld de vergoeding kwijt.",
+          "charge": "{{amount}} afschrijven",
+          "waive": "Vergoeding kwijtschelden",
+          "refund": "Aanbetaling terugbetalen",
+          "confirmCharge": "{{amount}} van de kaart van de gast afschrijven?",
+          "confirmRefund": "De aanbetaling van {{amount}} terugbetalen?",
+          "confirmWaive": "Vergoeding kwijtschelden en de kaart vrijgeven?"
+        }
       },
       "newBookingModal": {
         "closeFormLabel": "Formulier voor nieuwe reservering sluiten",
@@ -2354,6 +2398,27 @@
           "title": "Configureren · {{name}}",
           "saveButton": "Opslaan"
         }
+      },
+      "paymentPolicy": {
+        "title": "Kaartgarantie of aanbetaling",
+        "modeLabel": "Online reserveringen",
+        "modeNone": "Geen kaart nodig",
+        "modeCardHold": "Kaartgarantie (no-shows afschrijven)",
+        "modeDeposit": "Aanbetaling",
+        "cardHoldHint": "De gast slaat een kaart op bij Stripe. Er wordt niets afgeschreven, tenzij je een no-show of late annulering afschrijft.",
+        "depositHint": "De gast betaalt bij het reserveren. Annuleren voor de termijn betaalt automatisch terug.",
+        "perGuestLabel": "Bedrag per gast",
+        "flatLabel": "Vast bedrag per reservering",
+        "currencyLabel": "Valuta",
+        "cutoffLabel": "Annuleringstermijn (uren)",
+        "cutoffHint": "Later annuleren houdt de garantie of aanbetaling vast, zodat jij die afhandelt.",
+        "minPartyLabel": "Vanaf groepsgrootte",
+        "summaryCardHold": "Kaartgarantie · {{amount}} per gast + {{flat}}",
+        "summaryDeposit": "Aanbetaling · {{amount}} per gast + {{flat}}",
+        "currencyBlocked": "Niet opgeslagen: vul een valutacode van drie letters in, zoals eur.",
+        "amountBlocked": "Niet opgeslagen: stel een bedrag per gast in, een vast bedrag, of beide.",
+        "cutoffBlocked": "Niet opgeslagen: de termijn moet een heel aantal uren zijn, tot 720.",
+        "minPartyBlocked": "Niet opgeslagen: de groepsgrootte moet tussen 1 en 50 liggen."
       }
     },
     "sidebar": {

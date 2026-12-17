@@ -34,6 +34,10 @@ services:
       - Vapid__PublicKey=${VAPID_PUBLIC_KEY:-}
       - Vapid__PrivateKey=${VAPID_PRIVATE_KEY:-}
       - Vapid__Subject=${VAPID_SUBJECT:-}
+      # Optional Stripe card holds and deposits — leave empty to disable
+      # See https://docs.openres.to/self-hosting/payments/
+      - Stripe__SecretKey=${STRIPE_SECRET_KEY:-}
+      - Stripe__WebhookSecret=${STRIPE_WEBHOOK_SECRET:-}
       # Optional guest booking reminders — see https://docs.openres.to/guides/native-app/
       - GuestPush__ReminderLeadHours=${GUEST_PUSH_REMINDER_LEAD_HOURS:-24,2}
       - GuestPush__ExpoAccessToken=${EXPO_ACCESS_TOKEN:-}

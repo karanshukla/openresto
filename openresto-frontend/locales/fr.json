@@ -87,7 +87,12 @@
       "timezoneHint": "Tous les horaires sont indiqués en {{timezone}} (il y est actuellement {{time}})",
       "walkInsOnlyReason": "Sans réservation uniquement",
       "partySizeMore": "{{count}} convives ou plus",
-      "partyBelowMinNotice": "Les réservations en ligne concernent les groupes de {{min}} personnes ou plus. Pour un groupe plus petit, venez directement ou appelez-nous."
+      "partyBelowMinNotice": "Les réservations en ligne concernent les groupes de {{min}} personnes ou plus. Pour un groupe plus petit, venez directement ou appelez-nous.",
+      "continueToPaymentLabel": "Continuer vers le paiement",
+      "cardHoldNotice_one": "Une carte est nécessaire pour garantir cette réservation. Rien n'est débité maintenant ; {{amount}} sera débité si vous ne venez pas ou annulez moins de {{count}} heure avant.",
+      "cardHoldNotice_other": "Une carte est nécessaire pour garantir cette réservation. Rien n'est débité maintenant ; {{amount}} sera débité si vous ne venez pas ou annulez moins de {{count}} heures avant.",
+      "depositNotice_one": "Un acompte de {{amount}} confirme cette réservation et sera déduit de l'addition. Annulez au moins {{count}} heure avant pour un remboursement intégral.",
+      "depositNotice_other": "Un acompte de {{amount}} confirme cette réservation et sera déduit de l'addition. Annulez au moins {{count}} heures avant pour un remboursement intégral."
     },
     "guestDetails": {
       "bookedUnder": "Réservé au nom de {{name}}",
@@ -255,6 +260,18 @@
       "bookAnother": "Réserver une autre table",
       "unavailable": "La réservation en ligne n'est pas disponible pour le moment.",
       "viewBooking": "Voir la réservation"
+    },
+    "payment": {
+      "awaitingTitle": "En attente de paiement",
+      "pendingCardHold": "Cette réservation est confirmée dès qu'une carte est enregistrée pour la garantir. {{amount}} n'est débité qu'en cas d'absence ou d'annulation tardive.",
+      "pendingDeposit": "Cette réservation est confirmée dès que l'acompte de {{amount}} est payé.",
+      "held_one": "Carte enregistrée. {{amount}} sera débité si vous ne venez pas ou annulez moins de {{count}} heure avant.",
+      "held_other": "Carte enregistrée. {{amount}} sera débité si vous ne venez pas ou annulez moins de {{count}} heures avant.",
+      "paid_one": "Acompte de {{amount}} payé ; il sera déduit de l'addition. Annulez au moins {{count}} heure avant pour un remboursement intégral.",
+      "paid_other": "Acompte de {{amount}} payé ; il sera déduit de l'addition. Annulez au moins {{count}} heures avant pour un remboursement intégral.",
+      "refunded": "Votre acompte de {{amount}} a été remboursé.",
+      "released": "La garantie par carte a été levée. Rien n'a été débité.",
+      "charged": "Des frais de {{amount}} ont été débités de votre carte."
     }
   },
   "common": {
@@ -427,7 +444,8 @@
       "too_soon": "Les réservations en ligne demandent au moins {{minutes}} minutes de préavis.",
       "party_below_online_min": "Les réservations en ligne concernent les groupes de {{min}} personnes ou plus.",
       "party_above_online_max": "Les réservations en ligne concernent les groupes jusqu'à {{max}} personnes. Contactez-nous pour un groupe plus important.",
-      "off_slot_interval": "Les réservations dans cet établissement commencent toutes les {{minutes}} minutes. Veuillez choisir un créneau disponible."
+      "off_slot_interval": "Les réservations dans cet établissement commencent toutes les {{minutes}} minutes. Veuillez choisir un créneau disponible.",
+      "not_found": "Réservation introuvable."
     },
     "brand": {
       "accent_color_invalid": "Code hexadécimal de couleur d'accentuation invalide.",
@@ -505,7 +523,8 @@
       "date_exception_hours_required": "Les horaires spéciaux du {{date}} nécessitent une heure d'ouverture et de fermeture.",
       "booking_horizon_invalid": "Les jours à l'avance doivent être compris entre 0 et {{max}}, ou vides pour aucune limite.",
       "booking_notice_invalid": "Le préavis minimum doit être compris entre 1 et {{max}} minutes, ou vide pour aucun.",
-      "online_party_size_invalid": "Les limites de taille des groupes en ligne doivent aller d'au moins {{min}} à au plus {{max}}, le plus petit en premier."
+      "online_party_size_invalid": "Les limites de taille des groupes en ligne doivent aller d'au moins {{min}} à au plus {{max}}, le plus petit en premier.",
+      "payment_policy_invalid": "Cette politique de paiement n'est pas valide."
     },
     "social_link": {
       "label_required": "Le libellé du lien social ne peut pas être vide.",
@@ -563,7 +582,14 @@
       "origin_invalid": "« {{origin}} » n'est pas une adresse de site. Utilisez la forme https://example.com.",
       "too_many_origins": "Au plus {{max}} sites peuvent afficher le widget de réservation."
     },
-    "network": "Erreur réseau."
+    "network": "Erreur réseau.",
+    "payment": {
+      "unavailable": "Les paiements sont indisponibles pour le moment. Veuillez réessayer dans un instant.",
+      "not_found": "Cette réservation n'a ni garantie par carte ni acompte.",
+      "not_chargeable": "Aucun frais à débiter pour cette réservation.",
+      "not_releasable": "Rien à lever ni à rembourser pour cette réservation.",
+      "refund_failed": "Stripe a refusé le remboursement. Réessayez, ou remboursez depuis le tableau de bord Stripe."
+    }
   },
   "lookup": {
     "cancelModal": {
@@ -1034,7 +1060,25 @@
         "failedToCancel": "Échec de l'annulation de la réservation.",
         "failedToRestore": "Échec de la restauration de la réservation.",
         "failedToUpdate": "Échec de la mise à jour de la réservation.",
-        "failedToPermanentlyDelete": "Échec de la suppression définitive de la réservation."
+        "failedToPermanentlyDelete": "Échec de la suppression définitive de la réservation.",
+        "payment": {
+          "cardHoldTitle": "Garantie par carte",
+          "depositTitle": "Acompte",
+          "pending": "Le client n'a pas terminé le paiement, la réservation n'est donc pas encore confirmée.",
+          "held": "Carte enregistrée pour des frais d'absence de {{amount}}.",
+          "paid": "Acompte de {{amount}} payé. Déduisez-le de l'addition ou remboursez-le.",
+          "charged": "Frais de {{amount}} débités.",
+          "released": "Garantie levée. Rien n'a été débité.",
+          "refunded": "Acompte de {{amount}} remboursé.",
+          "needsAuthentication": "Le débit a été refusé car la carte exige l'approbation du client. Demandez-lui de payer sur place, ou annulez les frais.",
+          "declined": "Le débit a été refusé ({{code}}). Réessayez, ou annulez les frais.",
+          "charge": "Débiter {{amount}}",
+          "waive": "Annuler les frais",
+          "refund": "Rembourser l'acompte",
+          "confirmCharge": "Débiter {{amount}} sur la carte du client ?",
+          "confirmRefund": "Rembourser l'acompte de {{amount}} ?",
+          "confirmWaive": "Annuler les frais et libérer la carte ?"
+        }
       },
       "newBookingModal": {
         "closeFormLabel": "Fermer le formulaire de nouvelle réservation",
@@ -2354,6 +2398,27 @@
           "title": "Configurer · {{name}}",
           "saveButton": "Enregistrer"
         }
+      },
+      "paymentPolicy": {
+        "title": "Garantie par carte ou acompte",
+        "modeLabel": "Réservations en ligne",
+        "modeNone": "Aucune carte requise",
+        "modeCardHold": "Garantie par carte (frais d'absence)",
+        "modeDeposit": "Acompte",
+        "cardHoldHint": "Le client enregistre une carte chez Stripe. Rien n'est débité sauf si vous facturez une absence ou une annulation tardive.",
+        "depositHint": "Le client paie en réservant. Une annulation avant le délai le rembourse automatiquement.",
+        "perGuestLabel": "Montant par personne",
+        "flatLabel": "Montant fixe par réservation",
+        "currencyLabel": "Devise",
+        "cutoffLabel": "Délai d'annulation (heures)",
+        "cutoffHint": "Une annulation plus tardive conserve la garantie ou l'acompte pour que vous le régliez.",
+        "minPartyLabel": "À partir de (personnes)",
+        "summaryCardHold": "Garantie par carte · {{amount}} par personne + {{flat}}",
+        "summaryDeposit": "Acompte · {{amount}} par personne + {{flat}}",
+        "currencyBlocked": "Non enregistré : saisissez un code de devise à trois lettres, par exemple eur.",
+        "amountBlocked": "Non enregistré : indiquez un montant par personne, un montant fixe, ou les deux.",
+        "cutoffBlocked": "Non enregistré : le délai doit être un nombre entier d'heures, jusqu'à 720.",
+        "minPartyBlocked": "Non enregistré : le nombre de personnes doit être compris entre 1 et 50."
       }
     },
     "sidebar": {

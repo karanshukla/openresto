@@ -52,6 +52,30 @@ public class RestaurantManagementService(
 
     // ── Restaurants ─────────────────────────────────────────────────────────
 
+    /// <summary>Sets a location's card-hold or deposit policy; it takes effect on the next online booking.</summary>
+    public virtual async Task<PaymentPolicyDto?> UpdatePaymentPolicyAsync(int id, PaymentPolicyDto policy)
+    {
+        Restaurant? r = await _restaurantRepository.GetByIdAsync(id);
+        if (r is null)
+        {
+            return null;
+        }
+
+        PaymentPolicyDto before = PaymentPolicyDto.From(r);
+        PaymentPolicyHelper.Apply(r, policy);
+        await _restaurantRepository.SaveChangesAsync();
+
+        PaymentPolicyDto after = PaymentPolicyDto.From(r);
+        _audit.RecordChange("paymentMode", before.Mode, after.Mode);
+        _audit.RecordChange("paymentAmountPerGuest", before.AmountPerGuest, after.AmountPerGuest);
+        _audit.RecordChange("paymentFlatAmount", before.FlatAmount, after.FlatAmount);
+        _audit.RecordChange("paymentCurrency", before.Currency, after.Currency);
+        _audit.RecordChange("paymentMinPartySize", before.MinPartySize, after.MinPartySize);
+        _audit.RecordChange("cancellationCutoffHours", before.CancellationCutoffHours, after.CancellationCutoffHours);
+        DescribeRestaurant(AuditActions.RestaurantPaymentPolicy, r, $"Updated the payment policy of \"{r.Name}\"");
+        return after;
+    }
+
     public async Task<List<RestaurantDto>> GetAllAsync()
     {
         List<Restaurant> restaurants = await _restaurantRepository.GetAllActiveWithSectionsAsync();
@@ -319,6 +343,7 @@ public class RestaurantManagementService(
             MinBookingNoticeMinutes = r.MinBookingNoticeMinutes,
             MinOnlinePartySize = r.MinOnlinePartySize,
             MaxOnlinePartySize = r.MaxOnlinePartySize,
+            PaymentPolicy = PaymentPolicyDto.From(r),
             Sections = []
         };
     }
@@ -957,6 +982,7 @@ public class RestaurantManagementService(
         MinBookingNoticeMinutes = r.MinBookingNoticeMinutes,
         MinOnlinePartySize = r.MinOnlinePartySize,
         MaxOnlinePartySize = r.MaxOnlinePartySize,
+        PaymentPolicy = PaymentPolicyDto.From(r),
         Sections = r.Sections
             .OrderBy(s => s.SortOrder).ThenBy(s => s.Id)
             .Select(s => new SectionDto

@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TableGroup> TableGroups { get; set; } = null!;
     public DbSet<TableGroupMembership> TableGroupMemberships { get; set; } = null!;
     public DbSet<Booking> Bookings { get; set; } = null!;
+    public DbSet<BookingPayment> BookingPayments { get; set; } = null!;
     public DbSet<AdminCredential> AdminCredentials { get; set; } = null!;
     public DbSet<EmailSettings> EmailSettings { get; set; } = null!;
     public DbSet<BrandSettings> BrandSettings { get; set; } = null!;
@@ -69,6 +70,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
               .WithOne(g => g.Restaurant!)
               .HasForeignKey(g => g.RestaurantId)
               .OnDelete(DeleteBehavior.Cascade);
+            rb.Property(r => r.PaymentMode).HasConversion<string>().HasMaxLength(BookingPayment.MaxEnumLength);
+            rb.Property(r => r.PaymentCurrency).HasMaxLength(3);
         });
 
         modelBuilder.Entity<Section>(sb =>
@@ -97,6 +100,25 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             bb.HasOne(b => b.TableGroup).WithMany().HasForeignKey(b => b.TableGroupId).OnDelete(DeleteBehavior.SetNull);
             bb.Property(b => b.Status).HasConversion<string>().HasMaxLength(BookingStatusExtensions.MaxLength);
             bb.Property(b => b.PreviousStatus).HasConversion<string>().HasMaxLength(BookingStatusExtensions.MaxLength);
+            bb.HasOne(b => b.Payment).WithOne(p => p.Booking).HasForeignKey<BookingPayment>(p => p.BookingId).OnDelete(DeleteBehavior.Cascade);
+            bb.Navigation(b => b.Payment).AutoInclude();
+        });
+
+        modelBuilder.Entity<BookingPayment>(pb =>
+        {
+            pb.HasKey(p => p.Id);
+            pb.HasIndex(p => p.BookingId).IsUnique();
+            pb.HasIndex(p => p.CheckoutSessionId).IsUnique();
+            pb.HasIndex(p => p.State);
+            pb.Property(p => p.Mode).HasConversion<string>().HasMaxLength(BookingPayment.MaxEnumLength);
+            pb.Property(p => p.State).HasConversion<string>().HasMaxLength(BookingPayment.MaxEnumLength);
+            pb.Property(p => p.Currency).HasMaxLength(3);
+            pb.Property(p => p.CheckoutSessionId).HasMaxLength(BookingPayment.MaxStripeIdLength);
+            pb.Property(p => p.CheckoutUrl).HasMaxLength(BookingPayment.MaxCheckoutUrlLength);
+            pb.Property(p => p.CustomerId).HasMaxLength(BookingPayment.MaxStripeIdLength);
+            pb.Property(p => p.PaymentMethodId).HasMaxLength(BookingPayment.MaxStripeIdLength);
+            pb.Property(p => p.PaymentIntentId).HasMaxLength(BookingPayment.MaxStripeIdLength);
+            pb.Property(p => p.FailureCode).HasMaxLength(BookingPayment.MaxFailureCodeLength);
         });
 
         modelBuilder.Entity<TableGroup>(gb =>

@@ -56,6 +56,8 @@ export interface Brand {
    * has no push keys, in which case the web reminder toggle stays hidden.
    */
   webPushPublicKey?: string;
+  /** True when the server has Stripe configured, so a location's card-hold or deposit policy applies. */
+  paymentsEnabled?: boolean;
   /**
    * The self-hoster's configured UI language (`Locale:Default` / `OPENRESTO_DEFAULT_LOCALE`),
    * one of `constants/locales.ts`'s `SUPPORTED_LOCALES`. Always populated by the API —

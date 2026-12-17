@@ -13,6 +13,7 @@ How each feature behaves, its API fields and its error codes are in
 ### Added
 
 - POS Sync plugin (`plugins/pos-sync`): a pull agent that marks bookings Seated when a check opens on their table in Square or Toast and Finished when it is paid. Read-only on the POS. Listed in the built-in plugin catalog and, like every plugin, installs disabled. ([#459](https://github.com/karanshukla/openresto/issues/459))
+- Optional card holds and deposits through your own Stripe account, set per location: a no-show fee per guest plus an optional flat amount, a cancellation cutoff, and charge, waive or refund from the booking. Off until `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are set. ([#516](https://github.com/karanshukla/openresto/issues/516))
 
 ## [2.8.0] - 2026-12-02
 

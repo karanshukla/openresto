@@ -18,10 +18,13 @@ public static class AuditActions
     public const string BookingPurge = "booking.purge";
     public const string BookingEmail = "booking.email";
     public const string BookingStatus = "booking.status";
+    public const string BookingPaymentCharge = "booking.payment_charge";
+    public const string BookingPaymentRelease = "booking.payment_release";
 
     // ── Locations ────────────────────────────────────────────────────────────
     public const string RestaurantCreate = "restaurant.create";
     public const string RestaurantUpdate = "restaurant.update";
+    public const string RestaurantPaymentPolicy = "restaurant.payment_policy";
     public const string RestaurantArchive = "restaurant.archive";
     public const string RestaurantRestore = "restaurant.restore";
     public const string RestaurantDelete = "restaurant.delete";

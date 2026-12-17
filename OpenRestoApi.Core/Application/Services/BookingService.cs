@@ -19,7 +19,8 @@ public class BookingService(
     IBookingConfirmationService? confirmationService = null,
     INotificationQueue? notificationQueue = null,
     ICurrentUserService? currentUser = null,
-    IPluginEventPublisher? pluginEvents = null)
+    IPluginEventPublisher? pluginEvents = null,
+    BookingPaymentService? payments = null)
 {
     public BookingService(
         IBookingRepository bookingRepository,
@@ -49,6 +50,7 @@ public class BookingService(
     private readonly INotificationQueue? _notificationQueue = notificationQueue;
     private readonly ICurrentUserService _currentUser = currentUser ?? NullCurrentUserService.Instance;
     private readonly IPluginEventPublisher _pluginEvents = pluginEvents ?? NullPluginEventPublisher.Instance;
+    private readonly BookingPaymentService? _payments = payments;
 
     public virtual async Task<BookingDto> CreateBookingAsync(BookingDto bookingDto)
     {
@@ -66,20 +68,28 @@ public class BookingService(
         RejectIfClosedToOnlineBookings(restaurant, bookingDate, bookingDto.Seats);
         RejectIfPartySizeOutOfRange(bookingDto.Seats);
         RejectIfGuestMayNotChooseTable(restaurant, bookingDto);
+        PaymentRequirement? payment = _payments?.RequirementFor(restaurant, bookingDto.Seats);
 
         Booking newBooking;
         SemaphoreSlim gate = _bookingGates.GetOrAdd(restaurant.Id, static _ => new SemaphoreSlim(1, 1));
         await gate.WaitAsync();
         try
         {
-            newBooking = await PlaceBookingAsync(bookingDto, restaurant, bookingDate);
+            newBooking = await PlaceBookingAsync(bookingDto, restaurant, bookingDate, payment);
         }
         finally
         {
             gate.Release();
         }
 
-        await AnnounceBookingAsync(newBooking, restaurant);
+        if (newBooking.IsAwaitingPayment)
+        {
+            await _payments!.StartCheckoutAsync(newBooking, restaurant);
+        }
+        else
+        {
+            await AnnounceBookingAsync(newBooking, restaurant);
+        }
 
         return _mapper.ToDtoWithGroup(newBooking);
     }
@@ -90,13 +100,13 @@ public class BookingService(
     /// location; holds live in this process too, so a process-wide lock is the whole of it.
     /// </summary>
     /// <seealso>BookingServiceTests.CreateBookingAsync_ConcurrentRequestsForOneTable_BookItOnce</seealso>
-    private async Task<Booking> PlaceBookingAsync(BookingDto bookingDto, Restaurant restaurant, DateTime bookingDate)
+    private async Task<Booking> PlaceBookingAsync(BookingDto bookingDto, Restaurant restaurant, DateTime bookingDate, PaymentRequirement? payment)
     {
         await RejectIfOverCoverCapAsync(restaurant, bookingDate, bookingDto.Seats);
 
         if (bookingDto.TableGroupId.HasValue && bookingDto.TableId is null)
         {
-            return await CreateGroupBookingAsync(bookingDto, restaurant, bookingDate);
+            return await CreateGroupBookingAsync(bookingDto, restaurant, bookingDate, payment);
         }
 
         if (bookingDto.TableId is null)
@@ -111,7 +121,7 @@ public class BookingService(
         // Auto-assign may have landed on a group rather than a table.
         if (bookingDto.TableGroupId.HasValue)
         {
-            return await CreateGroupBookingAsync(bookingDto, restaurant, bookingDate);
+            return await CreateGroupBookingAsync(bookingDto, restaurant, bookingDate, payment);
         }
 
         int tableId = bookingDto.TableId!.Value;
@@ -149,6 +159,7 @@ public class BookingService(
         booking.Table = table;
         booking.Section = table.Section;
         booking.Restaurant = restaurant;
+        booking.Payment = payment is null ? null : _payments!.NewPendingPayment(payment);
 
         Booking newBooking = await _bookingRepository.AddAsync(booking);
 
@@ -291,6 +302,26 @@ public class BookingService(
     }
 
     /// <summary>Best-effort side effects: neither the push nor the email may fail the booking.</summary>
+    /// <summary>
+    /// Confirms a booking whose guest just finished paying: the confirmation email, admin push
+    /// and plugin events a booking without payment sends at once.
+    /// </summary>
+    public virtual async Task<bool> HandlePaymentWebhookAsync(string body, string signatureHeader)
+    {
+        if (_payments is null || !_payments.IsEnabled)
+        {
+            return false;
+        }
+
+        Booking? confirmed = await _payments.HandleWebhookAsync(body, signatureHeader);
+        if (confirmed is not null)
+        {
+            await AnnounceBookingAsync(confirmed, confirmed.Restaurant);
+        }
+
+        return true;
+    }
+
     private async Task AnnounceBookingAsync(Booking booking, Restaurant restaurant)
     {
         if (_notificationQueue != null)
@@ -423,7 +454,7 @@ public class BookingService(
     /// <see cref="Booking.TableGroupId"/> set and <see cref="Booking.TableId"/> null: it reserves
     /// the group, not one of its tables.
     /// </summary>
-    private async Task<Booking> CreateGroupBookingAsync(BookingDto bookingDto, Restaurant restaurant, DateTime bookingDate)
+    private async Task<Booking> CreateGroupBookingAsync(BookingDto bookingDto, Restaurant restaurant, DateTime bookingDate, PaymentRequirement? payment)
     {
         TableGroup group = await _tableGroupRepository.GetByIdWithMembersAsync(bookingDto.TableGroupId!.Value, restaurant.Id)
             ?? throw new NotFoundException("The selected table group no longer exists.") { Code = ErrorCodes.TableGroupNotFound };
@@ -465,6 +496,7 @@ public class BookingService(
         booking.SectionId = bookingDto.SectionId
             ?? group.Members.OrderBy(m => m.TableId).FirstOrDefault()?.Table?.SectionId;
         booking.Restaurant = restaurant;
+        booking.Payment = payment is null ? null : _payments!.NewPendingPayment(payment);
 
         Booking newBooking = await _bookingRepository.AddAsync(booking);
 
@@ -581,9 +613,19 @@ public class BookingService(
             throw new ConflictException("Cannot cancel a booking that has already passed.") { Code = ErrorCodes.BookingAlreadyPast };
         }
 
+        bool wasAnnounced = !booking.IsAwaitingPayment;
         booking.IsCancelled = true;
         booking.CancelledAt = DateTime.UtcNow;
         await _bookingRepository.UpdateAsync(booking);
+        if (_payments is not null)
+        {
+            await _payments.SettleCancellationAsync(booking);
+        }
+
+        if (!wasAnnounced)
+        {
+            return true;
+        }
 
         Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
         if (_notificationQueue != null)
