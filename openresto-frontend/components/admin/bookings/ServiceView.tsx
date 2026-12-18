@@ -13,7 +13,6 @@ import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/common/Icon";
 import { IconButton } from "@/components/common/IconButton";
 import Button from "@/components/common/Button";
-import { getThemeColors } from "@/theme/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useMinuteTick } from "@/hooks/use-minute-tick";
 import { useDialogFocus } from "@/hooks/use-dialog-focus";
@@ -80,8 +79,7 @@ export function ServiceView({
 }) {
   const { t } = useTranslation();
   const tick = useMinuteTick();
-  const colors = getThemeColors(isDark);
-  const { primaryColor: PRIMARY } = useAppTheme();
+  const { primaryColor: PRIMARY, colors } = useAppTheme();
 
   const borderColor = colors.border;
   const mutedColor = colors.muted;

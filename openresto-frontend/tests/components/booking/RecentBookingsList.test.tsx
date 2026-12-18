@@ -7,7 +7,7 @@ import RecentBookingsList, { COLLAPSED_COUNT } from "@/components/booking/Recent
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
 import { getThemeColors } from "@/theme/theme";
 
-const colors = getThemeColors(false);
+const colors = getThemeColors(false, "warm");
 
 const makeCached = (count: number) =>
   Array.from({ length: count }, (_, i) => ({

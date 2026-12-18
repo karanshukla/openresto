@@ -40,7 +40,7 @@ describe("RestaurantTags", () => {
 
   it("lifts the chip tint in dark mode", () => {
     const spy = jest.spyOn(useAppThemeModule, "useAppTheme").mockReturnValue({
-      colors: getThemeColors(true),
+      colors: getThemeColors(true, "warm"),
       isDark: true,
       primaryColor: "#0a7ea4",
     } as ReturnType<typeof useAppThemeModule.useAppTheme>);

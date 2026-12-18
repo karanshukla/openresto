@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import Input from "@/components/common/Input";
 import Select from "@/components/common/Select";
-import { theme, getThemeColors } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { TableDto, deleteTable, updateTable, fetchTableDeleteImpact } from "@/api/restaurants";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { hexToRgba } from "@/utils/colors";
@@ -84,15 +84,14 @@ export function TableRow({
   const [impact, setImpact] = useState<number | null>(null);
   const [impactLoading, setImpactLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const colors = getThemeColors(isDark);
+  const { primaryColor, colors } = useAppTheme();
   const mutedColor = colors.muted;
-  const { primaryColor } = useAppTheme();
 
   const tableName = table.name ?? t("admin.settings.tableRow.tableFallbackName", { id: table.id });
   // Shared with SocialLinkRow / HighlightsCard so the table tiles are indistinguishable from the
   // rest of the settings cards.
   const surface2 = isDark ? "#252729" : "#f9fafb";
-  const cardBg = isDark ? theme.colors.card.dark : theme.colors.card.light;
+  const cardBg = colors.card;
   const surfaceMuted = isDark ? "rgba(255,255,255,0.08)" : "rgba(0,0,0,0.06)";
 
   const startDelete = async () => {

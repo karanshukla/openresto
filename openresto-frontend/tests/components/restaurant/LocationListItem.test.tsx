@@ -905,7 +905,7 @@ describe("LocationListItem", () => {
 
   it("applies dark-theme styling throughout the collapsed and expanded card", async () => {
     const spy = jest.spyOn(useAppThemeModule, "useAppTheme").mockReturnValue({
-      colors: getThemeColors(true),
+      colors: getThemeColors(true, "warm"),
       isDark: true,
       primaryColor: "#0a7ea4",
     } as ReturnType<typeof useAppThemeModule.useAppTheme>);

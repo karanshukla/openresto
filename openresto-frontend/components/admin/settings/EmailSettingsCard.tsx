@@ -6,7 +6,7 @@ import { ThemedText } from "@/components/themed-text";
 import Input from "@/components/common/Input";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
-import { theme, getThemeColors } from "@/theme/theme";
+import { theme } from "@/theme/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { EMAIL_PROVIDERS, type EmailSettingsState } from "@/hooks/use-email-settings";
 import { AnimatedAccordion } from "@/components/common/AnimatedAccordion";
@@ -38,7 +38,6 @@ export function EmailSettingsCard({
   email: EmailSettingsState;
 }) {
   const { t } = useTranslation();
-  const { text: textColor } = getThemeColors(isDark);
   const surface2 = isDark ? "#252729" : "#f9fafb";
   const borderStrong = isDark ? "rgba(255,255,255,0.25)" : "rgba(0,0,0,0.2)";
   const okColor = theme.colors.success;
@@ -48,7 +47,8 @@ export function EmailSettingsCard({
   const [showPassword, setShowPassword] = useState(false);
   const [expanded, setExpanded] = usePersistedState("settings:email:expanded", true);
 
-  const { primaryColor } = useAppTheme();
+  const { primaryColor, colors } = useAppTheme();
+  const textColor = colors.text;
   const accentSoft = `${primaryColor}18`;
 
   const {

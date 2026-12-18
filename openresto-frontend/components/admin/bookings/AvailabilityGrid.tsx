@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { ScrollView, View, Pressable } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
-import { getThemeColors } from "@/theme/theme";
 import { SectionWithTables, BookingDetailDto } from "@/api/admin";
 import type { TableGroupDto } from "@/api/restaurants";
 import { rowGroupLabel, unitLabel } from "./unitLabels";
@@ -76,8 +75,7 @@ export function AvailabilityGrid({
 }) {
   const { t } = useTranslation();
   const tick = useMinuteTick();
-  const colors = getThemeColors(isDark);
-  const { primaryColor: PRIMARY } = useAppTheme();
+  const { primaryColor: PRIMARY, colors } = useAppTheme();
 
   const borderColor = colors.border;
   const mutedColor = colors.muted;

@@ -33,7 +33,10 @@ export const ANDROID_FOREGROUND_FILE = "icon-android-foreground.png";
 
 const DEFAULT_NAME = "Open Resto";
 const DEFAULT_PRIMARY_COLOR = "#c2562b";
-const DARK_BACKGROUND = "#16130f";
+// The dark page colour behind the splash: warm under the default primary, cool under a brand's
+// own, as neutralToneFor in theme/theme.ts decides (this file can't import the app's modules).
+const WARM_DARK_BACKGROUND = "#16130f";
+const COOL_DARK_BACKGROUND = "#111214";
 
 const REQUIRED_FIELDS: (keyof NativeAppConfig)[] = [
   "serverUrl",
@@ -80,6 +83,10 @@ export function buildExpoConfig(
 ): ExpoConfig {
   const name = native?.name ?? process.env.EXPO_PUBLIC_APP_NAME ?? DEFAULT_NAME;
   const primaryColor = native?.primaryColor ?? DEFAULT_PRIMARY_COLOR;
+  const darkBackground =
+    primaryColor.toLowerCase() === DEFAULT_PRIMARY_COLOR
+      ? WARM_DARK_BACKGROUND
+      : COOL_DARK_BACKGROUND;
   const iosIcon = nativeAsset(nativeDir, IOS_ICON_FILE);
   const androidForeground = nativeAsset(nativeDir, ANDROID_FOREGROUND_FILE);
   const linkHost = native ? new URL(native.serverUrl).host : undefined;
@@ -147,7 +154,7 @@ export function buildExpoConfig(
       shortName: "OpenResto",
       description: "Restaurant table booking system",
       themeColor: DEFAULT_PRIMARY_COLOR,
-      backgroundColor: DARK_BACKGROUND,
+      backgroundColor: darkBackground,
     },
     plugins: [
       "expo-router",
@@ -172,7 +179,7 @@ export function buildExpoConfig(
           resizeMode: "contain",
           backgroundColor: primaryColor,
           dark: {
-            backgroundColor: DARK_BACKGROUND,
+            backgroundColor: darkBackground,
           },
         },
       ],
