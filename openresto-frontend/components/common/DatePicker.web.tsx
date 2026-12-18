@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Modal, View, Pressable, type ViewInstance } from "react-native";
+import { Modal, Pressable, StyleSheet, View, type ViewInstance } from "react-native";
 import { useTranslation } from "react-i18next";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { IconButton } from "@/components/common/IconButton";
@@ -301,14 +301,16 @@ export default function DatePicker({
         visible={open}
         onRequestClose={/* istanbul ignore next */ () => setOpen(false)}
       >
-        <Pressable
-          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
-          testID="date-picker-backdrop"
-          onPress={() => setOpen(false)}
-          accessibilityRole="button"
-          accessibilityLabel={t("common.datePicker.closeButtonLabel")}
-        >
+        <View style={[styles.backdrop, { backgroundColor: colors.overlay }]}>
           <Pressable
+            style={StyleSheet.absoluteFill}
+            testID="date-picker-backdrop"
+            onPress={() => setOpen(false)}
+            accessibilityRole="button"
+            accessibilityLabel={t("common.datePicker.closeButtonLabel")}
+            tabIndex={-1}
+          />
+          <View
             ref={calendarRef}
             style={[
               styles.calendar,
@@ -316,7 +318,6 @@ export default function DatePicker({
               theme.shadows.popup,
             ]}
             testID="date-picker-calendar"
-            onPress={(e) => e?.stopPropagation?.()}
             role="dialog"
             aria-modal
             accessibilityViewIsModal
@@ -434,8 +435,8 @@ export default function DatePicker({
                 </View>
               ))}
             </View>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
     </View>
   );

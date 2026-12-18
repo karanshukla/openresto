@@ -36,7 +36,8 @@ export function NotificationsFilterBar({
     <View style={styles.filtersSection}>
       <HorizontalScroller
         label={t("admin.notifications.locationsScrollerLabel")}
-        contentContainerStyle={styles.pillRow}
+        style={styles.pillScrollerWrap}
+        contentContainerStyle={[styles.pillRow, styles.pillScroller]}
       >
         {[{ id: null, name: t("admin.notifications.allLocations") }, ...restaurants].map((r) => {
           const active =
@@ -66,7 +67,8 @@ export function NotificationsFilterBar({
       <View style={styles.pillRow2}>
         <HorizontalScroller
           label={t("admin.notifications.typesScrollerLabel")}
-          contentContainerStyle={styles.pillRow}
+          style={styles.pillScrollerWrap}
+          contentContainerStyle={[styles.pillRow, styles.pillScroller]}
         >
           {typeFilters.map((f) => {
             const active = selectedType === f.value;

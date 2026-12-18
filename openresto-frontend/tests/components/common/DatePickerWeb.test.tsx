@@ -263,8 +263,22 @@ describe("DatePicker (web)", () => {
     render(<DatePickerWeb onSelect={onSelect} />);
     fireEvent.press(screen.getByTestId("date-picker-trigger"));
     expect(screen.getByTestId("date-picker-calendar")).toBeTruthy();
-    fireEvent.press(screen.getByTestId("date-picker-backdrop"));
+    fireEvent.press(screen.getByTestId("date-picker-backdrop", { includeHiddenElements: true }));
     expect(screen.queryByTestId("date-picker-calendar")).toBeNull();
+  });
+
+  it("renders the calendar dialog beside (not inside) the backdrop button", () => {
+    render(<DatePickerWeb onSelect={onSelect} />);
+    fireEvent.press(screen.getByTestId("date-picker-trigger"));
+    const backdrop = screen.getByTestId("date-picker-backdrop", {
+      includeHiddenElements: true,
+    });
+    const calendar = screen.getByTestId("date-picker-calendar");
+    let parent = calendar.parent;
+    while (parent) {
+      expect(parent).not.toBe(backdrop);
+      parent = parent.parent;
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { BookingsWideTable } from "@/components/admin/bookings/BookingsWideTable";
+import { expectNoNestedButtons } from "@/tests/helpers/expectNoNestedButtons";
 import { BookingDetailDto } from "@/api/admin";
 
 jest.mock("@expo/vector-icons", () => ({
@@ -199,5 +200,20 @@ describe("BookingsWideTable", () => {
     );
     fireEvent.press(screen.getByTestId("sort-header-table"));
     expect(onSort).toHaveBeenCalledWith("table");
+  });
+
+  it("does not nest buttons inside a row", () => {
+    render(
+      <BookingsWideTable
+        bookings={[activeBooking]}
+        focusedRowId={null}
+        onOpenBooking={() => {}}
+        onCancelBooking={() => {}}
+        sort={sort}
+        onSortChange={() => {}}
+        {...theme}
+      />
+    );
+    expectNoNestedButtons();
   });
 });

@@ -1,4 +1,4 @@
-import { Platform, Pressable, View } from "react-native";
+import { Platform, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
@@ -82,55 +82,71 @@ export function NotificationRow({
       renderRightActions={swipeEnabled ? renderSwipeDelete : undefined}
       onSwipeableOpen={() => onSwipeDelete(n.id)}
     >
-      <Pressable
-        onPress={() => onRowTap(n)}
-        accessibilityRole="button"
-        accessibilityLabel={[
-          n.isRead ? t("admin.notifications.row.read") : t("admin.notifications.row.unread"),
-          typeLabels[n.type],
-          n.customerName,
-          n.bookingRef ? t("admin.notifications.row.bookingRefLabel", { ref: n.bookingRef }) : null,
-          meta,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-        style={(state) => [
+      <View
+        style={[
           styles.notifRow,
           { backgroundColor: cardBg },
           !isLast && { borderBottomWidth: 1, borderBottomColor: borderColor },
-          (state as { hovered?: boolean }).hovered && {
-            backgroundColor: isDark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.018)",
-          },
         ]}
       >
-        <View
-          style={[styles.accentBar, { backgroundColor: !n.isRead ? primaryColor : "transparent" }]}
+        <Pressable
+          onPress={() => onRowTap(n)}
+          accessibilityRole="button"
+          accessibilityLabel={[
+            n.isRead ? t("admin.notifications.row.read") : t("admin.notifications.row.unread"),
+            typeLabels[n.type],
+            n.customerName,
+            n.bookingRef
+              ? t("admin.notifications.row.bookingRefLabel", { ref: n.bookingRef })
+              : null,
+            meta,
+          ]
+            .filter(Boolean)
+            .join(", ")}
+          style={(state) => [
+            StyleSheet.absoluteFill,
+            // Draw the focus outline inside the row as it would otherwise not be visible.
+            // The parent card clips anything drawn outside it (overflow: hidden).
+            { outlineOffset: -2 },
+            (state as { hovered?: boolean }).hovered && {
+              backgroundColor: isDark ? "rgba(255,255,255,0.025)" : "rgba(0,0,0,0.018)",
+            },
+          ]}
         />
 
-        <View style={[styles.notifIcon, { backgroundColor: hexToRgba(typeIcon.color, 0.1) }]}>
-          <Icon name={typeIcon.name} size="lg" color={typeIcon.color} />
-        </View>
+        <View style={styles.notifMain} pointerEvents="none">
+          <View
+            style={[
+              styles.accentBar,
+              { backgroundColor: !n.isRead ? primaryColor : "transparent" },
+            ]}
+          />
 
-        <View style={styles.notifBody}>
-          <View style={styles.notifTitleRow}>
-            <ThemedText style={styles.notifType}>{typeLabels[n.type]}</ThemedText>
-            {n.bookingRef ? (
-              <ThemedText style={[styles.notifRef, { color: mutedColor }]}>
-                #{n.bookingRef}
-              </ThemedText>
-            ) : null}
-            {!n.isRead && <View style={[styles.unreadPip, { backgroundColor: primaryColor }]} />}
+          <View style={[styles.notifIcon, { backgroundColor: hexToRgba(typeIcon.color, 0.1) }]}>
+            <Icon name={typeIcon.name} size="lg" color={typeIcon.color} />
           </View>
 
-          {n.type !== "RestaurantNearlyFull" && n.customerName ? (
-            <ThemedText style={styles.notifName}>{n.customerName}</ThemedText>
-          ) : null}
+          <View style={styles.notifBody}>
+            <View style={styles.notifTitleRow}>
+              <ThemedText style={styles.notifType}>{typeLabels[n.type]}</ThemedText>
+              {n.bookingRef ? (
+                <ThemedText style={[styles.notifRef, { color: mutedColor }]}>
+                  #{n.bookingRef}
+                </ThemedText>
+              ) : null}
+              {!n.isRead && <View style={[styles.unreadPip, { backgroundColor: primaryColor }]} />}
+            </View>
 
-          <ThemedText style={[styles.notifMeta, { color: mutedColor }]}>{meta}</ThemedText>
+            {n.type !== "RestaurantNearlyFull" && n.customerName ? (
+              <ThemedText style={styles.notifName}>{n.customerName}</ThemedText>
+            ) : null}
+
+            <ThemedText style={[styles.notifMeta, { color: mutedColor }]}>{meta}</ThemedText>
+          </View>
         </View>
 
-        {/* Row actions — the same named pills the settings rows use, nested inside the row
-            Pressable so they act on the notification rather than navigating to it. */}
+        {/* Row actions sit beside the row Pressable rather than inside it so web doesn't nest
+            <button> inside <button>. */}
         <View style={styles.rowActions}>
           <RowTextButton
             label={isPinned ? t("admin.notifications.row.unpin") : t("admin.notifications.row.pin")}
@@ -170,11 +186,12 @@ export function NotificationRow({
             accessibilityLabel={t("admin.notifications.row.deleteLabel")}
           />
         </View>
-
         {(n.bookingId != null || n.type === "RestaurantNearlyFull") && (
-          <Icon name="chevron-forward" size={15} color={mutedColor} />
+          <View pointerEvents="none">
+            <Icon name="chevron-forward" size={15} color={mutedColor} />
+          </View>
         )}
-      </Pressable>
+      </View>
     </ReanimatedSwipeable>
   );
 }
