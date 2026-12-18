@@ -795,6 +795,16 @@ describe("BookingDetailPopup", () => {
     expect(adminApi.sendBookingEmail).not.toHaveBeenCalled();
   });
 
+  it("hides the email section when booking has no customer email", async () => {
+    (adminApi.getAdminBooking as jest.Mock).mockResolvedValue({
+      ...mockBooking,
+      customerEmail: null,
+    });
+    render(<BookingDetailPopup {...baseProps} />);
+    await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
+    expect(screen.queryByTestId("email-section")).toBeNull();
+  });
+
   it("dismisses restore modal when Go Back is pressed", async () => {
     (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(cancelledBooking);
     render(<BookingDetailPopup {...baseProps} />);

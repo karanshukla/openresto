@@ -100,7 +100,7 @@ export function registerBookingsCommands(program: Command): void {
     .requiredOption("--table <id>", "Table id", Number)
     .requiredOption("--date <date>", "Booking date/time (ISO 8601, UTC)")
     .requiredOption("--seats <n>", "Party size", Number)
-    .requiredOption("--email <email>", "Customer email")
+    .option("--email <email>", "Customer email")
     .option("--name <name>", "Customer name")
     .action(
       handle(
@@ -111,7 +111,7 @@ export function registerBookingsCommands(program: Command): void {
             table: number;
             date: string;
             seats: number;
-            email: string;
+            email?: string;
             name?: string;
           },
           command: Command,

@@ -502,8 +502,24 @@ describe("NewBookingModal", () => {
   it("does not submit while the form is invalid", async () => {
     render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
     await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "not-an-email");
     fireEvent.press(screen.getByText("Create Booking"));
     expect(adminApi.adminCreateBooking).not.toHaveBeenCalled();
+  });
+
+  it("submits without an email address and omits customerEmail", async () => {
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 42 });
+    render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+    await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({ customerEmail: undefined })
+    );
+    expect(onCreated).toHaveBeenCalledWith(42);
+    expect(onClose).toHaveBeenCalled();
   });
 
   it("does not call onCreated/onClose when the booking result is falsy", async () => {

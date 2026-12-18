@@ -667,6 +667,34 @@ public partial class AdminServiceTests : IDisposable
         Assert.Equal(expectDigits, result.BookingRef!.All(char.IsAsciiDigit));
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CreateBookingAsync_Succeeds_WithoutCustomerEmail_AndStoresNull(string? email)
+    {
+        AdminService svc = CreateService();
+        _db.Restaurants.Add(new Restaurant { Id = 1, Name = "Test", Timezone = "UTC" });
+        _db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
+        _db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
+        await _db.SaveChangesAsync();
+
+        BookingDetailDto result = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1,
+            SectionId = 1,
+            TableId = 1,
+            Date = new DateTime(2026, 10, 10, 12, 0, 0, DateTimeKind.Utc),
+            CustomerEmail = email,
+            Seats = 2
+        });
+
+        Assert.Null(result.CustomerEmail);
+        Booking? saved = await _db.Bookings.FindAsync(result.Id);
+        Assert.NotNull(saved);
+        Assert.Null(saved!.CustomerEmail);
+    }
+
     // ── Configurable booking duration (#135) ────────────────────────────────
 
     [Theory]

@@ -988,7 +988,6 @@
       "rowSummary": "{{name}}, {{when}}, {{seats}}",
       "rowSummaryWithTable": "{{name}}, {{when}}, {{seats}}, {{table}}",
       "cancelBookingTitle": "Reservering annuleren",
-      "cancelBookingConfirm": "Reservering van {{name}} annuleren?",
       "keep": "Behouden",
       "goBack": "Terug",
       "emptyState": "Geen reserveringen gevonden",
@@ -1004,6 +1003,7 @@
       "form": {
         "restaurant": "Restaurant",
         "guestEmail": "E-mailadres gast",
+        "guestEmailOptional": "E-mailadres gast (optioneel)",
         "guestName": "Naam gast",
         "guestNameOptional": "Naam gast (optioneel)",
         "specialRequests": "Bijzonderheden",

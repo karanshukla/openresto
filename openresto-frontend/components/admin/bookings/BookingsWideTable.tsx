@@ -151,7 +151,9 @@ export function BookingsWideTable({
               }}
             >
               <ThemedText style={{ fontSize: 11, fontWeight: "700", color: primaryColor }}>
-                {initials(b.customerName ?? b.customerEmail)}
+                {initials(
+                  b.customerName ?? b.customerEmail ?? t("admin.bookings.timetable.guestFallback")
+                )}
               </ThemedText>
             </View>
             <View>
@@ -164,9 +166,9 @@ export function BookingsWideTable({
 
           <View pointerEvents="none" style={styles.colGuest}>
             <ThemedText style={styles.tdGuest} numberOfLines={1}>
-              {b.customerName ?? b.customerEmail}
+              {b.customerName ?? b.customerEmail ?? t("admin.bookings.timetable.guestFallback")}
             </ThemedText>
-            {b.customerName ? (
+            {b.customerName && b.customerEmail ? (
               <ThemedText style={[styles.tdNotes, { color: mutedColor }]} numberOfLines={1}>
                 {b.customerEmail}
               </ThemedText>
@@ -226,7 +228,10 @@ export function BookingsWideTable({
                 icon="close-outline"
                 color={theme.status.cancelled.text}
                 accessibilityLabel={t("admin.bookings.cancelBookingForLabel", {
-                  name: b.customerName ?? b.customerEmail,
+                  name:
+                    b.customerName ??
+                    b.customerEmail ??
+                    t("admin.bookings.timetable.guestFallback"),
                 })}
                 onPress={() => onCancelBooking(b)}
               />

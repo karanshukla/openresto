@@ -81,14 +81,16 @@ export function BookingsCardList({
                 }}
               >
                 <ThemedText style={{ fontSize: 13, fontWeight: "700", color: primaryColor }}>
-                  {initials(b.customerName ?? b.customerEmail)}
+                  {initials(
+                    b.customerName ?? b.customerEmail ?? t("admin.bookings.timetable.guestFallback")
+                  )}
                 </ThemedText>
               </View>
               <View style={styles.listCardInfo}>
                 <ThemedText style={styles.tdGuest} numberOfLines={1}>
-                  {b.customerName ?? b.customerEmail}
+                  {b.customerName ?? b.customerEmail ?? t("admin.bookings.timetable.guestFallback")}
                 </ThemedText>
-                {b.customerName ? (
+                {b.customerName && b.customerEmail ? (
                   <ThemedText style={[styles.tdNotes, { color: mutedColor }]} numberOfLines={1}>
                     {b.customerEmail}
                   </ThemedText>

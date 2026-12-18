@@ -4833,7 +4833,10 @@
             "format": "date-time"
           },
           "customerEmail": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "customerName": {
             "type": [

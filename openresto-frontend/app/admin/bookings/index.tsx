@@ -543,13 +543,7 @@ export default function AdminBookingsScreen() {
       <ConfirmModal
         visible={!!cancelTarget}
         title={t("admin.bookings.cancelBookingTitle")}
-        message={
-          cancelTarget
-            ? t("admin.bookings.cancelBookingConfirm", {
-                name: cancelTarget.customerName ?? cancelTarget.customerEmail,
-              })
-            : ""
-        }
+        message={t("admin.bookings.detail.cancelBookingConfirmMessage")}
         confirmLabel={t("admin.bookings.cancelBookingTitle")}
         cancelLabel={t("admin.bookings.keep")}
         destructive

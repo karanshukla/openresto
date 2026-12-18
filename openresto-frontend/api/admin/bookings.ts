@@ -23,7 +23,7 @@ export interface BookingDetailDto {
   tableName: string;
   date: string;
   endTime?: string;
-  customerEmail: string;
+  customerEmail: string | null;
   customerName?: string;
   seats: number;
   specialRequests?: string;
@@ -49,7 +49,7 @@ export interface AdminCreateBookingRequest {
   sectionId: number;
   tableId: number;
   date: string;
-  customerEmail: string;
+  customerEmail?: string;
   customerName?: string;
   seats: number;
 }

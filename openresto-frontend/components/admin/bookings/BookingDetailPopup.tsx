@@ -393,23 +393,25 @@ export function BookingDetailPopup({
                             onExtend={handleExtend}
                           />
                         </View>
-                        <View ref={emailSectionRef} testID="email-section">
-                          <EmailGuestForm
-                            moveNoticeReady={moveNoticeReady}
-                            borderColor={borderColor}
-                            mutedColor={mutedColor}
-                            isDark={isDark}
-                            colors={colors}
-                            customerEmail={booking.customerEmail}
-                            emailSubject={emailSubject}
-                            emailBody={emailBody}
-                            emailSending={emailSending}
-                            emailResult={emailResult}
-                            setEmailSubject={setEmailSubject}
-                            setEmailBody={setEmailBody}
-                            onSendEmail={handleSendEmail}
-                          />
-                        </View>
+                        {!!booking.customerEmail?.trim() && (
+                          <View ref={emailSectionRef} testID="email-section">
+                            <EmailGuestForm
+                              moveNoticeReady={moveNoticeReady}
+                              borderColor={borderColor}
+                              mutedColor={mutedColor}
+                              isDark={isDark}
+                              colors={colors}
+                              customerEmail={booking.customerEmail}
+                              emailSubject={emailSubject}
+                              emailBody={emailBody}
+                              emailSending={emailSending}
+                              emailResult={emailResult}
+                              setEmailSubject={setEmailSubject}
+                              setEmailBody={setEmailBody}
+                              onSendEmail={handleSendEmail}
+                            />
+                          </View>
+                        )}
                       </View>
                     ) : null}
                     {!editForm.editing && booking.payment && (

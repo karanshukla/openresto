@@ -382,7 +382,7 @@ public class AdminService(
             TableId = req.TableId,
             Date = newStart,
             EndTime = newStart.AddMinutes(durationMinutes),
-            CustomerEmail = req.CustomerEmail,
+            CustomerEmail = string.IsNullOrWhiteSpace(req.CustomerEmail) ? null : req.CustomerEmail.Trim(),
             CustomerName = req.CustomerName,
             Seats = req.Seats,
             BookingRef = BookingRefFactory.GenerateFor(table.Section.Restaurant),
@@ -579,7 +579,7 @@ public class AdminService(
         }
         if (req.CustomerEmail != null)
         {
-            booking.CustomerEmail = req.CustomerEmail;
+            booking.CustomerEmail = string.IsNullOrWhiteSpace(req.CustomerEmail) ? null : req.CustomerEmail.Trim();
         }
         if (req.CustomerName != null)
         {
