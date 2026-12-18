@@ -97,6 +97,7 @@ export function useNewBookingForm({
   useEffect(() => {
     if (!visible) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSubmitting(false);
       setError(null);
       setCapacityWarning(null);
       setEmail("");
@@ -161,6 +162,7 @@ export function useNewBookingForm({
       setError(
         err instanceof Error ? err.message : t("admin.bookings.newBookingModal.createError")
       );
+    } finally {
       setSubmitting(false);
     }
   };

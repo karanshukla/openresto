@@ -362,6 +362,24 @@ describe("NewBookingModal", () => {
     expect(screen.getByPlaceholderText("guest@example.com").props.value).toBeFalsy();
   });
 
+  it("resets submitting state so reopening after a successful create is not stuck on Creating...", async () => {
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 42 });
+    const { rerender } = render(
+      <NewBookingModal visible onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "test@example.com");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+
+    rerender(<NewBookingModal visible={false} onClose={onClose} onCreated={onCreated} />);
+    rerender(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() => expect(screen.getByText("Create Booking")).toBeTruthy());
+    expect(screen.queryByText("Creating...")).toBeNull();
+  });
+
   it("opts in to past dates and creates a booking with a past date (#160)", async () => {
     (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 77 });
     render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
