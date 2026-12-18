@@ -198,3 +198,82 @@ describe("bookings email", () => {
     process.exitCode = 0;
   });
 });
+
+describe("bookings create", () => {
+  test("creates a booking without --email and omits customerEmail", async () => {
+    const sent: { body: unknown }[] = [];
+    globalThis.fetch = capturingFetch(sent);
+    const { restore } = captureLogs();
+
+    try {
+      await buildProgram().parseAsync(
+        [
+          "bookings",
+          "create",
+          "--location",
+          "1",
+          "--section",
+          "10",
+          "--table",
+          "100",
+          "--date",
+          "2026-10-10T18:00:00Z",
+          "--seats",
+          "2",
+        ],
+        { from: "user" },
+      );
+    } finally {
+      restore();
+    }
+
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].body, {
+      restaurantId: 1,
+      sectionId: 10,
+      tableId: 100,
+      date: "2026-10-10T18:00:00Z",
+      seats: 2,
+    });
+  });
+
+  test("includes customerEmail when --email is provided", async () => {
+    const sent: { body: unknown }[] = [];
+    globalThis.fetch = capturingFetch(sent);
+    const { restore } = captureLogs();
+
+    try {
+      await buildProgram().parseAsync(
+        [
+          "bookings",
+          "create",
+          "--location",
+          "1",
+          "--section",
+          "10",
+          "--table",
+          "100",
+          "--date",
+          "2026-10-10T18:00:00Z",
+          "--seats",
+          "2",
+          "--email",
+          "ada@example.com",
+        ],
+        { from: "user" },
+      );
+    } finally {
+      restore();
+    }
+
+    assert.equal(sent.length, 1);
+    assert.deepEqual(sent[0].body, {
+      restaurantId: 1,
+      sectionId: 10,
+      tableId: 100,
+      date: "2026-10-10T18:00:00Z",
+      seats: 2,
+      customerEmail: "ada@example.com",
+    });
+  });
+});

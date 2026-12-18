@@ -5113,7 +5113,7 @@ export interface components {
             tableId?: number | string;
             /** Format: date-time */
             date?: string;
-            customerEmail?: string;
+            customerEmail?: null | string;
             customerName?: null | string;
             /** Format: int32 */
             seats?: number | string;

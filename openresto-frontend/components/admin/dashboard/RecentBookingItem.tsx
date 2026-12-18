@@ -29,6 +29,12 @@ export function RecentBookingItem({
   const isCancelled = !!booking.isCancelled;
   const isActive = !isCancelled && now >= startTime && now <= endTime;
 
+  const guest = {
+    label:
+      booking.customerName ?? booking.customerEmail ?? t("admin.bookings.timetable.guestFallback"),
+    value: booking.customerName && booking.customerEmail ? booking.customerEmail : null,
+  };
+
   const bubbleBg = isCancelled
     ? `${theme.colors.error}1a`
     : isActive
@@ -51,7 +57,7 @@ export function RecentBookingItem({
           : "admin.dashboard.recentBookings.itemLabel",
         {
           time: fmtTime(startTime),
-          guest: booking.customerName ?? booking.customerEmail,
+          guest: guest.label,
           seats: t("booking.form.partySize", { count: booking.seats }),
           restaurant: booking.restaurantName,
         }
@@ -71,7 +77,7 @@ export function RecentBookingItem({
       <View style={styles.bookingInfo}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <ThemedText style={styles.bookingEmail} numberOfLines={1}>
-            {booking.customerName ?? booking.customerEmail}
+            {guest.label}
           </ThemedText>
           {isCancelled ? (
             <View style={styles.cancelledBadge}>
@@ -83,9 +89,9 @@ export function RecentBookingItem({
             <StatusBadge booking={booking} isDark={isDark} />
           )}
         </View>
-        {booking.customerName && (
+        {guest.value && (
           <ThemedText style={[styles.bookingMeta, { color: colors.muted }]} numberOfLines={1}>
-            {booking.customerEmail}
+            {guest.value}
           </ThemedText>
         )}
         <ThemedText style={[styles.bookingMeta, { color: colors.muted }]}>

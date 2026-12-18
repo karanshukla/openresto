@@ -239,7 +239,11 @@ export default function RestaurantActionModal({
                 {extendedBookings.map((b) => (
                   <View key={b.id} style={[styles.item, { borderBottomColor: colors.border }]}>
                     <View style={styles.itemMain}>
-                      <ThemedText style={styles.itemName}>{b.customerEmail}</ThemedText>
+                      <ThemedText style={styles.itemName}>
+                        {b.customerName ??
+                          b.customerEmail ??
+                          t("admin.bookings.timetable.guestFallback")}
+                      </ThemedText>
                       <ThemedText style={[styles.itemMeta, { color: colors.muted }]}>
                         {fmtTime(new Date(b.date))}
                         {" → "}

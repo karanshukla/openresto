@@ -137,8 +137,14 @@ export function useNewBookingForm({
     }
   };
 
+  const emailTrimmed = email.trim();
   const isValid =
-    !!restaurantId && !!sectionId && !!tableId && isValidEmail(email) && !!date && !!time;
+    !!restaurantId &&
+    !!sectionId &&
+    !!tableId &&
+    (emailTrimmed === "" || isValidEmail(emailTrimmed)) &&
+    !!date &&
+    !!time;
 
   const doSubmit = async () => {
     setSubmitting(true);
@@ -150,7 +156,7 @@ export function useNewBookingForm({
         sectionId: sectionId!,
         tableId: tableId!,
         date: slotDateTime.toUtcIso(),
-        customerEmail: email,
+        customerEmail: email.trim() || undefined,
         customerName: guestName.trim() || undefined,
         seats,
       });

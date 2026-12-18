@@ -719,10 +719,18 @@ describe("AdminBookingsScreen", () => {
     if (cancelBtns.length > 0) {
       // Provide a synthetic event with stopPropagation to avoid TypeError
       fireEvent.press(cancelBtns[0], { stopPropagation: jest.fn() });
-      await waitFor(() => expect(screen.queryByText(/Cancel booking for/)).toBeTruthy());
+      await waitFor(() =>
+        expect(
+          screen.queryByText("Are you sure you want to cancel this booking? This cannot be undone.")
+        ).toBeTruthy()
+      );
       // Press Keep to dismiss the modal
       fireEvent.press(screen.getByText("Keep"));
-      await waitFor(() => expect(screen.queryByText(/Cancel booking for/)).toBeNull());
+      await waitFor(() =>
+        expect(
+          screen.queryByText("Are you sure you want to cancel this booking? This cannot be undone.")
+        ).toBeNull()
+      );
     }
   });
 

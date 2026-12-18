@@ -152,7 +152,7 @@ public class AdminCreateBookingRequest
     public int SectionId { get; set; }
     public int TableId { get; set; }
     public DateTime Date { get; set; }
-    public string CustomerEmail { get; set; } = null!;
+    public string? CustomerEmail { get; set; }
     public string? CustomerName { get; set; }
 
     [Range(BookingLimits.MinSeats, BookingLimits.MaxSeats)]

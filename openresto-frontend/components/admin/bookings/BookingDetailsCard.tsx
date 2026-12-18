@@ -10,7 +10,7 @@ interface BookingDetailsCardProps {
   booking: {
     id: number;
     bookingRef?: string;
-    customerEmail: string;
+    customerEmail: string | null;
     customerName?: string;
     date: string;
     endTime?: string;
@@ -99,7 +99,9 @@ export function BookingDetailsCard({
       label: t("admin.bookings.detail.fields.party"),
       value: t("booking.form.partySize", { count: booking.seats }),
     },
-    { key: "email", label: t("booking.form.emailLabel"), value: booking.customerEmail },
+    ...(booking.customerEmail
+      ? [{ key: "email", label: t("booking.form.emailLabel"), value: booking.customerEmail }]
+      : []),
     ...(booking.customerName
       ? [
           {

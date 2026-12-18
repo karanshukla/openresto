@@ -29,14 +29,14 @@ export function rowA11yProps(id: number, focusedRowId: number | null, label?: st
 export function describeBookingRow(
   b: {
     customerName?: string | null;
-    customerEmail: string;
+    customerEmail?: string | null;
     date: string;
     seats: number;
     tableName?: string | null;
   },
   t: TFunction
 ): string {
-  const name = b.customerName ?? b.customerEmail;
+  const name = b.customerName ?? b.customerEmail ?? t("admin.bookings.timetable.guestFallback");
   const when = fmtDateTime(new Date(b.date));
   const seats = t("booking.form.partySize", { count: b.seats });
   return b.tableName

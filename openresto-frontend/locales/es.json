@@ -988,7 +988,6 @@
       "rowSummary": "{{name}}, {{when}}, {{seats}}",
       "rowSummaryWithTable": "{{name}}, {{when}}, {{seats}}, {{table}}",
       "cancelBookingTitle": "Cancelar reserva",
-      "cancelBookingConfirm": "¿Cancelar la reserva de {{name}}?",
       "keep": "Conservar",
       "goBack": "Volver",
       "emptyState": "No se encontraron reservas",
@@ -1004,6 +1003,7 @@
       "form": {
         "restaurant": "Restaurante",
         "guestEmail": "Correo del cliente",
+        "guestEmailOptional": "Correo del cliente (opcional)",
         "guestName": "Nombre del cliente",
         "guestNameOptional": "Nombre del cliente (opcional)",
         "specialRequests": "Solicitudes especiales",

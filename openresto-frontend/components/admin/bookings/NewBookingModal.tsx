@@ -214,7 +214,7 @@ export function NewBookingModal({
 
                 <View style={styles.field}>
                   <ThemedText style={styles.label}>
-                    {t("admin.bookings.form.guestEmail")}
+                    {t("admin.bookings.form.guestEmailOptional")}
                   </ThemedText>
                   <Input
                     placeholder={t("admin.bookings.form.emailPlaceholder")}

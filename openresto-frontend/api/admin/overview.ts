@@ -32,7 +32,7 @@ export interface BookingSummaryDto {
   id: number;
   date: string;
   endTime?: string;
-  customerEmail: string;
+  customerEmail: string | null;
   customerName?: string;
   seats: number;
   restaurantName: string;
