@@ -102,7 +102,8 @@ describe("TimePicker", () => {
     const isPastStyled = (opt: (typeof options)[number]) => {
       const style = StyleSheet.flatten(screen.getByText(opt.props.accessibilityLabel).props.style);
       return (
-        style.color === getThemeColors(false, "cool").muted && style.textDecorationLine === "line-through"
+        style.color === getThemeColors(false, "cool").muted &&
+        style.textDecorationLine === "line-through"
       );
     };
     const mutedOptions = options.filter(isPastStyled);

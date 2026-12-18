@@ -435,7 +435,6 @@ export default function AdminBookingsScreen() {
             <ServiceView
               sections={gridSections}
               bookings={gridBookings}
-              isDark={isDark}
               onBookingPress={(b) => openBooking(b.id)}
               groups={selectedRestaurant?.groups ?? []}
               openTime={openTime}

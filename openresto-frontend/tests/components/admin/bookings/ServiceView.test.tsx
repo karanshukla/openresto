@@ -51,7 +51,6 @@ const sections = [
 const props = {
   sections: sections as never,
   bookings: [booking(10, "18:00", 90)] as never,
-  isDark: false,
   onBookingPress: jest.fn(),
   openTime: "17:00",
   closeTime: "23:00",
@@ -311,7 +310,6 @@ describe("ServiceView", () => {
       <ServiceView
         sections={props.sections}
         bookings={[] as never}
-        isDark={false}
         onBookingPress={jest.fn()}
         gridDateIso={DAY}
       />

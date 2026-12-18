@@ -52,7 +52,6 @@ export function ServiceView({
   sections,
   groups = [],
   bookings,
-  isDark,
   onBookingPress,
   openTime = "11:00",
   closeTime = "23:00",
@@ -65,7 +64,6 @@ export function ServiceView({
   /** Combinable groups for the location; each is a bookable unit beside its member tables. */
   groups?: TableGroupDto[];
   bookings: BookingDetailDto[];
-  isDark: boolean;
   onBookingPress: (b: BookingDetailDto) => void;
   openTime?: string;
   closeTime?: string;
