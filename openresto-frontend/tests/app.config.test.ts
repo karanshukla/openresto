@@ -165,6 +165,28 @@ describe("buildExpoConfig with a native config", () => {
   });
 });
 
+// The dark splash and web manifest background follow neutralToneFor: warm under the default
+// terracotta, cool under the publisher's own colour.
+describe("buildExpoConfig dark background", () => {
+  const darkSplash = (config: ReturnType<typeof buildExpoConfig>) =>
+    (
+      (config.plugins ?? []).find((p) => Array.isArray(p) && p[0] === "expo-splash-screen") as [
+        string,
+        { dark: { backgroundColor: string } },
+      ]
+    )[1].dark.backgroundColor;
+
+  it.each([
+    ["no native config", null, "#16130f"],
+    ["the default primary", { ...nativeConfig, primaryColor: "#C2562B" }, "#16130f"],
+    ["a custom primary", nativeConfig, "#111214"],
+  ])("is %s's page colour", (_label, native, expected) => {
+    const config = buildExpoConfig({}, native, dir);
+    expect(darkSplash(config)).toBe(expected);
+    expect(config.web?.backgroundColor).toBe(expected);
+  });
+});
+
 describe("default export", () => {
   it("reads the native directory named by the environment", () => {
     writeFileSync(join(dir, NATIVE_CONFIG_FILE), JSON.stringify(nativeConfig));

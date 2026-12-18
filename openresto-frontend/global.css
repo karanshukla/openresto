@@ -2,6 +2,38 @@
   box-sizing: border-box;
 }
 
+/* Page, text and scrollbar colours follow the scheme and the brand's neutral tone, which
+   ThemeContext (and public/theme-init.js before it) put on <html> as `dark` and
+   `neutral-cool`. The values mirror getThemeColors() in theme/theme.ts. */
+:root {
+  --or-page: #f4f1ec;
+  --or-text: #1b1815;
+  --or-thumb: #a8a095;
+  --or-thumb-hover: #787067;
+  --or-focus: #c2562b;
+}
+
+html.dark {
+  --or-page: #16130f;
+  --or-text: #f6f2ec;
+  --or-thumb: #4e473e;
+  --or-thumb-hover: #6e665b;
+}
+
+html.neutral-cool {
+  --or-page: #f2f3f5;
+  --or-text: #000000;
+  --or-thumb: #9ca3af;
+  --or-thumb-hover: #6b7280;
+}
+
+html.neutral-cool.dark {
+  --or-page: #111214;
+  --or-text: #ffffff;
+  --or-thumb: #4b5563;
+  --or-thumb-hover: #6b7280;
+}
+
 html,
 body,
 #root,
@@ -9,8 +41,8 @@ body,
 [data-expo-root] {
   margin: 0;
   padding: 0;
-  background-color: #f4f1ec;
-  color: #1b1815;
+  background-color: var(--or-page);
+  color: var(--or-text);
   overflow-x: hidden;
 }
 
@@ -32,58 +64,27 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-html.light,
-html.light body,
-body.light,
-body.light #root,
-body.light #__next {
-  background-color: #f4f1ec;
-  color: #1b1815;
-}
-
-html.dark,
-html.dark body,
-body.dark,
-body.dark #root {
-  background-color: #16130f;
-  color: #f6f2ec;
-}
-
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
 
-.light ::-webkit-scrollbar-track {
+::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.light ::-webkit-scrollbar-thumb {
-  background: #a8a095;
+::-webkit-scrollbar-thumb {
+  background: var(--or-thumb);
   border-radius: 5px;
-  border: 2px solid #f4f1ec;
+  border: 2px solid var(--or-page);
 }
 
-.light ::-webkit-scrollbar-thumb:hover {
-  background: #787067;
-}
-
-.dark ::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.dark ::-webkit-scrollbar-thumb {
-  background: #4e473e;
-  border-radius: 5px;
-  border: 2px solid #16130f;
-}
-
-.dark ::-webkit-scrollbar-thumb:hover {
-  background: #6e665b;
+::-webkit-scrollbar-thumb:hover {
+  background: var(--or-thumb-hover);
 }
 
 :focus-visible {
-  outline: 2px solid #c2562b;
+  outline: 2px solid var(--or-focus);
   outline-offset: 2px;
 }
 

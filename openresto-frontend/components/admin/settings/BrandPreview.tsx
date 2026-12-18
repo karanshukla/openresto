@@ -4,7 +4,7 @@ import { Icon, type IconName } from "@/components/common/Icon";
 import { AnimatedAccordion } from "@/components/common/AnimatedAccordion";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { getThemeColors, theme } from "@/theme/theme";
+import { getThemeColors, neutralToneFor, theme } from "@/theme/theme";
 import { buildFaviconDataUri } from "@/constants/faviconIcons";
 import { useTranslation } from "react-i18next";
 import { hexToRgb } from "@/utils/colors";
@@ -37,7 +37,7 @@ export function BrandPreview({
     adminIsDark
   );
 
-  const site = getThemeColors(previewDark);
+  const site = getThemeColors(previewDark, neutralToneFor(draft.primaryColor));
   const accent = draft.primaryColor || theme.colors.primary;
   const { r, g, b } = hexToRgb(accent);
   const accentSoft = `rgba(${r},${g},${b},0.18)`;

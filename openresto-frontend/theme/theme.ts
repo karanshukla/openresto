@@ -19,6 +19,8 @@ export const theme = {
     white: "#ffffff",
     black: "#000000",
 
+    // text through disabled (except overlay) are the warm neutrals, used only under the default
+    // primary. Read them through getThemeColors / useAppTheme, never directly.
     text: {
       light: "#1b1815",
       dark: "#f6f2ec",
@@ -36,7 +38,7 @@ export const theme = {
 
     // The recessed control surface a card sits its own controls on: time chips, map
     // links, icon buttons, and the surface a plain-text action takes while hovered.
-    // Distinct from `input`, which is a field's fill. Warm, like `page` and `border`.
+    // Distinct from `input`, which is a field's fill.
     surfaceAlt: {
       light: "#ebe6de",
       dark: "#1c1813",
@@ -328,20 +330,68 @@ export const theme = {
 
 export type ThemeColors = ReturnType<typeof getThemeColors>;
 
-export const getThemeColors = (isDark: boolean) => ({
-  text: isDark ? theme.colors.text.dark : theme.colors.text.light,
-  muted: isDark ? theme.colors.muted.dark : theme.colors.muted.light,
-  surface: isDark ? theme.colors.surface.dark : theme.colors.surface.light,
-  surfaceAlt: isDark ? theme.colors.surfaceAlt.dark : theme.colors.surfaceAlt.light,
-  page: isDark ? theme.colors.page.dark : theme.colors.page.light,
-  card: isDark ? theme.colors.card.dark : theme.colors.card.light,
-  input: isDark ? theme.colors.input.dark : theme.colors.input.light,
-  border: isDark ? theme.colors.border.dark : theme.colors.border.light,
-  borderStrong: isDark ? theme.colors.borderStrong.dark : theme.colors.borderStrong.light,
-  overlay: isDark ? theme.colors.overlay.dark : theme.colors.overlay.light,
-  disabled: isDark ? theme.colors.disabled.dark : theme.colors.disabled.light,
-  success: theme.colors.success,
-  error: theme.colors.error,
-  warning: theme.colors.warning,
-  info: theme.colors.info,
-});
+export type NeutralTone = "warm" | "cool";
+
+type NeutralKey =
+  | "text"
+  | "muted"
+  | "surface"
+  | "surfaceAlt"
+  | "page"
+  | "card"
+  | "input"
+  | "border"
+  | "borderStrong"
+  | "disabled";
+
+type Neutrals = { [K in NeutralKey]: { light: string; dark: string } };
+
+/**
+ * The cool greys a custom-branded site sits on. The warm set in `theme.colors` matches the
+ * default terracotta and get.openres.to; under any other brand colour it reads as beige.
+ */
+const coolNeutrals: Neutrals = {
+  text: { light: "#000000", dark: "#ffffff" },
+  muted: { light: "#4b5563", dark: "#9ca3af" },
+  surface: { light: "#ffffff", dark: "#1e2022" },
+  surfaceAlt: { light: "#eef0f3", dark: "#1b1e23" },
+  page: { light: "#f2f3f5", dark: "#111214" },
+  card: { light: "#ffffff", dark: "#1e2022" },
+  input: { light: "#f9fafb", dark: "#1e2022" },
+  border: { light: "rgba(0,0,0,0.12)", dark: "rgba(255,255,255,0.16)" },
+  borderStrong: { light: "#c9cfd8", dark: "#383d47" },
+  disabled: { light: "#d1d5db", dark: "#2a2d31" },
+};
+
+/**
+ * Warm neutrals belong to the out-of-the-box terracotta only; any brand colour of its own gets
+ * the cool greys.
+ *
+ * @see [theme.test.ts](../tests/theme/theme.test.ts) — pins the default primary (in any case)
+ * to warm and a custom primary to cool.
+ */
+export function neutralToneFor(primaryColor: string | undefined): NeutralTone {
+  return !primaryColor || primaryColor.toLowerCase() === theme.colors.primary ? "warm" : "cool";
+}
+
+export const getThemeColors = (isDark: boolean, tone: NeutralTone) => {
+  const n: Neutrals = tone === "cool" ? coolNeutrals : theme.colors;
+  const pick = (c: { light: string; dark: string }) => (isDark ? c.dark : c.light);
+  return {
+    text: pick(n.text),
+    muted: pick(n.muted),
+    surface: pick(n.surface),
+    surfaceAlt: pick(n.surfaceAlt),
+    page: pick(n.page),
+    card: pick(n.card),
+    input: pick(n.input),
+    border: pick(n.border),
+    borderStrong: pick(n.borderStrong),
+    overlay: pick(theme.colors.overlay),
+    disabled: pick(n.disabled),
+    success: theme.colors.success,
+    error: theme.colors.error,
+    warning: theme.colors.warning,
+    info: theme.colors.info,
+  };
+};

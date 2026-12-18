@@ -20,6 +20,8 @@ import { currentAppVersion, isBelowMinimum } from "@/utils/appVersion";
 import { BrandProvider, useBrand } from "@/context/BrandContext";
 import { LocaleProvider } from "@/context/LocaleContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { getThemeColors } from "@/theme/theme";
+import { documentThemeClass, readStoredNeutralTone } from "@/theme/neutralTone";
 import { BookingSheetHost } from "@/components/booking/BookingSheetHost";
 
 /**
@@ -35,14 +37,15 @@ export { ErrorBoundary } from "@/components/common/RootErrorBoundary";
 if (Platform.OS === "web" && typeof document !== "undefined") {
   try {
     const saved = localStorage.getItem("openresto-theme");
-    let scheme: string;
+    let scheme: "light" | "dark";
     if (saved === "light" || saved === "dark") {
       scheme = saved;
     } else {
       scheme = window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     }
-    const bg = scheme === "dark" ? "#16130f" : "#f4f1ec";
-    document.documentElement.className = scheme;
+    const tone = readStoredNeutralTone();
+    const bg = getThemeColors(scheme === "dark", tone).page;
+    document.documentElement.className = documentThemeClass(scheme, tone);
     document.documentElement.style.backgroundColor = bg;
     if (document.body) {
       document.body.classList.add(scheme);

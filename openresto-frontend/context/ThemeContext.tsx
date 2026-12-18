@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, ReactNode } from "react";
 import { Appearance, Platform } from "react-native";
 import { StorageService } from "@/services/storage";
+import { useBrand } from "@/context/BrandContext";
+import { getThemeColors, neutralToneFor, type NeutralTone } from "@/theme/theme";
+import { documentThemeClass, storeNeutralTone } from "@/theme/neutralTone";
 
 export type ColorScheme = "light" | "dark";
 export type ThemePreference = "light" | "dark" | "system";
@@ -51,11 +54,12 @@ function getSystemScheme(): ColorScheme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function applyTheme(scheme: ColorScheme) {
+function applyTheme(scheme: ColorScheme, tone: NeutralTone, primaryColor: string) {
   if (Platform.OS !== "web" || typeof document === "undefined") return;
-  const bg = scheme === "dark" ? "#16130f" : "#f4f1ec";
-  document.documentElement.className = scheme;
+  const bg = getThemeColors(scheme === "dark", tone).page;
+  document.documentElement.className = documentThemeClass(scheme, tone);
   document.documentElement.style.backgroundColor = bg;
+  document.documentElement.style.setProperty("--or-focus", primaryColor);
   document.body.className =
     document.body.className.replace(/\b(light|dark)\b/g, "").trim() + " " + scheme;
   document.body.style.backgroundColor = bg;
@@ -65,6 +69,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   const [preference, setPreferenceState] = useState<ThemePreference>(() => readStorage());
   const [systemScheme, setSystemScheme] = useState<ColorScheme>(getSystemScheme);
   const colorScheme: ColorScheme = preference === "system" ? systemScheme : preference;
+  const { primaryColor } = useBrand();
+  const tone = neutralToneFor(primaryColor);
 
   // Only while the device is the one choosing: a phone that switches to dark at sunset moves
   // the app with it, and an explicit light/dark pick keeps overriding it. Re-reading on
@@ -80,7 +86,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
 
   // useLayoutEffect fires BEFORE paint — no flash
   useLayoutEffect(() => {
-    applyTheme(colorScheme);
+    applyTheme(colorScheme, tone, primaryColor);
+    storeNeutralTone(tone);
 
     if (Platform.OS !== "web" || typeof document === "undefined") return;
     if (!document.body.classList.contains("theme-ready")) {
@@ -88,7 +95,7 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
         document.body.classList.add("theme-ready");
       });
     }
-  }, [colorScheme]);
+  }, [colorScheme, tone, primaryColor]);
 
   const setPreference = (pref: ThemePreference) => {
     setPreferenceState(pref);

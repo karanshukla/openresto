@@ -6,9 +6,10 @@ import { StyleSheet } from "react-native";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import TimePicker, { generateTimeOptions } from "@/components/common/TimePicker";
 import { Icon } from "@/components/common/Icon";
-import { theme } from "@/theme/theme";
+import { getThemeColors } from "@/theme/theme";
 
 jest.mock("@/context/BrandContext", () => ({
+  // A brand colour of its own, so the picker sits on the cool neutrals.
   useBrand: jest.fn(() => ({ appName: "Test App", primaryColor: "#000" })),
 }));
 
@@ -101,7 +102,8 @@ describe("TimePicker", () => {
     const isPastStyled = (opt: (typeof options)[number]) => {
       const style = StyleSheet.flatten(screen.getByText(opt.props.accessibilityLabel).props.style);
       return (
-        style.color === theme.colors.muted.light && style.textDecorationLine === "line-through"
+        style.color === getThemeColors(false, "cool").muted &&
+        style.textDecorationLine === "line-through"
       );
     };
     const mutedOptions = options.filter(isPastStyled);

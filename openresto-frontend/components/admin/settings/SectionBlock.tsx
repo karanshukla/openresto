@@ -18,7 +18,6 @@ import { AddRow } from "./AddRow";
 import { SectionHeader } from "./SectionHeader";
 import { SectionDeleteBanner } from "./SectionDeleteBanner";
 import Button from "@/components/common/Button";
-import { theme } from "@/theme/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { hexToRgba } from "@/utils/colors";
 import { buildSeatOptions } from "@/utils/seatOptions";
@@ -76,9 +75,9 @@ export function SectionBlock({
   onMoveDown: () => void;
 }) {
   const { t } = useTranslation();
-  const { primaryColor } = useAppTheme();
+  const { primaryColor, colors } = useAppTheme();
   const surface2 = isDark ? "#252729" : "#f9fafb";
-  const cardBg = isDark ? theme.colors.card.dark : theme.colors.card.light;
+  const cardBg = colors.card;
   const totalSeats = section.tables.reduce((s, tbl) => s + tbl.seats, 0);
 
   // Two-step delete friction (#270) — same inline pattern as TableRow. `Delete…` reveals

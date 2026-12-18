@@ -69,9 +69,10 @@ jest.mock("expo-status-bar", () => ({
   StatusBar: () => null,
 }));
 
+const mockPrimary = { current: "#c2562b" };
 jest.mock("@/context/BrandContext", () => ({
   BrandProvider: ({ children }: any) => children,
-  useBrand: () => ({ appName: "Test App", primaryColor: "#000" }),
+  useBrand: () => ({ appName: "Test App", primaryColor: mockPrimary.current }),
 }));
 
 jest.mock("@/context/ThemeContext", () => ({
@@ -95,6 +96,7 @@ describe("RootLayout", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockScheme.current = "light";
+    mockPrimary.current = "#c2562b";
     (usePathname as jest.Mock).mockReturnValue("/");
     (useSegments as jest.Mock).mockReturnValue([]);
   });
@@ -116,12 +118,15 @@ describe("RootLayout", () => {
   // without a theme of ours every header on a device rendered the light default — a white bar
   // above a near-black page.
   it.each([
-    ["light", "#f4f1ec", "#fcfbf9"],
-    ["dark", "#16130f", "#211d17"],
+    ["light", "#c2562b", "#f4f1ec", "#fcfbf9"],
+    ["dark", "#c2562b", "#16130f", "#211d17"],
+    ["light", "#059669", "#f2f3f5", "#ffffff"],
+    ["dark", "#059669", "#111214", "#1e2022"],
   ] as const)(
-    "hands the navigator the %s page and card colours for its own chrome",
-    async (scheme, page, card) => {
+    "hands the navigator the %s page and card colours under primary %s for its own chrome",
+    async (scheme, primary, page, card) => {
       mockScheme.current = scheme;
+      mockPrimary.current = primary;
       render(<RootLayout />);
       const theme = (await screen.findByTestId("nav-theme")).props.value;
       expect(theme.dark).toBe(scheme === "dark");

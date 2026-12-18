@@ -6,6 +6,11 @@ import { render, fireEvent } from "@testing-library/react-native";
 import { AppThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Platform, Text, TouchableOpacity } from "react-native";
 
+const mockPrimary = { current: "#c2562b" };
+jest.mock("@/context/BrandContext", () => ({
+  useBrand: () => ({ appName: "Test", primaryColor: mockPrimary.current }),
+}));
+
 // Mock Platform.OS specifically
 Object.defineProperty(Platform, "OS", {
   get: jest.fn(() => "web"),
@@ -29,6 +34,7 @@ describe("ThemeContext", () => {
   beforeEach(() => {
     localStorage.clear();
     jest.clearAllMocks();
+    mockPrimary.current = "#c2562b";
     document.documentElement.className = "";
     document.body.className = "";
     (window.matchMedia as jest.Mock) = jest.fn().mockReturnValue({ matches: true });
@@ -151,4 +157,28 @@ describe("ThemeContext", () => {
       configurable: true,
     });
   });
+
+  // The page behind everything follows the brand: warm neutrals under the default terracotta,
+  // cool greys under a brand's own colour. The tone is stored for the next visit's pre-paint.
+  it.each([
+    ["the default primary", "#c2562b", "dark", "#16130f", "warm"],
+    ["a custom primary", "#059669", "dark neutral-cool", "#111214", "cool"],
+  ])("paints the document for %s", (_label, primary, className, background, tone) => {
+    mockPrimary.current = primary;
+    render(
+      <AppThemeProvider>
+        <TestComponent />
+      </AppThemeProvider>
+    );
+    const html = document.documentElement;
+    expect(html.className).toBe(className);
+    expect(html.style.backgroundColor).toBe(hexToRgb(background));
+    expect(html.style.getPropertyValue("--or-focus")).toBe(primary);
+    expect(localStorage.getItem("openresto-neutral-tone")).toBe(tone);
+  });
 });
+
+function hexToRgb(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgb(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255})`;
+}
