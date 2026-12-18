@@ -1,6 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { NotificationRow } from "@/components/admin/notifications/NotificationRow";
+import { expectNoNestedButtons } from "@/tests/helpers/expectNoNestedButtons";
 import { AdminNotificationDto } from "@/api/notifications";
 
 jest.mock("@expo/vector-icons", () => ({
@@ -133,5 +134,30 @@ describe("NotificationRow", () => {
       />
     );
     expect(screen.getByText("Unpin")).toBeTruthy();
+  });
+
+  it("does not nest action buttons inside the row button", () => {
+    const onRowTap = jest.fn();
+    render(
+      <NotificationRow
+        notification={baseNotif}
+        isPinned={false}
+        isLast={false}
+        webTouchActive={false}
+        onRowTap={onRowTap}
+        onTogglePin={noop}
+        onMarkRead={noop}
+        onMarkUnread={noop}
+        onRequestDelete={noop}
+        onSwipeDelete={noop}
+        {...theme}
+      />
+    );
+
+    expectNoNestedButtons();
+
+    const rowButton = screen.getByRole("button", { name: /New Booking/ });
+    fireEvent.press(rowButton);
+    expect(onRowTap).toHaveBeenCalledWith(baseNotif);
   });
 });

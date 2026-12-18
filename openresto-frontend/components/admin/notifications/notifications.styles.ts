@@ -63,6 +63,13 @@ export const styles = StyleSheet.create({
     gap: 6,
     alignItems: "center",
   },
+  pillScroller: {
+    paddingVertical: 4,
+    paddingHorizontal: 4,
+  },
+  pillScrollerWrap: {
+    marginHorizontal: -4,
+  },
   pillRow2: {
     flexDirection: "row",
     alignItems: "center",
@@ -102,6 +109,12 @@ export const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     paddingRight: theme.spacing.lg,
+    gap: 10,
+  },
+  notifMain: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 13,
     gap: 10,
   },

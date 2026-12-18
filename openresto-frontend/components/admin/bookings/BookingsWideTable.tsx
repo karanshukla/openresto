@@ -1,4 +1,4 @@
-import { Pressable, View, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, View, type ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { BookingDetailDto } from "@/api/admin";
@@ -114,21 +114,32 @@ export function BookingsWideTable({
       </View>
 
       {bookings.map((b, i) => (
-        <Pressable
+        <View
           key={b.id}
-          {...rowA11yProps(b.id, focusedRowId, describeBookingRow(b, t))}
           style={[
             styles.tableRow,
             i > 0 && { borderTopWidth: 1, borderTopColor: borderColor },
-            { cursor: "pointer" } as const,
             i % 2 === 1 && !focusedRowHighlight(b.id, focusedRowId, primaryColor)
               ? { backgroundColor: zebraBg }
               : null,
             focusedRowHighlight(b.id, focusedRowId, primaryColor),
           ]}
-          onPress={() => onOpenBooking(b.id)}
         >
-          <View style={[styles.colTime, { flexDirection: "row", alignItems: "center", gap: 8 }]}>
+          <Pressable
+            {...rowA11yProps(b.id, focusedRowId, describeBookingRow(b, t))}
+            style={[
+              StyleSheet.absoluteFill,
+              // Draw the focus outline inside the row as it would otherwise be clipped by
+              // the parent card's overflow: hidden.
+              { outlineOffset: -2 },
+            ]}
+            onPress={() => onOpenBooking(b.id)}
+          />
+
+          <View
+            pointerEvents="none"
+            style={[styles.colTime, { flexDirection: "row", alignItems: "center", gap: 8 }]}
+          >
             <View
               style={{
                 width: 32,
@@ -151,7 +162,7 @@ export function BookingsWideTable({
             </View>
           </View>
 
-          <View style={styles.colGuest}>
+          <View pointerEvents="none" style={styles.colGuest}>
             <ThemedText style={styles.tdGuest} numberOfLines={1}>
               {b.customerName ?? b.customerEmail}
             </ThemedText>
@@ -178,18 +189,20 @@ export function BookingsWideTable({
             )}
           </View>
 
-          <View style={styles.colParty}>
+          <View pointerEvents="none" style={styles.colParty}>
             <View style={styles.partyPill}>
               <Icon name="people-outline" size="xs" color={mutedColor} />
               <ThemedText style={[styles.tdParty, { color: mutedColor }]}>{b.seats}</ThemedText>
             </View>
           </View>
 
-          <ThemedText style={[styles.tdTableNum, styles.colTable, { color: mutedColor }]}>
-            {b.tableName}
-          </ThemedText>
+          <View pointerEvents="none" style={styles.colTable}>
+            <ThemedText style={[styles.tdTableNum, { color: mutedColor }]}>
+              {b.tableName}
+            </ThemedText>
+          </View>
 
-          <View style={styles.colStatus}>
+          <View pointerEvents="none" style={styles.colStatus}>
             {b.isCancelled ? (
               <View
                 style={[
@@ -215,16 +228,11 @@ export function BookingsWideTable({
                 accessibilityLabel={t("admin.bookings.cancelBookingForLabel", {
                   name: b.customerName ?? b.customerEmail,
                 })}
-                onPress={(e) => {
-                  // stopPropagation is present on web mouse events but not RN's
-                  // GestureResponderEvent — guard both the event and the method.
-                  (e as { stopPropagation?: () => void } | undefined)?.stopPropagation?.();
-                  onCancelBooking(b);
-                }}
+                onPress={() => onCancelBooking(b)}
               />
             )}
           </View>
-        </Pressable>
+        </View>
       ))}
     </View>
   );

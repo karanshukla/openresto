@@ -338,7 +338,7 @@ describe("NotificationsScreen", () => {
   it("tapping a booking notification opens the booking popup", async () => {
     render(<NotificationsScreen />);
     await waitFor(() => expect(screen.getByText("New Booking")).toBeTruthy());
-    fireEvent.press(screen.getByText("New Booking"));
+    fireEvent.press(screen.getByRole("button", { name: /New Booking/ }));
     await waitFor(() => expect(screen.getByTestId("notif-popup-close")).toBeTruthy());
   });
 
@@ -348,13 +348,11 @@ describe("NotificationsScreen", () => {
       totalCount: 1,
     });
     render(<NotificationsScreen />);
-    // "Nearly Full" also appears in the type-filter chip list; press the notification row (last match)
+    // "Nearly Full" also appears in the type-filter chip list; press the notification row button
     await waitFor(() => {
-      const matches = screen.getAllByText("Nearly Full");
-      expect(matches.length).toBeGreaterThan(0);
+      expect(screen.getByRole("button", { name: /Nearly Full/ })).toBeTruthy();
     });
-    const nearlyFullElements = screen.getAllByText("Nearly Full");
-    fireEvent.press(nearlyFullElements[nearlyFullElements.length - 1]);
+    fireEvent.press(screen.getByRole("button", { name: /Nearly Full/ }));
     await waitFor(() => expect(mockPush).toHaveBeenCalledWith(expect.stringContaining("bookings")));
   });
 
@@ -446,7 +444,7 @@ describe("NotificationsScreen", () => {
   it("closing BookingDetailPopup clears popupBookingId", async () => {
     render(<NotificationsScreen />);
     await waitFor(() => expect(screen.getByText("New Booking")).toBeTruthy());
-    fireEvent.press(screen.getByText("New Booking"));
+    fireEvent.press(screen.getByRole("button", { name: /New Booking/ }));
     await waitFor(() => expect(screen.getByTestId("notif-popup-close")).toBeTruthy());
     fireEvent.press(screen.getByTestId("notif-popup-close"));
     await waitFor(() => expect(screen.queryByTestId("notif-popup-close")).toBeNull());
@@ -869,7 +867,7 @@ describe("NotificationsScreen", () => {
     });
     render(<NotificationsScreen />);
     await waitFor(() => expect(screen.getByText("Booking Cancelled")).toBeTruthy());
-    fireEvent.press(screen.getByText("Booking Cancelled"));
+    fireEvent.press(screen.getByRole("button", { name: /Booking Cancelled/ }));
     expect(mockMarkRead).not.toHaveBeenCalled();
     expect(screen.queryByTestId("notif-popup-close")).toBeNull();
     expect(mockPush).not.toHaveBeenCalled();
@@ -885,7 +883,7 @@ describe("NotificationsScreen", () => {
     });
     render(<NotificationsScreen />);
     await waitFor(() => expect(screen.getByText("Alice")).toBeTruthy());
-    fireEvent.press(screen.getByText("Alice"));
+    fireEvent.press(screen.getByRole("button", { name: /Alice/ }));
     await waitFor(() => expect(mockMarkRead).toHaveBeenCalledWith(1));
     expect(mockMarkRead).not.toHaveBeenCalledWith(2);
     await waitFor(() => {
