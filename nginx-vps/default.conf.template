@@ -15,6 +15,12 @@ server {
     server_name ${DOMAIN_NAME};
     server_tokens off;
 
+    # Resolve upstreams per request (proxy_pass uses variables below). A literal
+    # hostname is resolved once at startup, so when a deploy recreates backend or
+    # frontend without recreating this proxy, nginx keeps the dead IP and 502s.
+    resolver ${RESOLVER} valid=10s ipv6=off;
+    resolver_timeout 5s;
+
     ssl_certificate /etc/nginx/ssl/server.crt;
     ssl_certificate_key /etc/nginx/ssl/server.key;
 
@@ -62,7 +68,8 @@ server {
         include /etc/nginx/conf.d/security-headers.conf;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-store, max-age=0" always;
-        proxy_pass http://backend:8080;
+        set $backend_host ${BACKEND_HOST};
+        proxy_pass http://$backend_host:${BACKEND_PORT};
         error_page 404 500 502 503 504 = @api_error;
     }
 
@@ -77,7 +84,8 @@ server {
         include /etc/nginx/conf.d/security-headers.conf;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "public, max-age=31536000, immutable" always;
-        proxy_pass http://frontend:8081;
+        set $frontend_host ${FRONTEND_HOST};
+        proxy_pass http://$frontend_host:${FRONTEND_PORT};
     }
 
     # Booking widget (issue #513): the one page another site may frame. nginx asks the backend
@@ -90,12 +98,14 @@ server {
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-cache" always;
         limit_req zone=general burst=50 nodelay;
-        proxy_pass http://frontend:8081;
+        set $frontend_host ${FRONTEND_HOST};
+        proxy_pass http://$frontend_host:${FRONTEND_PORT};
     }
 
     location = /_embed/frame-ancestors {
         internal;
-        proxy_pass http://backend:8080/api/embed/frame-ancestors;
+        set $backend_host ${BACKEND_HOST};
+        proxy_pass http://$backend_host:${BACKEND_PORT}/api/embed/frame-ancestors$is_args$args;
     }
 
     # The loader a restaurant's site includes, so it has to be loadable from any origin.
@@ -105,7 +115,8 @@ server {
         add_header Cross-Origin-Resource-Policy "cross-origin" always;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "public, max-age=3600" always;
-        proxy_pass http://frontend:8081;
+        set $frontend_host ${FRONTEND_HOST};
+        proxy_pass http://$frontend_host:${FRONTEND_PORT};
     }
 
     location / {
@@ -113,7 +124,8 @@ server {
         include /etc/nginx/conf.d/security-headers.conf;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-cache" always;
-        proxy_pass http://frontend:8081;
+        set $frontend_host ${FRONTEND_HOST};
+        proxy_pass http://$frontend_host:${FRONTEND_PORT};
     }
 
     # Media — static file serving from shared volume

@@ -121,6 +121,29 @@ jobs:
               sleep 5
             done
 
+            # The backend check above talks to the container directly, so it
+            # passes even when the public path through the reverse proxy is
+            # broken (e.g. nginx pinned to a recreated container's old IP).
+            # Check what visitors actually hit, and restart the proxy once
+            # before failing the deploy.
+            echo "==> Checking the site through the reverse proxy..."
+            site_ok() {
+              for p in / /api/health; do
+                [ "$(curl -sk -o /dev/null -w '%{http_code}' -m 10 "https://127.0.0.1:8443$p")" = "200" ] || return 1
+              done
+            }
+            for i in $(seq 1 12); do site_ok && break; sleep 5; done
+            if ! site_ok; then
+              echo "Proxy is not serving the site, restarting it..."
+              docker compose -f docker-compose.vps.yml restart reverse-proxy
+              for i in $(seq 1 12); do site_ok && break; sleep 5; done
+              if ! site_ok; then
+                echo "Site still down through the proxy:"
+                docker compose -f docker-compose.vps.yml logs --tail=80 reverse-proxy
+                exit 1
+              fi
+            fi
+
             echo "==> Pruning unused images and capping build cache..."
             docker image prune -f
             # Age filters are useless here — main is deployed several times a
