@@ -13,6 +13,7 @@ import { scrollIntoView } from "@/utils/scrollIntoView";
 import { ThemedText } from "@/components/themed-text";
 import {
   getAdminBooking,
+  getEmailStatus,
   adminDeleteBooking,
   adminExtendBooking,
   adminPurgeBooking,
@@ -76,6 +77,7 @@ export function BookingDetailPopup({
   const [emailBody, setEmailBody] = useState("");
   const [emailSending, setEmailSending] = useState(false);
   const [emailResult, setEmailResult] = useState<{ ok: boolean; message: string } | null>(null);
+  const [emailConfigured, setEmailConfigured] = useState(false);
   const [moveNoticeReady, setMoveNoticeReady] = useState(false);
   const [uncancelling, setUncancelling] = useState(false);
   const [showUncancelConfirm, setShowUncancelConfirm] = useState(false);
@@ -98,7 +100,7 @@ export function BookingDetailPopup({
             timezone: updated.timezone,
           })
         : null;
-      if (notice && updated?.customerEmail) {
+      if (notice && updated?.customerEmail?.trim() && emailConfigured) {
         setEmailSubject(notice.subject);
         setEmailBody(notice.body);
         setEmailResult(null);
@@ -158,12 +160,17 @@ export function BookingDetailPopup({
       setEmailSubject("");
       setEmailBody("");
       setEmailResult(null);
+      setEmailConfigured(false);
       setMoveNoticeReady(false);
       return;
     }
     let cancelled = false;
     setLoading(true);
     setBooking(null);
+    getEmailStatus().then((status) => {
+      if (cancelled) return;
+      setEmailConfigured(status.isConfigured);
+    });
     getAdminBooking(bookingId).then((b) => {
       if (cancelled) return;
       setBooking(b);
@@ -393,7 +400,7 @@ export function BookingDetailPopup({
                             onExtend={handleExtend}
                           />
                         </View>
-                        {!!booking.customerEmail?.trim() && (
+                        {emailConfigured && !!booking.customerEmail?.trim() && (
                           <View ref={emailSectionRef} testID="email-section">
                             <EmailGuestForm
                               moveNoticeReady={moveNoticeReady}

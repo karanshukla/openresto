@@ -19,7 +19,9 @@ import {
   adminRestoreBooking,
   adminUpdateBookingFull,
   getEmailSettings,
+  getEmailStatus,
   saveEmailSettings,
+  clearEmailSettings,
   testEmailConnection,
   saveBrandSettings,
   adminGetHighlights,
@@ -705,6 +707,62 @@ describe("getEmailSettings", () => {
       isConfigured: false,
       sendBookingConfirmations: false,
       sendRestaurantBookingAlerts: false,
+    });
+  });
+});
+
+describe("getEmailStatus", () => {
+  it("fetches email status", async () => {
+    const status = {
+      isConfigured: true,
+      sendBookingConfirmations: true,
+      sendRestaurantBookingAlerts: false,
+      fromEmail: "noreply@example.com",
+    };
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => status });
+
+    const result = await getEmailStatus();
+
+    expect(result).toEqual(status);
+    expect(mockFetch.mock.calls[0][0]).toContain("/api/admin/email-settings/status");
+  });
+
+  it("returns unconfigured defaults on failure", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false });
+
+    const result = await getEmailStatus();
+
+    expect(result).toEqual({
+      isConfigured: false,
+      sendBookingConfirmations: false,
+      sendRestaurantBookingAlerts: false,
+      fromEmail: null,
+    });
+  });
+});
+
+describe("clearEmailSettings", () => {
+  it("deletes email settings and returns the localized confirmation", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, status: 204 });
+
+    const result = await clearEmailSettings();
+
+    expect(result).toEqual({ ok: true, data: { message: "Email settings removed." } });
+    const [url, init] = mockFetch.mock.calls[0];
+    expect(url).toContain("/api/admin/email-settings");
+    expect(init.method).toBe("DELETE");
+  });
+
+  it("returns failure message on error", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+      json: async () => ({ message: "Server error" }),
+    });
+
+    expect(await clearEmailSettings()).toEqual({
+      ok: false,
+      message: "Server error",
     });
   });
 });

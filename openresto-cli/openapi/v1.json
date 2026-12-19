@@ -1790,6 +1790,16 @@
             "description": "OK"
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "EmailSettings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
       }
     },
     "/api/admin/email-settings/test": {

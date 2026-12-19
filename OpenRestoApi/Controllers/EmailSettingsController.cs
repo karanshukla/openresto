@@ -54,6 +54,13 @@ public class EmailSettingsController(EmailSettingsService emailSettings) : Contr
         return Ok(new { message = "Email settings saved." });
     }
 
+    [HttpDelete]
+    public async Task<IActionResult> Clear()
+    {
+        await _emailSettings.ClearAsync();
+        return NoContent();
+    }
+
     [HttpPost("test")]
     public async Task<IActionResult> Test()
     {

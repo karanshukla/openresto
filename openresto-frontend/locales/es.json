@@ -1890,11 +1890,16 @@
         "footerHintUnverified": "Pruebe la conexión antes de activar las confirmaciones",
         "saveButton": "Guardar configuración SMTP",
         "providers": {
+          "disabled": "Desactivado",
+          "disabledHint": "Sin correos salientes",
           "custom": "SMTP personalizado",
           "gmailHint": "Usa una contraseña de aplicación",
           "outlookHint": "Autenticación moderna",
           "customHint": "Tu propio servidor"
         },
+        "disabledNotice": "El correo saliente está desactivado. Guardar eliminará cualquier configuración SMTP guardada. No se enviarán confirmaciones de reserva, alertas al restaurante ni correos manuales a clientes.",
+        "disabledSubtitle": "Desactivado · sin correos salientes",
+        "clearedMessage": "Configuración de correo eliminada.",
         "saveFailed": "No se pudo guardar.",
         "saveToApply": "Los correos se enviarán mediante tu cuenta SMTP. Guarda para aplicar los cambios.",
         "savedMessage": "Configuración de correo guardada."

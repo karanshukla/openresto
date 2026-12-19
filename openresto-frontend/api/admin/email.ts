@@ -1,4 +1,4 @@
-import { get, post, patch } from "../client";
+import { get, post, patch, del } from "../client";
 import { apiErrorMessage } from "@/api/errors";
 import i18n from "@/i18n";
 import { runAdminMutation, type AdminMutationResult } from "./helpers";
@@ -76,6 +76,46 @@ export async function getEmailSettings(): Promise<EmailSettingsDto> {
       sendBookingConfirmations: false,
       sendRestaurantBookingAlerts: false,
     };
+  }
+}
+
+export interface EmailStatusDto {
+  isConfigured: boolean;
+  sendBookingConfirmations: boolean;
+  sendRestaurantBookingAlerts: boolean;
+  fromEmail: string | null;
+}
+
+export async function getEmailStatus(): Promise<EmailStatusDto> {
+  try {
+    const res = await get("/admin/email-settings/status");
+    if (!res.ok) throw new Error();
+    return await res.json();
+  } catch {
+    return {
+      isConfigured: false,
+      sendBookingConfirmations: false,
+      sendRestaurantBookingAlerts: false,
+      fromEmail: null,
+    };
+  }
+}
+
+export async function clearEmailSettings(): Promise<AdminMutationResult<{
+  message: string;
+}> | null> {
+  try {
+    const res = await del("/admin/email-settings");
+    if (!res.ok) {
+      const err = await res.json().catch(() => null);
+      return {
+        ok: false,
+        message: apiErrorMessage(err, i18n.t("admin.settings.emailSettings.saveFailed")),
+      };
+    }
+    return { ok: true, data: { message: i18n.t("admin.settings.emailSettings.clearedMessage") } };
+  } catch {
+    return null;
   }
 }
 

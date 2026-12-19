@@ -1890,11 +1890,16 @@
         "footerHintUnverified": "Testen Sie die Verbindung, bevor Sie Bestätigungen aktivieren",
         "saveButton": "SMTP-Einstellungen speichern",
         "providers": {
+          "disabled": "Deaktiviert",
+          "disabledHint": "Keine ausgehenden E-Mails",
           "custom": "Eigener SMTP-Server",
           "gmailHint": "App-Passwort verwenden",
           "outlookHint": "Moderne Authentifizierung",
           "customHint": "Eigener Server"
         },
+        "disabledNotice": "Ausgehende E-Mails sind deaktiviert. Beim Speichern wird eine gespeicherte SMTP-Konfiguration entfernt. Buchungsbestätigungen, Restaurantbenachrichtigungen und manuelle Gäste-E-Mails werden nicht gesendet.",
+        "disabledSubtitle": "Deaktiviert · keine ausgehenden E-Mails",
+        "clearedMessage": "E-Mail-Einstellungen entfernt.",
         "saveFailed": "Speichern fehlgeschlagen.",
         "saveToApply": "E-Mails werden über Ihr SMTP-Konto versendet. Zum Übernehmen speichern.",
         "savedMessage": "E-Mail-Einstellungen gespeichert."

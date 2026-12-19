@@ -1890,11 +1890,16 @@
         "footerHintUnverified": "Test the connection before enabling confirmations",
         "saveButton": "Save SMTP settings",
         "providers": {
+          "disabled": "Disabled",
+          "disabledHint": "No outgoing emails",
           "custom": "Custom SMTP",
           "gmailHint": "Use an app password",
           "outlookHint": "Modern auth",
           "customHint": "Your own host"
         },
+        "disabledNotice": "Outgoing email is disabled. Saving will remove any stored SMTP configuration. Booking confirmations, restaurant booking alerts, and manual guest emails will not be sent.",
+        "disabledSubtitle": "Disabled · no outgoing emails",
+        "clearedMessage": "Email settings removed.",
         "saveFailed": "Failed to save.",
         "saveToApply": "Emails will be sent using your SMTP account. Save to apply.",
         "savedMessage": "Email settings saved."

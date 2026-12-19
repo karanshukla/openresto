@@ -13,4 +13,7 @@ public interface IEmailSettingsRepository
 
     /// <summary>Flushes pending changes on a tracked settings entity.</summary>
     Task SaveChangesAsync();
+
+    /// <summary>Deletes the singleton settings row if one exists.</summary>
+    Task DeleteAsync();
 }

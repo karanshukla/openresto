@@ -100,7 +100,7 @@ describe("EmailDeliveryPanel", () => {
     await waitFor(() => expect(screen.getByText("2 recent failures")).toBeTruthy());
   });
 
-  it("reports a verified connection once settings load configured", async () => {
+  it("stays untested when settings load configured before a test is run", async () => {
     (adminApi.getEmailSettings as jest.Mock).mockResolvedValue({
       ...defaultSettings,
       host: "smtp.gmail.com",
@@ -108,6 +108,7 @@ describe("EmailDeliveryPanel", () => {
       isConfigured: true,
     });
     render(<Panel />);
-    await waitFor(() => expect(screen.getByText("Connection successful")).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Not yet tested")).toBeTruthy());
+    expect(screen.queryByText("Connection successful")).toBeNull();
   });
 });
