@@ -10,6 +10,7 @@ using OpenRestoApi.Core.Application.Services;
 using OpenRestoApi.Core.Domain;
 using OpenRestoApi.Infrastructure.Persistence;
 using OpenRestoApi.Infrastructure.Persistence.Repositories;
+using OpenRestoApi.Tests.Holds;
 
 namespace OpenRestoApi.Tests.Services;
 
@@ -26,13 +27,15 @@ public class AuthServiceTests
             ["Jwt:Audience"] = "openresto-tests",
         }).Build();
 
-    private static AuthService CreateService(AppDbContext db, ICurrentUserService? currentUser = null)
+    private static AuthService CreateService(
+        AppDbContext db, ICurrentUserService? currentUser = null, ISystemClock? clock = null)
     {
         return new AuthService(
             new AdminCredentialRepository(db),
             new PasswordService(),
             new JwtTokenService(BuildConfig()),
-            currentUser ?? FakeCurrentUser.Anonymous());
+            currentUser ?? FakeCurrentUser.Anonymous(),
+            clock);
     }
 
     private static AdminCredential SeedCredential(
@@ -57,6 +60,103 @@ public class AuthServiceTests
         db.AdminCredentials.Add(cred);
         db.SaveChanges();
         return cred;
+    }
+
+    // ── Sign-in backoff ─────────────────────────────────────────────────────────
+
+    private static async Task FailLoginsAsync(AuthService svc, string email, int times)
+    {
+        for (int i = 0; i < times; i++)
+        {
+            Assert.Null(await svc.LoginAsync(email, "wrong-password"));
+        }
+    }
+
+    [Fact]
+    public async Task LoginAsync_Allows_Wrong_Passwords_Up_To_The_Limit()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Allows_Wrong_Passwords_Up_To_The_Limit));
+        SeedCredential(db, "admin@example.com", "secret123");
+        AuthService svc = CreateService(db, clock: new FakeClock(DateTime.UtcNow));
+
+        await FailLoginsAsync(svc, "admin@example.com", LoginBackoff.FreeAttempts - 1);
+
+        Assert.NotNull(await svc.LoginAsync("admin@example.com", "secret123"));
+    }
+
+    [Fact]
+    public async Task LoginAsync_Locks_The_Account_After_Too_Many_Wrong_Passwords()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Locks_The_Account_After_Too_Many_Wrong_Passwords));
+        SeedCredential(db, "admin@example.com", "secret123");
+        AuthService svc = CreateService(db, clock: new FakeClock(DateTime.UtcNow));
+
+        await FailLoginsAsync(svc, "admin@example.com", LoginBackoff.FreeAttempts);
+
+        Assert.Null(await svc.LoginAsync("admin@example.com", "secret123"));
+    }
+
+    [Fact]
+    public async Task LoginAsync_Accepts_The_Password_Again_Once_The_Lock_Expires()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Accepts_The_Password_Again_Once_The_Lock_Expires));
+        AdminCredential cred = SeedCredential(db, "admin@example.com", "secret123");
+        var clock = new FakeClock(DateTime.UtcNow);
+        AuthService svc = CreateService(db, clock: clock);
+        await FailLoginsAsync(svc, "admin@example.com", LoginBackoff.FreeAttempts);
+
+        clock.Advance(LoginBackoff.FirstLock);
+
+        Assert.NotNull(await svc.LoginAsync("admin@example.com", "secret123"));
+        Assert.Equal(0, cred.FailedLoginAttempts);
+        Assert.Null(cred.LoginLockedUntil);
+    }
+
+    [Fact]
+    public async Task LoginAsync_Does_Not_Count_Attempts_During_A_Lock()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Does_Not_Count_Attempts_During_A_Lock));
+        SeedCredential(db, "admin@example.com", "secret123");
+        var clock = new FakeClock(DateTime.UtcNow);
+        AuthService svc = CreateService(db, clock: clock);
+        await FailLoginsAsync(svc, "admin@example.com", LoginBackoff.FreeAttempts);
+
+        await FailLoginsAsync(svc, "admin@example.com", 3);
+        clock.Advance(LoginBackoff.FirstLock);
+
+        Assert.NotNull(await svc.LoginAsync("admin@example.com", "secret123"));
+    }
+
+    [Fact]
+    public async Task LoginAsync_Lock_Is_Per_Account()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Lock_Is_Per_Account));
+        SeedCredential(db, "admin@example.com", "secret123");
+        SeedCredential(db, "manager@example.com", "manager-pw", role: UserRoles.Manager);
+        AuthService svc = CreateService(db, clock: new FakeClock(DateTime.UtcNow));
+
+        await FailLoginsAsync(svc, "admin@example.com", LoginBackoff.FreeAttempts);
+
+        Assert.NotNull(await svc.LoginAsync("manager@example.com", "manager-pw"));
+    }
+
+    [Fact]
+    public async Task LoginAsync_Runs_A_Password_Check_On_A_Locked_Account()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(LoginAsync_Runs_A_Password_Check_On_A_Locked_Account));
+        AdminCredential cred = SeedCredential(db, "admin@example.com", "secret123");
+        cred.LoginLockedUntil = DateTime.UtcNow.AddMinutes(5);
+        db.SaveChanges();
+        var passwords = new Mock<IPasswordService>();
+        var svc = new AuthService(
+            new AdminCredentialRepository(db),
+            passwords.Object,
+            new JwtTokenService(BuildConfig()),
+            FakeCurrentUser.Anonymous());
+
+        Assert.Null(await svc.LoginAsync("admin@example.com", "secret123"));
+
+        passwords.Verify(p => p.Verify("secret123", It.IsAny<string>(), It.IsAny<string>()), Times.Once);
     }
 
     // ── LoginAsync ──────────────────────────────────────────────────────────────
@@ -452,6 +552,23 @@ public class AuthServiceTests
         Assert.Null(after.ResetTokenExpiry);
         Assert.Equal(1, after.SessionVersion);
         Assert.Null(await svc.LoginAsync("admin@example.com", "pw"));
+        Assert.NotNull(await svc.LoginAsync("admin@example.com", "freshpw"));
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_Lifts_A_Sign_In_Lock()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ResetPasswordAsync_Lifts_A_Sign_In_Lock));
+        AdminCredential cred = SeedCredential(db, "admin@example.com", "pw-before");
+        cred.FailedLoginAttempts = LoginBackoff.FreeAttempts;
+        cred.LoginLockedUntil = DateTime.UtcNow.AddMinutes(5);
+        cred.ResetToken = "valid-token";
+        cred.ResetTokenExpiry = DateTime.UtcNow.AddMinutes(15);
+        await db.SaveChangesAsync();
+        AuthService svc = CreateService(db);
+
+        Assert.True(await svc.ResetPasswordAsync("valid-token", "freshpw"));
+
         Assert.NotNull(await svc.LoginAsync("admin@example.com", "freshpw"));
     }
 
