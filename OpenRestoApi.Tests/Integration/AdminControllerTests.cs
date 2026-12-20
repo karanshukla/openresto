@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using OpenRestoApi.Core.Application.Utilities;
 using OpenRestoApi.Core.Domain;
 using OpenRestoApi.Infrastructure.Persistence;
 
@@ -152,6 +153,51 @@ public class AdminControllerTests(TestWebAppFactory factory) : IClassFixture<Tes
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.True(body.TryGetProperty("endTime", out _));
+    }
+
+    [Theory]
+    [InlineData(1, 1301)]
+    [InlineData(BookingLimits.MaxExtensionMinutes, 1302)]
+    public async Task ExtendBooking_AcceptsMinutesInsideTheRange(int minutes, int daysAhead)
+    {
+        HttpClient client = _factory.CreateAuthenticatedClient();
+        int bookingId = await CreateBookingToExtendAsync(client, daysAhead);
+
+        HttpResponseMessage response = await client.PostAsJsonAsync($"/api/admin/bookings/{bookingId}/extend", new { minutes });
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(-30, 1303)]
+    [InlineData(0, 1304)]
+    [InlineData(BookingLimits.MaxExtensionMinutes + 1, 1305)]
+    public async Task ExtendBooking_RejectsMinutesOutsideTheRange(int minutes, int daysAhead)
+    {
+        HttpClient client = _factory.CreateAuthenticatedClient();
+        int bookingId = await CreateBookingToExtendAsync(client, daysAhead);
+
+        HttpResponseMessage booking = await client.PostAsJsonAsync($"/api/admin/bookings/{bookingId}/extend", new { minutes });
+        HttpResponseMessage location = await client.PostAsJsonAsync($"/api/admin/restaurants/{GetSeededIds().restaurantId}/extend", new { minutes });
+
+        Assert.Equal(HttpStatusCode.BadRequest, booking.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, location.StatusCode);
+    }
+
+    private async Task<int> CreateBookingToExtendAsync(HttpClient client, int daysAhead)
+    {
+        (int restaurantId, int sectionId, int tableId) = GetSeededIds();
+        HttpResponseMessage createResp = await client.PostAsJsonAsync("/api/admin/bookings", new
+        {
+            restaurantId,
+            sectionId,
+            tableId,
+            date = DateTime.UtcNow.AddDays(daysAhead).ToString("yyyy-MM-ddT12:00:00"),
+            seats = 2
+        });
+        createResp.EnsureSuccessStatusCode();
+        JsonElement created = await createResp.Content.ReadFromJsonAsync<JsonElement>();
+        return created.GetProperty("id").GetInt32();
     }
 
     [Fact]

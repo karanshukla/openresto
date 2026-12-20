@@ -133,6 +133,7 @@ public class SetBookingStatusRequest
 public class ExtendBookingRequest
 {
     /// <summary>Additional minutes to add to the booking's EndTime.</summary>
+    [Range(1, BookingLimits.MaxExtensionMinutes)]
     public int Minutes { get; set; }
 }
 

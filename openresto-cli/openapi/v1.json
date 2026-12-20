@@ -5621,6 +5621,8 @@
         "type": "object",
         "properties": {
           "minutes": {
+            "maximum": 1440,
+            "minimum": 1,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
@@ -5635,6 +5637,8 @@
         "type": "object",
         "properties": {
           "minutes": {
+            "maximum": 1440,
+            "minimum": 1,
             "pattern": "^-?(?:0|[1-9]\\d*)$",
             "type": [
               "integer",
