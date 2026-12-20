@@ -362,10 +362,12 @@ export function BookingDetailPopup({
                         sectionOptions={editForm.sectionOptions}
                         tableOptions={editForm.tableOptions}
                         seatOptions={editForm.seatOptions}
+                        durationOptions={editForm.durationOptions}
                         editRestaurantId={editForm.editRestaurantId}
                         editSectionId={editForm.editSectionId}
                         editTableId={editForm.editTableId}
                         editSeats={editForm.editSeats}
+                        editDurationMinutes={editForm.editDurationMinutes}
                         editEmail={editForm.editEmail}
                         editCustomerName={editForm.editCustomerName}
                         editSpecialRequests={editForm.editSpecialRequests}
@@ -374,6 +376,7 @@ export function BookingDetailPopup({
                         selectedRestaurant={editForm.selectedRestaurant}
                         setEditTableId={editForm.setEditTableId}
                         setEditSeats={editForm.setEditSeats}
+                        setEditDurationMinutes={editForm.setEditDurationMinutes}
                         setEditEmail={editForm.setEditEmail}
                         setEditCustomerName={editForm.setEditCustomerName}
                         setEditSpecialRequests={editForm.setEditSpecialRequests}

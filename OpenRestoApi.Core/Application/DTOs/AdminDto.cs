@@ -161,6 +161,9 @@ public class AdminCreateBookingRequest
 
     [StringLength(BookingLimits.MaxSpecialRequestsLength)]
     public string? SpecialRequests { get; set; }
+
+    [Range(1, BookingLimits.MaxExtensionMinutes)]
+    public int? DurationMinutes { get; set; }
 }
 
 // ── Admin booking update (PUT — can modify all fields) ───────────────────────
@@ -177,6 +180,9 @@ public class AdminUpdateBookingRequest
     public string? CustomerEmail { get; set; }
     public string? CustomerName { get; set; }
     public string? SpecialRequests { get; set; }
+
+    [Range(1, BookingLimits.MaxExtensionMinutes)]
+    public int? DurationMinutes { get; set; }
 }
 
 // ── Admin restaurant create ───────────────────────────────────────────────────

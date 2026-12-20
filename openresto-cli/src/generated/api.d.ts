@@ -5176,6 +5176,8 @@ export interface components {
             /** Format: int32 */
             seats?: number | string;
             specialRequests?: null | string;
+            /** Format: int32 */
+            durationMinutes?: null | number | string;
         };
         AdminRestaurantPatchRequest: {
             isArchived?: null | boolean;
@@ -5194,6 +5196,8 @@ export interface components {
             customerEmail?: null | string;
             customerName?: null | string;
             specialRequests?: null | string;
+            /** Format: int32 */
+            durationMinutes?: null | number | string;
         };
         /**
          * @description One `{resource, access}` pair — see ApiKeyScopes

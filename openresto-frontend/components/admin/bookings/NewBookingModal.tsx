@@ -199,7 +199,20 @@ export function NewBookingModal({
                       options={form.seatOptions}
                     />
                   </View>
-                  <View style={styles.fieldHalf}>
+                  <View style={[styles.fieldHalf, styles.field]}>
+                    <ThemedText style={styles.label}>
+                      {t("admin.bookings.form.durationLabel")}
+                    </ThemedText>
+                    <Select
+                      selectedValue={form.durationMinutes}
+                      onSelect={(v) => form.setDurationMinutes(v as number)}
+                      options={form.durationOptions}
+                    />
+                  </View>
+                </View>
+
+                <View style={styles.fieldRow}>
+                  <View style={[styles.fieldHalf, styles.field]}>
                     <ThemedText style={styles.label}>
                       {t("admin.bookings.form.guestNameOptional")}
                     </ThemedText>
@@ -210,19 +223,18 @@ export function NewBookingModal({
                       autoCapitalize="words"
                     />
                   </View>
-                </View>
-
-                <View style={styles.field}>
-                  <ThemedText style={styles.label}>
-                    {t("admin.bookings.form.guestEmailOptional")}
-                  </ThemedText>
-                  <Input
-                    placeholder={t("admin.bookings.form.emailPlaceholder")}
-                    value={form.email}
-                    onChangeText={form.setEmail}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                  />
+                  <View style={[styles.fieldHalf, styles.field]}>
+                    <ThemedText style={styles.label}>
+                      {t("admin.bookings.form.guestEmailOptional")}
+                    </ThemedText>
+                    <Input
+                      placeholder={t("admin.bookings.form.emailPlaceholder")}
+                      value={form.email}
+                      onChangeText={form.setEmail}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                    />
+                  </View>
                 </View>
 
                 <View style={styles.field}>

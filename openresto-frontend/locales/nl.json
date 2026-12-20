@@ -1011,7 +1011,8 @@
         "namePlaceholder": "Volledige naam",
         "specialRequestsPlaceholder": "Dieetwensen, gelegenheid, opmerkingen",
         "tableOptionLabel": "{{name}} ({{seats}})",
-        "tableFallbackName": "Tafel {{id}}"
+        "tableFallbackName": "Tafel {{id}}",
+        "durationLabel": "Duur"
       },
       "detail": {
         "heading": "Reserveringsdetails",

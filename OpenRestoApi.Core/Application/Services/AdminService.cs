@@ -360,7 +360,7 @@ public class AdminService(
 
         DateTime newStart = TimeZoneHelper.ConvertLocalToUtc(req.Date, table.Section.Restaurant!.Timezone);
 
-        int durationMinutes = BookingDuration.For(table.Section.Restaurant, req.Seats);
+        int durationMinutes = req.DurationMinutes ?? BookingDuration.For(table.Section.Restaurant, req.Seats);
 
         bool conflict = await _bookingRepository.IsUnitBookedOnDateAsync(req.TableId, tableGroupId: null, newStart, durationMinutes);
 
@@ -555,9 +555,10 @@ public class AdminService(
             restaurant = newRestaurant;
         }
 
-        int durationMinutes = restaurant is null
-            ? BookingDuration.FallbackMinutes
-            : BookingDuration.For(restaurant, req.Seats ?? booking.Seats);
+        int durationMinutes = req.DurationMinutes
+            ?? (restaurant is null
+                ? BookingDuration.FallbackMinutes
+                : BookingDuration.For(restaurant, req.Seats ?? booking.Seats));
 
         if (req.TableId.HasValue && req.TableId.Value != booking.TableId)
         {
@@ -579,6 +580,11 @@ public class AdminService(
         if (req.Date.HasValue && req.Date.Value != booking.Date)
         {
             RescheduleKeepingDuration(booking, req.Date.Value, durationMinutes);
+        }
+
+        if (req.DurationMinutes.HasValue)
+        {
+            booking.EndTime = booking.Date.AddMinutes(req.DurationMinutes.Value);
         }
 
         if (booking.EndTime.HasValue && booking.EndTime.Value < booking.Date)
@@ -707,10 +713,14 @@ public class AdminService(
     /// </summary>
     /// <seealso>AdminServiceTests.AdminUpdateBookingAsync_RejectsAMoveOntoATableAlreadyBookedThen</seealso>
     /// <seealso>AdminServiceTests.AdminUpdateBookingAsync_AllowsAMoveOntoAFreeSlotOnTheSameTable</seealso>
+    /// <seealso>AdminServiceTests.AdminUpdateBookingAsync_RejectsExtendingIntoAnotherBooking</seealso>
+    /// <seealso>AdminServiceTests.AdminUpdateBookingAsync_AllowsShorteningEvenWhenAnotherBookingOverlaps</seealso>
     private async Task RejectIfMovedOntoATakenUnitAsync(Booking booking, BookingFields before, int id, int durationMinutes)
     {
+        bool shortened = booking.EndTime < before.EndTime;
+        bool extended = booking.EndTime != before.EndTime && !shortened;
         bool moved = booking.Date != before.Date || booking.TableId != before.TableId;
-        if (!moved)
+        if (!(moved || extended))
         {
             return;
         }

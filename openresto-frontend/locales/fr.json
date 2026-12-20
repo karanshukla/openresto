@@ -1011,7 +1011,8 @@
         "namePlaceholder": "Nom complet",
         "specialRequestsPlaceholder": "Régime alimentaire, occasion, notes",
         "tableOptionLabel": "{{name}} ({{seats}})",
-        "tableFallbackName": "Table {{id}}"
+        "tableFallbackName": "Table {{id}}",
+        "durationLabel": "Durée"
       },
       "detail": {
         "heading": "Détails de la réservation",

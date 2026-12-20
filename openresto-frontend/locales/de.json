@@ -1011,7 +1011,8 @@
         "namePlaceholder": "Vollständiger Name",
         "specialRequestsPlaceholder": "Ernährungsbedürfnisse, Anlass, Notizen",
         "tableOptionLabel": "{{name}} ({{seats}})",
-        "tableFallbackName": "Tisch {{id}}"
+        "tableFallbackName": "Tisch {{id}}",
+        "durationLabel": "Dauer"
       },
       "detail": {
         "heading": "Buchungsdetails",
@@ -1034,7 +1035,7 @@
         },
         "noRequests": "Keine",
         "timeRangeWithDuration": "{{range}} ({{mins}} Min.)",
-        "extendSection": "Buchung verlängern",
+        "extendSection": "Reservierung verlängern",
         "extendByMinutes": "+{{mins}} Min.",
         "extendByMinutesLabel": "Buchung um {{mins}} Minuten verlängern",
         "statusActions": {
