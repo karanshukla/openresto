@@ -28,7 +28,7 @@
   "devDependencies": {
     "concurrently": "^10.1.0",
     "husky": "^9.1.7",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.3"
   },
   "overrides": {
     "shell-quote": ">=1.12.0"
