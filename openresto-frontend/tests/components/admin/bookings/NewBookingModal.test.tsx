@@ -522,6 +522,39 @@ describe("NewBookingModal", () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  // Tokyo is UTC+9 all year, so the expected instant can't depend on the test host's zone.
+  it.each([
+    ["UTC", 0],
+    ["Asia/Tokyo", 9],
+  ])(
+    "sends the chosen wall-clock time in the location's zone (%s)",
+    async (timezone, offsetHours) => {
+      (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+        { ...mockRestaurants[0], timezone },
+      ]);
+      (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 42 });
+      render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+      await waitFor(() => expect(screen.getByPlaceholderText("guest@example.com")).toBeTruthy());
+      const today = screen.getByTestId("date-picker").props.children;
+      fireEvent.press(screen.getByTestId("date-picker-future"));
+      await waitFor(() => expect(screen.getByTestId("date-picker").props.children).not.toBe(today));
+
+      const [y, m, d] = String(screen.getByTestId("date-picker").props.children)
+        .split("-")
+        .map(Number);
+      const [hh, mm] = String(screen.getByTestId("time-picker").props.children)
+        .split(":")
+        .map(Number);
+      await act(async () => {
+        fireEvent.press(screen.getByText("Create Booking"));
+      });
+      await waitFor(() => expect(adminApi.adminCreateBooking).toHaveBeenCalled());
+
+      const payload = (adminApi.adminCreateBooking as jest.Mock).mock.calls[0][0];
+      expect(new Date(payload.date).getTime()).toBe(Date.UTC(y, m - 1, d, hh - offsetHours, mm));
+    }
+  );
+
   it("does not call onCreated/onClose when the booking result is falsy", async () => {
     (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue(null);
     render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);

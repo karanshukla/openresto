@@ -17,6 +17,7 @@ interface RestaurantDto {
   openTime?: string;
   closeTime?: string;
   openHours?: { day: number; open: string; close: string }[];
+  timezone?: string;
 }
 
 interface EditBookingFormProps {
@@ -83,7 +84,12 @@ export function EditBookingForm({
   });
   const slotDateTime =
     editDate && editTime
-      ? ServiceDateTime.fromService(editDate, editTime, selectedRestaurant ?? {})
+      ? ServiceDateTime.fromService(
+          editDate,
+          editTime,
+          selectedRestaurant ?? {},
+          selectedRestaurant?.timezone
+        )
       : null;
   return (
     <View style={[styles.section, { borderColor }]}>
