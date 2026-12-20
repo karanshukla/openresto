@@ -103,6 +103,32 @@ public class BrandServiceTests
     }
 
     [Fact]
+    public async Task SaveAsync_KeepsTheAccentColor_WhenTheSaveOmitsIt()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SaveAsync_KeepsTheAccentColor_WhenTheSaveOmitsIt));
+        db.Set<BrandSettings>().Add(new BrandSettings { AppName = "Test", PrimaryColor = "#123456", AccentColor = "#abcdef" });
+        await db.SaveChangesAsync();
+
+        await CreateService(db).SaveAsync(null, null, null, subtitle: "Dinner by the sea");
+
+        Assert.Equal("#abcdef", (await CreateService(db).GetAsync()).AccentColor);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task SaveAsync_ClearsTheAccentColor_WhenSentBlank(string blank)
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SaveAsync_ClearsTheAccentColor_WhenSentBlank) + blank.Length);
+        db.Set<BrandSettings>().Add(new BrandSettings { AppName = "Test", PrimaryColor = "#123456", AccentColor = "#abcdef" });
+        await db.SaveChangesAsync();
+
+        await CreateService(db).SaveAsync(null, null, blank);
+
+        Assert.Null((await CreateService(db).GetAsync()).AccentColor);
+    }
+
+    [Fact]
     public async Task SaveAsync_ValidatesHexWithAlpha()
     {
         using AppDbContext db = TestDbFactory.Create(nameof(SaveAsync_ValidatesHexWithAlpha));

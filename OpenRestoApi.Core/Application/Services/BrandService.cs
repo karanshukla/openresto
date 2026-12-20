@@ -167,7 +167,7 @@ public class BrandService(
             throw new ValidationException("Invalid primary color hex code.") { Code = ErrorCodes.BrandPrimaryColorInvalid };
         }
 
-        if (accentColor != null && !IsValidHexColor(accentColor))
+        if (!string.IsNullOrWhiteSpace(accentColor) && !IsValidHexColor(accentColor))
         {
             throw new ValidationException("Invalid accent color hex code.") { Code = ErrorCodes.BrandAccentColorInvalid };
         }
@@ -253,7 +253,10 @@ public class BrandService(
 
         brand.AppName = appName ?? brand.AppName;
         brand.PrimaryColor = primaryColor ?? brand.PrimaryColor;
-        brand.AccentColor = accentColor;
+        if (accentColor != null)
+        {
+            brand.AccentColor = string.IsNullOrWhiteSpace(accentColor) ? null : accentColor;
+        }
         if (faviconIcon != null)
         {
             brand.FaviconIcon = string.IsNullOrWhiteSpace(faviconIcon) ? null : faviconIcon;
