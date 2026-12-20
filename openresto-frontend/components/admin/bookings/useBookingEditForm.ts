@@ -152,9 +152,9 @@ export function useBookingEditForm({
         tableId: editTableId ?? undefined,
         date: slotDateTime.toUtcIso(),
         seats,
-        customerEmail: editEmail.trim() || undefined,
-        customerName: editCustomerName.trim() || undefined,
-        specialRequests: editSpecialRequests.trim() || undefined,
+        customerEmail: editEmail.trim(),
+        customerName: editCustomerName.trim(),
+        specialRequests: editSpecialRequests.trim(),
       };
 
       const movedFrom = booking.date;

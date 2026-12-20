@@ -611,7 +611,7 @@ public class AdminService(
         }
         if (req.SpecialRequests != null)
         {
-            booking.SpecialRequests = req.SpecialRequests;
+            booking.SpecialRequests = string.IsNullOrWhiteSpace(req.SpecialRequests) ? null : req.SpecialRequests.Trim();
         }
 
         await _bookingRepository.UpdateAsync(booking);

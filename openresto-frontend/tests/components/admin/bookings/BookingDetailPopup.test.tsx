@@ -982,10 +982,11 @@ describe("BookingDetailPopup", () => {
       expect(screen.queryByTestId("booking-details-card")).toBeNull();
     });
 
-    it("falls back to empty strings for a booking with no email/specialRequests and omits them on save", async () => {
+    it("falls back to empty strings for a booking with no email/specialRequests and sends empty strings on save to clear them", async () => {
       const bookingNoOptional: adminApi.BookingDetailDto = {
         ...mockBooking,
         customerEmail: null as unknown as string,
+        customerName: null as unknown as string,
         specialRequests: undefined,
       };
       (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(bookingNoOptional);
@@ -999,8 +1000,9 @@ describe("BookingDetailPopup", () => {
       });
       await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
       const payload = (adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1];
-      expect(payload.customerEmail).toBeUndefined();
-      expect(payload.specialRequests).toBeUndefined();
+      expect(payload.customerEmail).toBe("");
+      expect(payload.customerName).toBe("");
+      expect(payload.specialRequests).toBe("");
     });
 
     it("re-populates edit fields with empty strings when cancelling edit for a booking with no email/specialRequests", async () => {
