@@ -246,4 +246,46 @@ public class EmailSettingsServiceTests
         EmailSettings? result = await db.Set<EmailSettings>().FirstOrDefaultAsync();
         Assert.False(result!.SendRestaurantBookingAlerts);
     }
+
+    [Fact]
+    public async Task ClearAsync_RemovesSettingsAndWritesAuditLog_WhenConfigured()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ClearAsync_RemovesSettingsAndWritesAuditLog_WhenConfigured));
+        db.Set<EmailSettings>().Add(new EmailSettings { Host = "smtp.example.com", Port = 587, Username = "admin@example.com" });
+        await db.SaveChangesAsync();
+
+        var auditMock = new Mock<IAuditScope>();
+        var svc = new EmailSettingsService(
+            new EmailSettingsRepository(db),
+            new EmailFailureRepository(db),
+            new Mock<ICredentialProtector>().Object,
+            new Mock<IEmailService>().Object,
+            auditMock.Object);
+        await svc.ClearAsync();
+
+        Assert.Null(await db.Set<EmailSettings>().FirstOrDefaultAsync());
+        auditMock.Verify(
+            a => a.Describe(AuditActions.EmailSettingsDelete, AuditTargets.EmailSettings, null, null, null, It.IsAny<string>()),
+            Times.Once);
+    }
+
+    [Fact]
+    public async Task ClearAsync_IsNoOp_WhenNoSettingsExist()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ClearAsync_IsNoOp_WhenNoSettingsExist));
+        var auditMock = new Mock<IAuditScope>();
+        var svc = new EmailSettingsService(
+            new EmailSettingsRepository(db),
+            new EmailFailureRepository(db),
+            new Mock<ICredentialProtector>().Object,
+            new Mock<IEmailService>().Object,
+            auditMock.Object);
+
+        await svc.ClearAsync();
+
+        Assert.Null(await db.Set<EmailSettings>().FirstOrDefaultAsync());
+        auditMock.Verify(
+            a => a.Describe(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<string?>(), It.IsAny<string?>(), It.IsAny<int?>(), It.IsAny<string?>()),
+            Times.Never);
+    }
 }

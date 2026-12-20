@@ -73,6 +73,7 @@ export function EmailSettingsCard({
     sendConfirmations,
     sendRestaurantAlerts,
     activeProviderId,
+    isDisabled,
     selectProvider,
     handleSave,
     toggleConfirmations,
@@ -86,9 +87,11 @@ export function EmailSettingsCard({
         icon="mail-outline"
         title={t("admin.settings.emailSettings.title")}
         subtitle={
-          isConfigured
-            ? t("admin.settings.emailSettings.connectedSubtitle", { host })
-            : t("admin.settings.emailSettings.setupRequired")
+          isDisabled
+            ? t("admin.settings.emailSettings.disabledSubtitle")
+            : isConfigured
+              ? t("admin.settings.emailSettings.connectedSubtitle", { host })
+              : t("admin.settings.emailSettings.setupRequired")
         }
         expanded={expanded}
         onToggle={() => setExpanded((v) => !v)}
@@ -106,7 +109,9 @@ export function EmailSettingsCard({
               {EMAIL_PROVIDERS.map((p) => {
                 const on = activeProviderId === p.id;
                 const name =
-                  p.id === "custom" ? t("admin.settings.emailSettings.providers.custom") : p.name;
+                  p.id === "custom" || p.id === "disabled"
+                    ? t(`admin.settings.emailSettings.providers.${p.id}`)
+                    : p.name;
                 return (
                   <Pressable
                     key={p.id}
@@ -135,8 +140,13 @@ export function EmailSettingsCard({
                     >
                       <Icon name={p.icon} size={15} color={on ? primaryColor : mutedColor} />
                     </View>
-                    <ThemedText style={styles.providerName}>{name}</ThemedText>
-                    <ThemedText style={[styles.providerHint, { color: mutedColor }]}>
+                    <ThemedText selectable={false} style={styles.providerName}>
+                      {name}
+                    </ThemedText>
+                    <ThemedText
+                      selectable={false}
+                      style={[styles.providerHint, { color: mutedColor }]}
+                    >
                       {t(`admin.settings.emailSettings.providers.${p.id}Hint`)}
                     </ThemedText>
                     {on && (
@@ -150,230 +160,256 @@ export function EmailSettingsCard({
             </View>
           </View>
 
-          <View style={styles.connectionBlock}>
-            <SubLabel mutedColor={mutedColor}>
-              {t("admin.settings.emailSettings.connectionLabel")}
-            </SubLabel>
-
-            <View style={settingsStyles.field}>
-              <ThemedText style={settingsStyles.fieldLabel}>
-                {t("admin.settings.emailSettings.hostLabel")}
+          {isDisabled ? (
+            <View
+              testID="email-disabled-notice"
+              style={[
+                settingsStyles.successBanner,
+                styles.saveBanner,
+                {
+                  backgroundColor: surface2,
+                  borderColor,
+                },
+              ]}
+            >
+              <Icon name="warning-outline" size="md" color={mutedColor} />
+              <ThemedText
+                style={[settingsStyles.statusText, styles.saveBannerText, { color: mutedColor }]}
+              >
+                {t("admin.settings.emailSettings.disabledNotice")}
               </ThemedText>
-              <Input
-                value={host}
-                onChangeText={setHost}
-                placeholder="smtp.gmail.com"
-                autoCapitalize="none"
-              />
             </View>
+          ) : (
+            <>
+              <View style={styles.connectionBlock}>
+                <SubLabel mutedColor={mutedColor}>
+                  {t("admin.settings.emailSettings.connectionLabel")}
+                </SubLabel>
 
-            <View style={settingsStyles.fieldRow}>
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.portLabel")}
-                </ThemedText>
-                <View style={styles.portRow}>
-                  <View style={styles.portInput}>
-                    <Input
-                      value={port}
-                      onChangeText={setPort}
-                      placeholder="587"
-                      keyboardType="numeric"
-                    />
+                <View style={settingsStyles.field}>
+                  <ThemedText style={settingsStyles.fieldLabel}>
+                    {t("admin.settings.emailSettings.hostLabel")}
+                  </ThemedText>
+                  <Input
+                    value={host}
+                    onChangeText={setHost}
+                    placeholder="smtp.example.com"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={settingsStyles.fieldRow}>
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.portLabel")}
+                    </ThemedText>
+                    <View style={styles.portRow}>
+                      <View style={styles.portInput}>
+                        <Input
+                          value={port}
+                          onChangeText={setPort}
+                          placeholder="587"
+                          keyboardType="numeric"
+                        />
+                      </View>
+                      <View style={styles.portPresets}>
+                        {PORT_PRESETS.map((p) => (
+                          <Pressable
+                            key={p}
+                            onPress={() => setPort(String(p))}
+                            accessibilityRole="radio"
+                            accessibilityLabel={t("admin.settings.emailSettings.usePortLabel", {
+                              port: p,
+                            })}
+                            accessibilityState={{ checked: port === String(p) }}
+                            style={[
+                              styles.portPreset,
+                              {
+                                borderColor: port === String(p) ? borderStrong : borderColor,
+                                backgroundColor: port === String(p) ? cardBg : surface2,
+                              },
+                            ]}
+                          >
+                            <ThemedText
+                              selectable={false}
+                              style={[
+                                styles.portPresetText,
+                                { color: port === String(p) ? textColor : mutedColor },
+                              ]}
+                            >
+                              {p}
+                            </ThemedText>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </View>
                   </View>
-                  <View style={styles.portPresets}>
-                    {PORT_PRESETS.map((p) => (
+
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.encryptionLabel")}
+                    </ThemedText>
+                    <View style={styles.encryptionRow}>
                       <Pressable
-                        key={p}
-                        onPress={() => setPort(String(p))}
+                        onPress={() => setEnableSsl(true)}
                         accessibilityRole="radio"
-                        accessibilityLabel={t("admin.settings.emailSettings.usePortLabel", {
-                          port: p,
-                        })}
-                        accessibilityState={{ checked: port === String(p) }}
+                        accessibilityLabel={t("admin.settings.emailSettings.sslTlsA11yLabel")}
+                        accessibilityState={{ checked: enableSsl }}
                         style={[
-                          styles.portPreset,
+                          styles.encryptionOption,
+                          styles.encryptionOptionWithIcon,
                           {
-                            borderColor: port === String(p) ? borderStrong : borderColor,
-                            backgroundColor: port === String(p) ? cardBg : surface2,
+                            borderColor: enableSsl ? okBorder : borderColor,
+                            backgroundColor: enableSsl ? okSoft : surface2,
+                          },
+                        ]}
+                      >
+                        <Icon
+                          name="shield-checkmark"
+                          size={13}
+                          color={enableSsl ? okColor : mutedColor}
+                        />
+                        <ThemedText
+                          selectable={false}
+                          style={[
+                            styles.encryptionLabel,
+                            enableSsl && styles.encryptionLabelOn,
+                            { color: enableSsl ? okColor : mutedColor },
+                          ]}
+                        >
+                          {t("admin.settings.emailSettings.sslTls")}
+                        </ThemedText>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => setEnableSsl(false)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={t("admin.settings.emailSettings.noEncryptionA11yLabel")}
+                        accessibilityState={{ checked: !enableSsl }}
+                        style={[
+                          styles.encryptionOption,
+                          {
+                            borderColor: !enableSsl ? borderStrong : borderColor,
+                            backgroundColor: !enableSsl ? cardBg : surface2,
                           },
                         ]}
                       >
                         <ThemedText
+                          selectable={false}
                           style={[
-                            styles.portPresetText,
-                            { color: port === String(p) ? textColor : mutedColor },
+                            styles.encryptionLabel,
+                            !enableSsl && styles.encryptionLabelOn,
+                            { color: !enableSsl ? textColor : mutedColor },
                           ]}
                         >
-                          {p}
+                          {t("admin.settings.emailSettings.none")}
                         </ThemedText>
                       </Pressable>
-                    ))}
+                    </View>
                   </View>
                 </View>
-              </View>
 
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.encryptionLabel")}
-                </ThemedText>
-                <View style={styles.encryptionRow}>
-                  <Pressable
-                    onPress={() => setEnableSsl(true)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={t("admin.settings.emailSettings.sslTlsA11yLabel")}
-                    accessibilityState={{ checked: enableSsl }}
-                    style={[
-                      styles.encryptionOption,
-                      styles.encryptionOptionWithIcon,
-                      {
-                        borderColor: enableSsl ? okBorder : borderColor,
-                        backgroundColor: enableSsl ? okSoft : surface2,
-                      },
-                    ]}
-                  >
-                    <Icon
-                      name="shield-checkmark"
-                      size={13}
-                      color={enableSsl ? okColor : mutedColor}
-                    />
-                    <ThemedText
-                      style={[
-                        styles.encryptionLabel,
-                        enableSsl && styles.encryptionLabelOn,
-                        { color: enableSsl ? okColor : mutedColor },
-                      ]}
-                    >
-                      {t("admin.settings.emailSettings.sslTls")}
+                <View style={settingsStyles.fieldRow}>
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.usernameLabel")}
                     </ThemedText>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setEnableSsl(false)}
-                    accessibilityRole="radio"
-                    accessibilityLabel={t("admin.settings.emailSettings.noEncryptionA11yLabel")}
-                    accessibilityState={{ checked: !enableSsl }}
-                    style={[
-                      styles.encryptionOption,
-                      {
-                        borderColor: !enableSsl ? borderStrong : borderColor,
-                        backgroundColor: !enableSsl ? cardBg : surface2,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      style={[
-                        styles.encryptionLabel,
-                        !enableSsl && styles.encryptionLabelOn,
-                        { color: !enableSsl ? textColor : mutedColor },
-                      ]}
-                    >
-                      {t("admin.settings.emailSettings.none")}
-                    </ThemedText>
-                  </Pressable>
-                </View>
-              </View>
-            </View>
-
-            <View style={settingsStyles.fieldRow}>
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.usernameLabel")}
-                </ThemedText>
-                <Input
-                  value={username}
-                  onChangeText={setUsername}
-                  placeholder="you@example.com"
-                  autoCapitalize="none"
-                />
-              </View>
-
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.passwordLabel")}
-                </ThemedText>
-                <View style={styles.passwordRow}>
-                  <View style={styles.passwordInput}>
                     <Input
-                      key={showPassword ? "pw-visible" : "pw-hidden"}
-                      value={password}
-                      onChangeText={setPassword}
-                      placeholder={t("admin.settings.emailSettings.passwordPlaceholder")}
-                      secureTextEntry={!showPassword}
+                      value={username}
+                      onChangeText={setUsername}
+                      placeholder="you@example.com"
                       autoCapitalize="none"
                     />
                   </View>
-                  <Pressable
-                    onPress={() => setShowPassword((v) => !v)}
-                    style={styles.passwordToggle}
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      showPassword
-                        ? t("admin.settings.emailSettings.hidePassword")
-                        : t("admin.settings.emailSettings.showPassword")
-                    }
-                    accessibilityState={{ expanded: showPassword }}
-                  >
-                    <Icon
-                      name={showPassword ? "eye-off-outline" : "eye-outline"}
-                      size="xl"
-                      color={mutedColor}
-                    />
-                  </Pressable>
+
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.passwordLabel")}
+                    </ThemedText>
+                    <View style={styles.passwordRow}>
+                      <View style={styles.passwordInput}>
+                        <Input
+                          key={showPassword ? "pw-visible" : "pw-hidden"}
+                          value={password}
+                          onChangeText={setPassword}
+                          placeholder={t("admin.settings.emailSettings.passwordPlaceholder")}
+                          secureTextEntry={!showPassword}
+                          autoCapitalize="none"
+                        />
+                      </View>
+                      <Pressable
+                        onPress={() => setShowPassword((v) => !v)}
+                        style={styles.passwordToggle}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          showPassword
+                            ? t("admin.settings.emailSettings.hidePassword")
+                            : t("admin.settings.emailSettings.showPassword")
+                        }
+                        accessibilityState={{ expanded: showPassword }}
+                      >
+                        <Icon
+                          name={showPassword ? "eye-off-outline" : "eye-outline"}
+                          size="xl"
+                          color={mutedColor}
+                        />
+                      </Pressable>
+                    </View>
+                  </View>
                 </View>
               </View>
-            </View>
-          </View>
 
-          <View style={styles.connectionBlock}>
-            <SubLabel mutedColor={mutedColor}>
-              {t("admin.settings.emailSettings.senderIdentityLabel")}
-            </SubLabel>
-            <View style={settingsStyles.fieldRow}>
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.fromNameLabel")}
-                </ThemedText>
-                <Input value={fromName} onChangeText={setFromName} placeholder="OpenResto" />
+              <View style={styles.connectionBlock}>
+                <SubLabel mutedColor={mutedColor}>
+                  {t("admin.settings.emailSettings.senderIdentityLabel")}
+                </SubLabel>
+                <View style={settingsStyles.fieldRow}>
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.fromNameLabel")}
+                    </ThemedText>
+                    <Input value={fromName} onChangeText={setFromName} placeholder="OpenResto" />
+                  </View>
+                  <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
+                    <ThemedText style={settingsStyles.fieldLabel}>
+                      {t("admin.settings.emailSettings.fromEmailLabel")}
+                    </ThemedText>
+                    <Input
+                      value={fromEmail}
+                      onChangeText={setFromEmail}
+                      placeholder="noreply@site.com"
+                      autoCapitalize="none"
+                    />
+                  </View>
+                </View>
               </View>
-              <View style={[settingsStyles.field, settingsStyles.fieldFlex]}>
-                <ThemedText style={settingsStyles.fieldLabel}>
-                  {t("admin.settings.emailSettings.fromEmailLabel")}
-                </ThemedText>
-                <Input
-                  value={fromEmail}
-                  onChangeText={setFromEmail}
-                  placeholder="noreply@site.com"
-                  autoCapitalize="none"
-                />
-              </View>
-            </View>
-          </View>
 
-          <BookingConfirmationToggle
-            sendConfirmations={sendConfirmations}
-            confirmDisabled={confirmDisabled}
-            onToggle={toggleConfirmations}
-            borderColor={borderColor}
-            mutedColor={mutedColor}
-            primaryColor={primaryColor}
-            cardBg={cardBg}
-            surface2={surface2}
-            accentSoft={accentSoft}
-          />
+              <BookingConfirmationToggle
+                sendConfirmations={sendConfirmations}
+                confirmDisabled={confirmDisabled}
+                onToggle={toggleConfirmations}
+                borderColor={borderColor}
+                mutedColor={mutedColor}
+                primaryColor={primaryColor}
+                cardBg={cardBg}
+                surface2={surface2}
+                accentSoft={accentSoft}
+              />
 
-          <BookingConfirmationToggle
-            kind="restaurantAlert"
-            showSectionLabel={false}
-            sendConfirmations={sendRestaurantAlerts}
-            confirmDisabled={confirmDisabled}
-            onToggle={toggleRestaurantAlerts}
-            borderColor={borderColor}
-            mutedColor={mutedColor}
-            primaryColor={primaryColor}
-            cardBg={cardBg}
-            surface2={surface2}
-            accentSoft={accentSoft}
-          />
+              <BookingConfirmationToggle
+                kind="restaurantAlert"
+                showSectionLabel={false}
+                sendConfirmations={sendRestaurantAlerts}
+                confirmDisabled={confirmDisabled}
+                onToggle={toggleRestaurantAlerts}
+                borderColor={borderColor}
+                mutedColor={mutedColor}
+                primaryColor={primaryColor}
+                cardBg={cardBg}
+                surface2={surface2}
+                accentSoft={accentSoft}
+              />
+            </>
+          )}
 
           {saveMsg && (
             <View
@@ -408,18 +444,22 @@ export function EmailSettingsCard({
           )}
 
           <View style={[styles.footer, { borderTopColor: borderColor }]}>
-            <ThemedText
-              style={[settingsStyles.statusText, styles.footerHint, { color: mutedColor }]}
-            >
-              {testState === "ok"
-                ? t("admin.settings.emailSettings.footerHintVerified")
-                : t("admin.settings.emailSettings.footerHintUnverified")}
-            </ThemedText>
+            {isDisabled ? (
+              <View style={styles.footerHint} />
+            ) : (
+              <ThemedText
+                style={[settingsStyles.statusText, styles.footerHint, { color: mutedColor }]}
+              >
+                {testState === "ok"
+                  ? t("admin.settings.emailSettings.footerHintVerified")
+                  : t("admin.settings.emailSettings.footerHintUnverified")}
+              </ThemedText>
+            )}
             <ButtonRow>
               <Button
                 size="md"
                 onPress={handleSave}
-                disabled={saving || !host || !username}
+                disabled={saving || (isDisabled ? !isConfigured : !host || !username)}
                 loading={saving}
               >
                 {saving ? t("common.status.saving") : t("admin.settings.emailSettings.saveButton")}

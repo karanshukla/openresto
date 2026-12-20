@@ -28,4 +28,14 @@ internal class EmailSettingsRepository(AppDbContext db) : IEmailSettingsReposito
     {
         await _db.SaveChangesAsync();
     }
+
+    public async Task DeleteAsync()
+    {
+        EmailSettings? settings = await GetAsync();
+        if (settings != null)
+        {
+            _db.Set<EmailSettings>().Remove(settings);
+            await _db.SaveChangesAsync();
+        }
+    }
 }

@@ -14,6 +14,7 @@ jest.mock("@expo/vector-icons", () => ({
 
 jest.mock("@/api/admin", () => ({
   getAdminBooking: jest.fn(),
+  getEmailStatus: jest.fn(),
   adminDeleteBooking: jest.fn(),
   adminExtendBooking: jest.fn(),
   adminPurgeBooking: jest.fn(),
@@ -268,6 +269,12 @@ describe("BookingDetailPopup", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(mockBooking);
+    (adminApi.getEmailStatus as jest.Mock).mockResolvedValue({
+      isConfigured: true,
+      sendBookingConfirmations: false,
+      sendRestaurantBookingAlerts: false,
+      fromEmail: null,
+    });
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([]);
   });
 
@@ -1451,6 +1458,35 @@ describe("BookingDetailPopup", () => {
       expect(backdrop.props.tabIndex).toBe(-1);
       fireEvent.press(backdrop);
       expect(baseProps.onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe("email section visibility", () => {
+    it("hides the email section when SMTP is not configured", async () => {
+      (adminApi.getEmailStatus as jest.Mock).mockResolvedValue({
+        isConfigured: false,
+        sendBookingConfirmations: false,
+        sendRestaurantBookingAlerts: false,
+        fromEmail: null,
+      });
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
+      expect(screen.queryByTestId("email-section")).toBeNull();
+    });
+
+    it("hides the email section when the booking has no customer email", async () => {
+      (adminApi.getAdminBooking as jest.Mock).mockResolvedValue({
+        ...mockBooking,
+        customerEmail: null,
+      });
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByTestId("booking-details-card")).toBeTruthy());
+      expect(screen.queryByTestId("email-section")).toBeNull();
+    });
+
+    it("shows the email section when SMTP is configured and the booking has an email", async () => {
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByTestId("email-section")).toBeTruthy());
     });
   });
 });

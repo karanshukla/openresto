@@ -1890,11 +1890,16 @@
         "footerHintUnverified": "Test de verbinding voordat je bevestigingen inschakelt",
         "saveButton": "SMTP-instellingen opslaan",
         "providers": {
+          "disabled": "Uitgeschakeld",
+          "disabledHint": "Geen uitgaande e-mails",
           "custom": "Eigen SMTP-server",
           "gmailHint": "Gebruik een app-wachtwoord",
           "outlookHint": "Moderne authenticatie",
           "customHint": "Je eigen server"
         },
+        "disabledNotice": "Uitgaande e-mail is uitgeschakeld. Opslaan verwijdert een opgeslagen SMTP-configuratie. Bevestigingen, reserveringsmeldingen voor het restaurant en handmatige gast-e-mails worden niet verzonden.",
+        "disabledSubtitle": "Uitgeschakeld · geen uitgaande e-mails",
+        "clearedMessage": "E-mailinstellingen verwijderd.",
         "saveFailed": "Opslaan mislukt.",
         "saveToApply": "E-mails worden via je SMTP-account verstuurd. Sla op om de wijziging toe te passen.",
         "savedMessage": "E-mailinstellingen opgeslagen."

@@ -1890,11 +1890,16 @@
         "footerHintUnverified": "Testez la connexion avant d'activer les confirmations",
         "saveButton": "Enregistrer les paramètres SMTP",
         "providers": {
+          "disabled": "Désactivé",
+          "disabledHint": "Aucun e-mail sortant",
           "custom": "SMTP personnalisé",
           "gmailHint": "Utiliser un mot de passe d’application",
           "outlookHint": "Authentification moderne",
           "customHint": "Votre propre serveur"
         },
+        "disabledNotice": "Les e-mails sortants sont désactivés. L’enregistrement supprimera toute configuration SMTP enregistrée. Les confirmations de réservation, alertes restaurant et e-mails manuels aux clients ne seront pas envoyés.",
+        "disabledSubtitle": "Désactivé · aucun e-mail sortant",
+        "clearedMessage": "Paramètres e-mail supprimés.",
         "saveFailed": "Échec de l’enregistrement.",
         "saveToApply": "Les e-mails seront envoyés via votre compte SMTP. Enregistrez pour appliquer.",
         "savedMessage": "Paramètres e-mail enregistrés."

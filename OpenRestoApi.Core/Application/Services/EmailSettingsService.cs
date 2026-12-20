@@ -112,6 +112,19 @@ public class EmailSettingsService(
             summary: $"Updated the outgoing email settings ({host}:{port})");
     }
 
+    public virtual async Task ClearAsync()
+    {
+        EmailSettings? existing = await _settingsRepository.GetAsync();
+        if (existing == null)
+        {
+            return;
+        }
+
+        await _settingsRepository.DeleteAsync();
+        _audit.Describe(AuditActions.EmailSettingsDelete, AuditTargets.EmailSettings,
+            summary: "Cleared the outgoing email settings");
+    }
+
     public virtual async Task<bool> TestConnectionAsync()
     {
         bool connected = await _emailService.TestConnectionAsync();

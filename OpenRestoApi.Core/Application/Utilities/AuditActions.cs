@@ -74,6 +74,7 @@ public static class AuditActions
     public const string EmbedSettingsUpdate = "embed_settings.update";
     public const string EmailSettingsUpdate = "email_settings.update";
     public const string EmailSettingsTest = "email_settings.test";
+    public const string EmailSettingsDelete = "email_settings.delete";
 
     public const string MediaUpload = "media.upload";
     public const string MediaDelete = "media.delete";

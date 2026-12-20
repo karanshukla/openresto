@@ -13,6 +13,7 @@ jest.mock("@expo/vector-icons", () => ({
 jest.mock("@/api/admin", () => ({
   getEmailSettings: jest.fn(),
   saveEmailSettings: jest.fn(),
+  clearEmailSettings: jest.fn(),
   testEmailConnection: jest.fn(),
   getEmailFailures: jest.fn(),
 }));
@@ -62,6 +63,13 @@ function EmailSettings(props: typeof baseProps) {
       <EmailDeliveryPanel {...props} email={email} />
     </>
   );
+}
+
+async function renderWithCustomProvider() {
+  render(<EmailSettings {...baseProps} />);
+  await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+  fireEvent.press(screen.getByLabelText("Custom SMTP"));
+  await waitFor(() => expect(screen.getByPlaceholderText("smtp.example.com")).toBeTruthy());
 }
 
 describe("EmailSettingsCard", () => {
@@ -169,64 +177,106 @@ describe("EmailSettingsCard", () => {
     expect(screen.getByText("Custom SMTP")).toBeTruthy();
   });
 
-  it("renders SMTP host input when expanded", async () => {
+  it("clears a preset host when switching to Custom SMTP", async () => {
     render(<EmailSettings {...baseProps} />);
     await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    expect(screen.getByPlaceholderText("smtp.gmail.com")).toBeTruthy();
+    fireEvent.press(screen.getByLabelText("Gmail"));
+    await waitFor(() => expect(screen.getByDisplayValue("smtp.gmail.com")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Custom SMTP"));
+    expect(screen.queryByDisplayValue("smtp.gmail.com")).toBeNull();
+    expect(screen.getByPlaceholderText("smtp.example.com").props.value).toBe("");
+  });
+
+  it("keeps a non-preset host when switching to Custom SMTP", async () => {
+    (adminApi.getEmailSettings as jest.Mock).mockResolvedValue({
+      ...defaultSettings,
+      host: "smtp.myhost.example",
+      isConfigured: true,
+    });
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByDisplayValue("smtp.myhost.example")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Disabled"));
+    await waitFor(() => expect(screen.getByTestId("email-disabled-notice")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Custom SMTP"));
+    expect(screen.getByDisplayValue("smtp.myhost.example")).toBeTruthy();
+  });
+
+  it("switches provider to Custom SMTP when host or port diverges from preset, and back when it matches", async () => {
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Gmail"));
+    await waitFor(() =>
+      expect(screen.getByLabelText("Gmail").props.accessibilityState).toEqual({ checked: true })
+    );
+
+    fireEvent.press(screen.getByText("465"));
+    expect(screen.getByLabelText("Custom SMTP").props.accessibilityState).toEqual({
+      checked: true,
+    });
+
+    fireEvent.press(screen.getByText("587"));
+    expect(screen.getByLabelText("Gmail").props.accessibilityState).toEqual({ checked: true });
+
+    fireEvent.changeText(screen.getByDisplayValue("smtp.gmail.com"), "smtp.custom.example");
+    expect(screen.getByLabelText("Custom SMTP").props.accessibilityState).toEqual({
+      checked: true,
+    });
+
+    fireEvent.changeText(screen.getByDisplayValue("smtp.custom.example"), "smtp.office365.com");
+    expect(screen.getByLabelText("Outlook 365").props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+
+  it("renders SMTP host input when expanded", async () => {
+    await renderWithCustomProvider();
+    expect(screen.getByPlaceholderText("smtp.example.com")).toBeTruthy();
   });
 
   it("renders port input with default 587", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     expect(screen.getByDisplayValue("587")).toBeTruthy();
   });
 
   it("changes port using port preset button", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.press(screen.getByText("465"));
     expect(screen.getByDisplayValue("465")).toBeTruthy();
   });
 
   it("changes port using port preset 25", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.press(screen.getByText("25"));
     expect(screen.getByDisplayValue("25")).toBeTruthy();
   });
 
   it("changes port using port preset 2525", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.press(screen.getByText("2525"));
     expect(screen.getByDisplayValue("2525")).toBeTruthy();
   });
 
   it("toggles SSL to None when None is pressed", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.press(screen.getByText("None"));
     expect(screen.getByText("None")).toBeTruthy();
   });
 
   it("toggles SSL back to SSL/TLS", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.press(screen.getByText("None"));
     fireEvent.press(screen.getByText("SSL/TLS"));
     expect(screen.getByText("SSL/TLS")).toBeTruthy();
   });
 
   it("renders username and password inputs", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     expect(screen.getByPlaceholderText("you@example.com")).toBeTruthy();
     expect(screen.getByPlaceholderText("SMTP password or app token")).toBeTruthy();
   });
 
   it("toggles password visibility", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.changeText(screen.getByPlaceholderText("SMTP password or app token"), "secret123");
     // find the eye toggle button (Ionicons is mocked, so we look for the wrapper Pressable near the password)
     const passwordInput = screen.getByDisplayValue("secret123");
@@ -234,8 +284,7 @@ describe("EmailSettingsCard", () => {
   });
 
   it("renders from name and from email inputs", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     expect(screen.getByPlaceholderText("OpenResto")).toBeTruthy();
     expect(screen.getByPlaceholderText("noreply@site.com")).toBeTruthy();
   });
@@ -259,9 +308,8 @@ describe("EmailSettingsCard", () => {
       ok: true,
       data: { message: "Settings saved." },
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Save SMTP settings"));
@@ -274,9 +322,8 @@ describe("EmailSettingsCard", () => {
       ok: true,
       data: { message: "Settings saved." },
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Save SMTP settings"));
@@ -288,9 +335,8 @@ describe("EmailSettingsCard", () => {
 
   it("shows error message when save fails", async () => {
     (adminApi.saveEmailSettings as jest.Mock).mockResolvedValue(null);
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Save SMTP settings"));
@@ -305,9 +351,8 @@ describe("EmailSettingsCard", () => {
       ok: false,
       message: "Re-enter the SMTP password.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Save SMTP settings"));
@@ -324,9 +369,8 @@ describe("EmailSettingsCard", () => {
         resolve = r;
       })
     );
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     act(() => {
       fireEvent.press(screen.getByText("Save SMTP settings"));
@@ -346,9 +390,8 @@ describe("EmailSettingsCard", () => {
       ok: true,
       message: "Connected.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -363,9 +406,8 @@ describe("EmailSettingsCard", () => {
       ok: false,
       message: "Re-enter the SMTP password.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -385,9 +427,8 @@ describe("EmailSettingsCard", () => {
       ok: true,
       message: "Authentication accepted.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -406,9 +447,8 @@ describe("EmailSettingsCard", () => {
       ok: false,
       message: "Connection refused.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -427,9 +467,8 @@ describe("EmailSettingsCard", () => {
       ok: true,
       message: "Connected.",
     });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -448,8 +487,7 @@ describe("EmailSettingsCard", () => {
   });
 
   it("shows Booking confirmations section when expanded", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     expect(screen.getByText("Automatic emails")).toBeTruthy();
     expect(screen.getByText("Booking confirmation")).toBeTruthy();
     expect(screen.getByText("Booking alerts to the restaurant")).toBeTruthy();
@@ -504,8 +542,7 @@ describe("EmailSettingsCard", () => {
   });
 
   it("shows configure SMTP notice when not yet tested", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     // One hint per automatic-email toggle, both gated on the same connection.
     expect(screen.getAllByText("Configure and test SMTP above to enable.")).toHaveLength(2);
   });
@@ -588,17 +625,72 @@ describe("EmailSettingsCard", () => {
     });
   });
 
-  it("shows ok status when isConfigured is true on load", async () => {
+  it("does not show Connection successful when isConfigured is true on load before testing", async () => {
     (adminApi.getEmailSettings as jest.Mock).mockResolvedValue({
       ...defaultSettings,
       host: "smtp.gmail.com",
       isConfigured: true,
     });
     render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    await waitFor(() => {
-      expect(screen.getByText("Connection successful")).toBeTruthy();
+    await waitFor(() => expect(screen.getByDisplayValue("smtp.gmail.com")).toBeTruthy());
+    expect(screen.queryByText("Connection successful")).toBeNull();
+    expect(screen.getByText("Not yet tested")).toBeTruthy();
+  });
+
+  it("selects Custom SMTP when configured with a non-preset host", async () => {
+    (adminApi.getEmailSettings as jest.Mock).mockResolvedValue({
+      ...defaultSettings,
+      host: "smtp.custom.example",
+      isConfigured: true,
     });
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByDisplayValue("smtp.custom.example")).toBeTruthy());
+    expect(screen.getByLabelText("Custom SMTP").props.accessibilityState).toEqual({
+      checked: true,
+    });
+  });
+
+  it("hides SMTP fields, shows notice, and disables Save when Disabled is already saved", async () => {
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByTestId("email-disabled-notice")).toBeTruthy());
+    expect(screen.getByLabelText("Disabled").props.accessibilityState).toEqual({
+      checked: true,
+    });
+    expect(screen.queryByPlaceholderText("smtp.example.com")).toBeNull();
+    expect(screen.queryByText("Sender identity")).toBeNull();
+    expect(screen.queryByText("Booking confirmation")).toBeNull();
+    expect(screen.getByLabelText("Save SMTP settings").props.accessibilityState.disabled).toBe(
+      true
+    );
+  });
+
+  it("clears saved SMTP settings when Disabled is selected and saved", async () => {
+    (adminApi.getEmailSettings as jest.Mock).mockResolvedValue({
+      ...defaultSettings,
+      host: "smtp.gmail.com",
+      username: "user@example.com",
+      isConfigured: true,
+    });
+    (adminApi.clearEmailSettings as jest.Mock).mockResolvedValue({
+      ok: true,
+      data: { message: "Email settings removed." },
+    });
+    render(<EmailSettings {...baseProps} />);
+    await waitFor(() => expect(screen.getByDisplayValue("smtp.gmail.com")).toBeTruthy());
+    fireEvent.press(screen.getByLabelText("Disabled"));
+    await waitFor(() => expect(screen.getByTestId("email-disabled-notice")).toBeTruthy());
+    expect(screen.getByLabelText("Save SMTP settings").props.accessibilityState.disabled).toBe(
+      false
+    );
+    await act(async () => {
+      fireEvent.press(screen.getByText("Save SMTP settings"));
+    });
+    expect(adminApi.clearEmailSettings).toHaveBeenCalledTimes(1);
+    expect(adminApi.saveEmailSettings).not.toHaveBeenCalled();
+    expect(screen.getByText("Email settings removed.")).toBeTruthy();
+    expect(screen.getByLabelText("Save SMTP settings").props.accessibilityState.disabled).toBe(
+      true
+    );
   });
 
   it("toggles booking confirmation when connection is tested and ok", async () => {
@@ -607,9 +699,8 @@ describe("EmailSettingsCard", () => {
       data: { message: "Saved." },
     });
     (adminApi.testEmailConnection as jest.Mock).mockResolvedValue({ ok: true, message: "OK." });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -631,29 +722,25 @@ describe("EmailSettingsCard", () => {
   });
 
   it("shows from name in sender identity section", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     expect(screen.getByText("From name")).toBeTruthy();
     expect(screen.getByText("From email")).toBeTruthy();
   });
 
   it("changes host input value", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "my.smtp.host");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "my.smtp.host");
     expect(screen.getByDisplayValue("my.smtp.host")).toBeTruthy();
   });
 
   it("changes username input value", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "admin@test.com");
     expect(screen.getByDisplayValue("admin@test.com")).toBeTruthy();
   });
 
   it("updates password input value", async () => {
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
+    await renderWithCustomProvider();
     fireEvent.changeText(screen.getByPlaceholderText("SMTP password or app token"), "mypassword");
     expect(screen.getByDisplayValue("mypassword")).toBeTruthy();
   });
@@ -664,9 +751,8 @@ describe("EmailSettingsCard", () => {
       data: { message: "Saved." },
     });
     (adminApi.testEmailConnection as jest.Mock).mockResolvedValue({ ok: true, message: "OK." });
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     await act(async () => {
       fireEvent.press(screen.getByText("Send test"));
@@ -693,9 +779,8 @@ describe("EmailSettingsCard", () => {
         resolve = r;
       })
     );
-    render(<EmailSettings {...baseProps} />);
-    await waitFor(() => expect(screen.getByText("Email (SMTP)")).toBeTruthy());
-    fireEvent.changeText(screen.getByPlaceholderText("smtp.gmail.com"), "smtp.gmail.com");
+    await renderWithCustomProvider();
+    fireEvent.changeText(screen.getByPlaceholderText("smtp.example.com"), "smtp.gmail.com");
     fireEvent.changeText(screen.getByPlaceholderText("you@example.com"), "user@example.com");
     act(() => {
       fireEvent.press(screen.getByText("Send test"));
