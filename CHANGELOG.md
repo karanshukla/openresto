@@ -16,6 +16,21 @@ How each feature behaves, its API fields and its error codes are in
 - POS Sync plugin (`plugins/pos-sync`): a pull agent that marks bookings Seated when a check opens on their table in Square or Toast and Finished when it is paid. Read-only on the POS. Listed in the built-in plugin catalog and, like every plugin, installs disabled. ([#459](https://github.com/karanshukla/openresto/issues/459))
 - Optional card holds and deposits through your own Stripe account, set per location: a no-show fee per guest plus an optional flat amount, a cancellation cutoff, and charge, waive or refund from the booking. Off until `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` are set. ([#516](https://github.com/karanshukla/openresto/issues/516))
 
+### Changed
+
+- Extending a booking or a location takes 1 to 1440 minutes. 0 or a negative value used to be accepted and shortened the sitting, sometimes to an end before its start; it now returns 400. The admin app only ever sends 30, 60 or 90, so only API and CLI scripts are affected. ([#654](https://github.com/karanshukla/openresto/pull/654))
+- Restoring a cancelled booking whose table or table group has been booked again is refused with 409 `booking.table_conflict`. ([#646](https://github.com/karanshukla/openresto/pull/646))
+- The default brand uses warm neutrals to match the landing page. A location with its own brand colour keeps the cool greys. ([#609](https://github.com/karanshukla/openresto/pull/609), [#642](https://github.com/karanshukla/openresto/pull/642))
+
+### Removed
+
+- The `SMTP_*` variables in the release `docker-compose.yml` and the `EmailSettings__*` keys in `.env.example`. They never had an effect: SMTP is configured only in **Settings → Email**. Remove them from your `.env` if you set them.
+
+### Fixed
+
+- Staff bookings can no longer double-book a table: admin create now sees a table its table group has booked, and editing a group booking onto one table releases the group. ([#646](https://github.com/karanshukla/openresto/pull/646))
+- The admin new-booking and edit forms read and save times in the location's timezone, not the browser's, so an admin in another zone no longer saves a booking at the wrong hour. Bookings saved that way before keep their stored time. ([#655](https://github.com/karanshukla/openresto/pull/655))
+
 ### Security
 
 - After 5 wrong passwords in a row, an admin account refuses sign-in for 1 minute, doubling with each further wrong password up to 15 minutes. The lock answers like a wrong password, so it doesn't reveal which emails have accounts. `scripts/reset-admin.sh` and a security-question reset both lift it.

@@ -40,7 +40,3 @@ Links inside emails use your resolved public URL: **Website URL** in brand setti
 1. Re-run **Send a test email** in **Settings → Email**.
 2. Check your mail provider's logs for rejected senders, unverified `From` addresses, or missing SPF/DKIM records causing messages to land in spam.
 3. Inspect the backend logs: `docker compose logs backend`.
-
-:::note
-`.env.example` and the compose files still reference `EmailSettings__*` / `SMTP_*` variables. The backend reads SMTP settings exclusively from the database, so those environment variables have no effect. Configure SMTP in the admin UI.
-:::

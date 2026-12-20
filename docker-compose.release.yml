@@ -63,14 +63,6 @@ services:
       # Optional — comma-separated private hostnames/IPs allowed as outbound plugin webhook targets
       # (e.g. a local Docker sidecar). Leave unset to enforce public HTTPS webhooks only.
       # - Plugins__AllowedPrivateHosts=${PLUGINS_ALLOWED_PRIVATE_HOSTS:-}
-      # Optional SMTP — leave empty to disable email
-      - EmailSettings__Host=${SMTP_HOST:-}
-      - EmailSettings__Port=${SMTP_PORT:-587}
-      - EmailSettings__Username=${SMTP_USERNAME:-}
-      - EmailSettings__Password=${SMTP_PASSWORD:-}
-      - EmailSettings__FromEmail=${SMTP_FROM_EMAIL:-}
-      - EmailSettings__FromName=${SMTP_FROM_NAME:-OpenResto}
-      - EmailSettings__EnableSsl=${SMTP_ENABLE_SSL:-true}
     volumes:
       - db_data:/data
       - media_data:/app/wwwroot/media
