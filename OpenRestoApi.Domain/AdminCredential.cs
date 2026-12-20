@@ -36,6 +36,27 @@ public class AdminCredential
 
     public void RevokeSessions() => SessionVersion++;
 
+    // ── Sign-in backoff (see LoginBackoff) ──────────────────────────────────
+    public int FailedLoginAttempts { get; set; }
+    public DateTime? LoginLockedUntil { get; set; }
+
+    public bool IsLoginLockedAt(DateTime nowUtc) => LoginLockedUntil > nowUtc;
+
+    public void CountFailedLogin(DateTime nowUtc)
+    {
+        FailedLoginAttempts++;
+        if (FailedLoginAttempts >= LoginBackoff.FreeAttempts)
+        {
+            LoginLockedUntil = nowUtc + LoginBackoff.LockFor(FailedLoginAttempts);
+        }
+    }
+
+    public void ClearFailedLogins()
+    {
+        FailedLoginAttempts = 0;
+        LoginLockedUntil = null;
+    }
+
     // ── Personal Verification Question ──────────────────────────────────────
     public string? PvqQuestion { get; set; }
     public string? PvqAnswerHash { get; set; }

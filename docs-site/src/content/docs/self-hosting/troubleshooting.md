@@ -27,7 +27,7 @@ Check the first error in `docker compose logs backend`:
 - Use the `ADMIN_EMAIL` and `ADMIN_PASSWORD` values **from the first boot**. Editing them in `.env` afterward has no effect; see [Admin accounts](/self-hosting/admin-accounts/) to reset credentials.
 - If the page loads but login fails, verify `CORS_ORIGINS` matches your browser's address bar exactly (same scheme, host, and port, no trailing slash).
 - Behind a reverse proxy, confirm it forwards `X-Forwarded-Proto` (see [HTTPS](/self-hosting/https/)).
-- Admin sign-in is rate-limited to 10 attempts per minute per IP. Wait a minute after repeated failures before retrying.
+- Admin sign-in is rate-limited to 10 attempts per minute per IP. After 5 wrong passwords in a row, the account also refuses sign-in for 1 minute, doubling with each further wrong password up to 15 minutes, and a correct password is refused the same way until then. Wait it out, reset the password with the security question, or run `scripts/reset-admin.sh`.
 
 ## 502 from the reverse proxy
 

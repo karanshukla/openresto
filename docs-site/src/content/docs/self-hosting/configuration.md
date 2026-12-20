@@ -93,6 +93,7 @@ These limits are built into the backend and cannot be changed via `.env`:
 | Public guest pages (browsing, availability, booking)            | 120/minute per IP                                    |
 | Reference lookups (lookup, cancel, reminders, waitlist tickets) | 10/minute per IP                                     |
 | Admin sign-in attempts                                          | 10/minute per IP                                     |
+| Wrong passwords per admin account                               | 5, then a lock of 1 minute doubling to 15 minutes    |
 | API key requests                                                | 1000/minute per IP                                   |
 | Table holds                                                     | 5 minutes each, max 5 concurrent holds per IP        |
 | Uploads                                                         | Hero image 5 MB, location photo 2 MB, menu PDF 10 MB |

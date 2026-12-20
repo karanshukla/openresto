@@ -19,6 +19,7 @@ public class AuthService(
     IPasswordService passwordService,
     IJwtTokenService jwtTokenService,
     ICurrentUserService currentUser,
+    ISystemClock? clock = null,
     IAuditScope? audit = null) : IAuthService
 {
     private readonly IAdminCredentialRepository _credentialRepository = credentialRepository;
@@ -26,6 +27,7 @@ public class AuthService(
     private readonly IJwtTokenService _jwtTokenService = jwtTokenService;
     private readonly ICurrentUserService _currentUser = currentUser;
     private readonly IAuditScope _audit = audit ?? NullAuditScope.Instance;
+    private readonly ISystemClock _clock = clock ?? new SystemClock();
 
     // Verified against when there is no usable account, so a refusal costs the same PBKDF2 run
     // either way and the response time does not say whether the email exists.
@@ -39,13 +41,28 @@ public class AuthService(
         AdminCredential? cred = await _credentialRepository.GetByEmailAsync(attempted);
         // Unknown email, deactivated account, and wrong password are deliberately
         // indistinguishable to the caller — the controller turns all three into the same 401.
-        if (cred == null || !cred.IsActive)
+        DateTime now = _clock.UtcNow;
+        // A locked account answers exactly like a wrong password, so the lock does not say the
+        // address exists. Attempts during the lock are not counted, so retrying cannot extend it.
+        // <seealso>AuthServiceTests.LoginAsync_Runs_A_Password_Check_On_A_Locked_Account</seealso>
+        // <seealso>AuthServiceTests.LoginAsync_Does_Not_Count_Attempts_During_A_Lock</seealso>
+        if (cred == null || !cred.IsActive || cred.IsLoginLockedAt(now))
         {
             _passwordService.Verify(password ?? string.Empty, DummyPasswordHash, DummyPasswordSalt);
             return RecordFailedLogin(attempted);
         }
         if (!CredentialHelper.VerifyPassword(cred, password, _passwordService))
+        {
+            cred.CountFailedLogin(now);
+            await _credentialRepository.SaveChangesAsync();
             return RecordFailedLogin(attempted);
+        }
+
+        if (cred.FailedLoginAttempts > 0)
+        {
+            cred.ClearFailedLogins();
+            await _credentialRepository.SaveChangesAsync();
+        }
 
         AttributeTo(cred);
         Describe(AuditActions.AuthLogin, cred, "Signed in");
@@ -121,6 +138,7 @@ public class AuthService(
         (cred.PasswordHash, cred.PasswordSalt) = _passwordService.Hash(newPassword);
         cred.ResetToken = null;
         cred.ResetTokenExpiry = null;
+        cred.ClearFailedLogins();
         cred.RevokeSessions();
         await _credentialRepository.SaveChangesAsync();
 
