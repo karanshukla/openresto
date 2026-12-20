@@ -1157,6 +1157,31 @@ public class AvailabilityServiceTests
     private static AvailabilityService NewAvailabilityService(AppDbContext db)
         => new(new BookingRepository(db), new RestaurantRepository(db), new Mock<IHoldService>().Object);
 
+    // New York springs forward at 02:00 on Sunday 14 March 2027, inside Saturday's late service.
+    [Fact]
+    public async Task GetAvailabilityAsync_LeavesOutTheHourTheClocksSkip()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GetAvailabilityAsync_LeavesOutTheHourTheClocksSkip));
+        TestSeed.RestaurantWithHours(db, open: "23:00", close: "04:00", tz: "America/New_York");
+
+        AvailabilityResponseDto result = await NewAvailabilityService(db)
+            .GetAvailabilityAsync(1, new DateTime(2027, 3, 13), 2);
+
+        Assert.Equal(["23:00", "23:30", "00:00", "00:30", "01:00", "01:30", "03:00", "03:30"], result.Slots.Select(s => s.Time));
+    }
+
+    [Fact]
+    public async Task GetAvailabilityAsync_OffersThatHour_OnAnOrdinaryNight()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GetAvailabilityAsync_OffersThatHour_OnAnOrdinaryNight));
+        TestSeed.RestaurantWithHours(db, open: "23:00", close: "04:00", tz: "America/New_York");
+
+        AvailabilityResponseDto result = await NewAvailabilityService(db)
+            .GetAvailabilityAsync(1, new DateTime(2027, 3, 6), 2);
+
+        Assert.Equal(["23:00", "23:30", "00:00", "00:30", "01:00", "01:30", "02:00", "02:30", "03:00", "03:30"], result.Slots.Select(s => s.Time));
+    }
+
     [Fact]
     public async Task GetAvailabilityAsync_OffersSlotsUpToClose_WhenNoLastBookingTimeIsSet()
     {

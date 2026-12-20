@@ -45,6 +45,11 @@ public sealed class AvailabilityService(
         var slots = new List<TimeSlotDto>();
         for (DateTime current = localStart; current < localEnd && current <= lastStart; current = current.AddMinutes(SlotInterval(restaurant)))
         {
+            if (SkippedByClockChange(current, tz))
+            {
+                continue;
+            }
+
             DateTime slotUtc = TimeZoneInfo.ConvertTimeToUtc(current, tz);
 
             // A pause closes the slots inside its window only; later sittings — including
@@ -126,6 +131,14 @@ public sealed class AvailabilityService(
             && !WalkInPolicy.IsWalkInOnlyOn(restaurant, localDate)
             && !OnlineBookingLimits.IsBeyondHorizonOn(restaurant, localDate, nowUtc)
             && restaurant.AcceptsOnlinePartySize(seats);
+
+    /// <summary>
+    /// A wall-clock time the clocks jump over when daylight saving starts. It names no instant, so
+    /// it is no slot; converting it would throw.
+    /// </summary>
+    /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_LeavesOutTheHourTheClocksSkip</seealso>
+    /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_OffersThatHour_OnAnOrdinaryNight</seealso>
+    private static bool SkippedByClockChange(DateTime local, TimeZoneInfo tz) => tz.IsInvalidTime(local);
 
     private static string FormatSlotTime(DateTime local)
         => local.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
