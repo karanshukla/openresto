@@ -29,6 +29,11 @@ public static class PublicAddress
 
         if (address.AddressFamily == AddressFamily.InterNetworkV6)
         {
+            if (EmbeddedIPv4(address) is IPAddress embedded)
+            {
+                return IsPublic(embedded);
+            }
+
             return !address.IsIPv6LinkLocal
                 && !address.IsIPv6SiteLocal
                 && !address.IsIPv6UniqueLocal
@@ -48,6 +53,24 @@ public static class PublicAddress
             >= 224 => false,                               // multicast and reserved
             _ => true,
         };
+    }
+
+    /// <summary>
+    /// The IPv4 address a NAT64 translator (<c>64:ff9b::/96</c>) or a 6to4 relay (<c>2002::/16</c>)
+    /// would connect to on the caller's behalf, so it is the one that has to be public.
+    /// </summary>
+    private static IPAddress? EmbeddedIPv4(IPAddress address)
+    {
+        byte[] bytes = address.GetAddressBytes();
+        bool isNat64 = bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xff && bytes[3] == 0x9b
+            && bytes[4..12].All(b => b == 0);
+        if (isNat64)
+        {
+            return new IPAddress(bytes[12..16]);
+        }
+
+        bool is6to4 = bytes[0] == 0x20 && bytes[1] == 0x02;
+        return is6to4 ? new IPAddress(bytes[2..6]) : null;
     }
 
     /// <summary>
