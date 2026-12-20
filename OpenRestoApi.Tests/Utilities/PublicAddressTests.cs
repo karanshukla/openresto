@@ -26,6 +26,10 @@ public class PublicAddressTests
     [InlineData("fe80::1")]
     [InlineData("fd12:3456::1")]
     [InlineData("::ffff:10.0.0.1")]
+    [InlineData("64:ff9b::127.0.0.1")]
+    [InlineData("64:ff9b::169.254.169.254")]
+    [InlineData("2002:7f00:1::1")]
+    [InlineData("2002:a00:5::1")]
     public void IsPublic_RejectsLoopbackPrivateAndLinkLocalRanges(string address)
         => Assert.False(PublicAddress.IsPublic(IPAddress.Parse(address)));
 
@@ -38,6 +42,8 @@ public class PublicAddressTests
     [InlineData("203.0.113.9")]
     [InlineData("2606:4700::1111")]
     [InlineData("::ffff:8.8.8.8")]
+    [InlineData("64:ff9b::8.8.8.8")]
+    [InlineData("2002:808:808::1")]
     public void IsPublic_AcceptsRoutableAddresses(string address)
         => Assert.True(PublicAddress.IsPublic(IPAddress.Parse(address)));
 
