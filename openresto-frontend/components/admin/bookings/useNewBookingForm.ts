@@ -152,7 +152,12 @@ export function useNewBookingForm({
     setSubmitting(true);
     setError(null);
     try {
-      const slotDateTime = ServiceDateTime.fromService(date, time, selectedRestaurant ?? {});
+      const slotDateTime = ServiceDateTime.fromService(
+        date,
+        time,
+        selectedRestaurant ?? {},
+        selectedRestaurant?.timezone
+      );
       const result = await adminCreateBooking({
         restaurantId: restaurantId!,
         sectionId: sectionId!,
@@ -211,7 +216,14 @@ export function useNewBookingForm({
   });
   const mutedBeforeMinutes = pastTimeCutoffMinutes(date, new Date());
   const slotDateTime =
-    date && time ? ServiceDateTime.fromService(date, time, selectedRestaurant ?? {}) : null;
+    date && time
+      ? ServiceDateTime.fromService(
+          date,
+          time,
+          selectedRestaurant ?? {},
+          selectedRestaurant?.timezone
+        )
+      : null;
 
   return {
     loading,

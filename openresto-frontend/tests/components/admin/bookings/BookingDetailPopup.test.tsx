@@ -1246,6 +1246,48 @@ describe("BookingDetailPopup", () => {
     });
   });
 
+  // Tokyo is UTC+9 all year, so the expected wall clock can't depend on the test host's zone.
+  it.each([
+    ["UTC", "10:00"],
+    ["Asia/Tokyo", "19:00"],
+  ])(
+    "edits the sitting in the location's zone (%s) and saves the same instant back",
+    async (timezone, wallClock) => {
+      const sitting = "2027-06-01T10:00:00.000Z";
+      (adminApi.getAdminBooking as jest.Mock).mockResolvedValue({
+        ...mockBooking,
+        date: sitting,
+        timezone,
+      });
+      (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+        {
+          id: 1,
+          name: "Test Restaurant",
+          openTime: "08:00",
+          closeTime: "23:00",
+          openDays: "1,2,3,4,5,6,7",
+          timezone,
+          sections: [{ id: 10, name: "Indoor", tables: [{ id: 100, name: "Table 1", seats: 4 }] }],
+        },
+      ]);
+      (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue(mockBooking);
+      render(<BookingDetailPopup {...baseProps} />);
+      await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
+      fireEvent.press(screen.getByText("Edit"));
+      await waitFor(() =>
+        expect(screen.getByTestId("edit-time-value").props.children).toBe(wallClock)
+      );
+      expect(screen.getByTestId("edit-date-value").props.children).toBe("2027-06-01");
+
+      await act(async () => {
+        fireEvent.press(screen.getByText("Save Changes"));
+      });
+      await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
+      const payload = (adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1];
+      expect(new Date(payload.date).toISOString()).toBe(sitting);
+    }
+  );
+
   describe("notifying the guest when a sitting moves", () => {
     const moved = {
       ...mockBooking,

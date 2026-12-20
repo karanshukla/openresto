@@ -33,8 +33,12 @@ export function useBookingEditForm({
   const [editLoading, setEditLoading] = useState(false);
 
   const syncEditDateTime = (b: BookingDetailDto, list: RestaurantDto[]) => {
-    const restaurant = list.find((r) => r.id === b.restaurantId) ?? {};
-    const slotDateTime = ServiceDateTime.fromDate(b.date, restaurant);
+    const restaurant = list.find((r) => r.id === b.restaurantId);
+    const slotDateTime = ServiceDateTime.fromDate(
+      b.date,
+      restaurant ?? {},
+      b.timezone ?? restaurant?.timezone
+    );
     setEditDate(slotDateTime.serviceDate);
     setEditTime(slotDateTime.time);
   };
@@ -136,7 +140,12 @@ export function useBookingEditForm({
         }
       }
 
-      const slotDateTime = ServiceDateTime.fromService(editDate, editTime, currentRestaurant ?? {});
+      const slotDateTime = ServiceDateTime.fromService(
+        editDate,
+        editTime,
+        currentRestaurant ?? {},
+        currentRestaurant?.timezone
+      );
       const updateData: AdminUpdateBookingRequest = {
         restaurantId: editRestaurantId ?? undefined,
         sectionId: editSectionId ?? undefined,
