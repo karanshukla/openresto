@@ -505,8 +505,8 @@ public class BookingService(
 
     public virtual async Task UpdateBookingAsync(int id, BookingDto bookingDto)
     {
-        _ = id; // Required by REST convention (PUT /bookings/{id}) but entity ID comes from DTO
         Booking booking = _mapper.ToEntity(bookingDto);
+        booking.Id = id;
         Restaurant? restaurant = await _restaurantRepository.GetByIdAsync(booking.RestaurantId);
 
         if (bookingDto.Seats > 0 && booking.TableId.HasValue)
