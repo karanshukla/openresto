@@ -9,6 +9,8 @@
   <ItemGroup>
     <PackageReference Include="csulpizi.CustomAccessibility" Version="1.0.3" />
     <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+    <!-- Transitive through System.IdentityModel.Tokens.Jwt 8.25.0, which still asks for 10.0.2 (CVE-2026-128145). Drop once it asks for 10.0.16 or later. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="11.0.1" />
