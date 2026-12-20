@@ -1373,59 +1373,65 @@ describe("BookingDetailPopup", () => {
   });
 
   describe("overnight service date round-trip", () => {
-    it("maps an after-midnight sitting to its service opening date and saves back the exact instant", async () => {
-      const afterMidnight = new Date(2026, 10, 28, 0, 30, 0);
-      const overnightBooking = {
-        id: 55,
-        bookingRef: "LATE-1",
-        restaurantId: 1,
-        restaurantName: "Late Bistro",
-        sectionId: 10,
-        sectionName: "Main",
-        tableId: 100,
-        tableName: "T1",
-        date: afterMidnight.toISOString(),
-        seats: 2,
-        customerEmail: "late@example.com",
-        customerName: "Night Owl",
-        specialRequests: null,
-        isCancelled: false,
-        status: "Booked" as const,
-        timezone: "UTC",
-      };
-      (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(overnightBooking);
-      (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
-        {
-          id: 1,
-          name: "Late Bistro",
-          openTime: "15:00",
-          closeTime: "02:00",
-          sections: [{ id: 10, name: "Main", tables: [{ id: 100, name: "T1", seats: 4 }] }],
-        },
-      ]);
-      (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue(overnightBooking);
+    it.each([
+      ["UTC", "2026-11-28T00:30:00.000Z"],
+      ["Asia/Tokyo", "2026-11-27T15:30:00.000Z"],
+    ])(
+      "maps an after-midnight booking to its service opening date and saves back the exact instant (%s)",
+      async (timezone, bookingIsoDate) => {
+        const overnightBooking = {
+          id: 55,
+          bookingRef: "LATE-1",
+          restaurantId: 1,
+          restaurantName: "Late Bistro",
+          sectionId: 10,
+          sectionName: "Main",
+          tableId: 100,
+          tableName: "T1",
+          date: bookingIsoDate,
+          seats: 2,
+          customerEmail: "late@example.com",
+          customerName: "Night Owl",
+          specialRequests: null,
+          isCancelled: false,
+          status: "Booked" as const,
+          timezone,
+        };
+        (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(overnightBooking);
+        (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue([
+          {
+            id: 1,
+            name: "Late Bistro",
+            openTime: "15:00",
+            closeTime: "02:00",
+            timezone,
+            sections: [{ id: 10, name: "Main", tables: [{ id: 100, name: "T1", seats: 4 }] }],
+          },
+        ]);
+        (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue(overnightBooking);
 
-      render(<BookingDetailPopup bookingId={55} onClose={jest.fn()} />);
-      await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
-      fireEvent.press(screen.getByText("Edit"));
+        render(<BookingDetailPopup bookingId={55} onClose={jest.fn()} />);
+        await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
+        fireEvent.press(screen.getByText("Edit"));
 
-      await waitFor(() =>
-        expect(screen.getByTestId("edit-date-value").props.children).toBe("2026-11-27")
-      );
-      expect(screen.getByTestId("edit-time-value").props.children).toBe("00:30");
+        await waitFor(() =>
+          expect(screen.getByTestId("edit-date-value").props.children).toBe("2026-11-27")
+        );
+        expect(screen.getByTestId("edit-time-value").props.children).toBe("00:30");
 
-      await act(async () => {
-        fireEvent.press(screen.getByText("Save Changes"));
-      });
+        await act(async () => {
+          fireEvent.press(screen.getByText("Save Changes"));
+        });
 
-      await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
-      expect((adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1].date).toBe(
-        afterMidnight.toISOString()
-      );
-    });
+        await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
+        expect((adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1].date).toBe(
+          bookingIsoDate
+        );
+      }
+    );
 
     it("blocks saving while restaurant hours are still loading", async () => {
-      const afterMidnight = new Date(2026, 10, 28, 0, 30, 0);
+      const afterMidnight = new Date(Date.UTC(2026, 10, 28, 0, 30, 0));
       (adminApi.getAdminBooking as jest.Mock).mockResolvedValue({
         id: 56,
         bookingRef: "LATE-2",
