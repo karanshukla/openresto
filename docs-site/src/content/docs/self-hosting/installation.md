@@ -41,7 +41,7 @@ ADMIN_PASSWORD=a-long-unique-passphrase
 All other variables are optional (see [Configuration](/self-hosting/configuration/)). Keep `.env` private because it contains your secrets.
 
 :::caution[Don't copy `.env.example` for a Docker install]
-The repository's `.env.example` is for running from source, so some keys (`Vapid__PublicKey`, `Wallet__Apple__…`, `EmailSettings__…`) do not match the names read by the release `docker-compose.yml`. Use the variable names documented on the [Configuration](/self-hosting/configuration/) page instead.
+The repository's `.env.example` is for running from source, so some keys (`Vapid__PublicKey`, `Wallet__Apple__…`) do not match the names read by the release `docker-compose.yml`. Use the variable names documented on the [Configuration](/self-hosting/configuration/) page instead.
 :::
 
 ## 3. Start the stack
