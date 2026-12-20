@@ -289,6 +289,72 @@ public class BookingsControllerTests(TestWebAppFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task CreateBooking_IgnoresAnIdInTheRequest()
+    {
+        HttpClient client = _factory.CreateClient();
+        (int restaurantId, int sectionId, int tableId) = GetSeededIds();
+
+        HttpResponseMessage first = await client.PostAsJsonAsync("/api/bookings", new
+        {
+            id = int.MaxValue,
+            restaurantId,
+            sectionId,
+            tableId,
+            date = DateTime.UtcNow.AddDays(1401).ToString("yyyy-MM-ddT12:00:00"),
+            customerEmail = "chosen-id@test.com",
+            seats = 2,
+        });
+        HttpResponseMessage next = await client.PostAsJsonAsync("/api/bookings", new
+        {
+            restaurantId,
+            sectionId,
+            tableId,
+            date = DateTime.UtcNow.AddDays(1402).ToString("yyyy-MM-ddT12:00:00"),
+            customerEmail = "next-guest@test.com",
+            seats = 2,
+        });
+
+        Assert.Equal(HttpStatusCode.Created, first.StatusCode);
+        JsonElement body = await first.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.NotEqual(int.MaxValue, body.GetProperty("id").GetInt32());
+        Assert.Equal(HttpStatusCode.Created, next.StatusCode);
+    }
+
+    [Fact]
+    public async Task UpdateBooking_SavesTheBookingTheRouteNames()
+    {
+        (int restaurantId, int sectionId, int tableId) = GetSeededIds();
+        string date = DateTime.UtcNow.AddDays(1403).ToString("yyyy-MM-ddT12:00:00");
+        HttpResponseMessage created = await _factory.CreateClient().PostAsJsonAsync("/api/bookings", new
+        {
+            restaurantId,
+            sectionId,
+            tableId,
+            date,
+            customerEmail = "route-id@test.com",
+            seats = 2,
+        });
+        int id = (await created.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetInt32();
+
+        HttpClient admin = _factory.CreateAuthenticatedClient();
+        HttpResponseMessage update = await admin.PutAsJsonAsync($"/api/bookings/{id}", new
+        {
+            id,
+            restaurantId,
+            sectionId,
+            tableId,
+            date,
+            customerEmail = "route-id@test.com",
+            customerName = "Renamed Guest",
+            seats = 2,
+        });
+
+        Assert.Equal(HttpStatusCode.NoContent, update.StatusCode);
+        JsonElement saved = await admin.GetFromJsonAsync<JsonElement>($"/api/bookings/{id}");
+        Assert.Equal("Renamed Guest", saved.GetProperty("customerName").GetString());
+    }
+
+    [Fact]
     public async Task UpdateBooking_IdMismatch_ReturnsBadRequest()
     {
         HttpClient client = _factory.CreateAuthenticatedClient();

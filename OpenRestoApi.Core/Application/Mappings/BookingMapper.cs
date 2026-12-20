@@ -61,6 +61,9 @@ public partial class BookingMapper
         return names.Count > 0 ? $"Tables {string.Join(" + ", names)}" : "Combined tables";
     }
 
+    /// <seealso>BookingsControllerTests.CreateBooking_IgnoresAnIdInTheRequest</seealso>
+    /// <seealso>BookingsControllerTests.UpdateBooking_SavesTheBookingTheRouteNames</seealso>
+    [MapperIgnoreTarget(nameof(Booking.Id))]
     [MapperIgnoreTarget(nameof(Booking.Table))]
     [MapperIgnoreTarget(nameof(Booking.Section))]
     [MapperIgnoreTarget(nameof(Booking.Restaurant))]
@@ -68,6 +71,7 @@ public partial class BookingMapper
     [MapperIgnoreTarget(nameof(Booking.EndTime))]
     [MapperIgnoreTarget(nameof(Booking.TableGroup))]
     [MapperIgnoreTarget(nameof(Booking.Payment))]
+    [MapperIgnoreSource(nameof(BookingDto.Id))]
     [MapperIgnoreSource(nameof(BookingDto.Payment))]
     [MapperIgnoreSource(nameof(BookingDto.isHeld))]
     [MapperIgnoreSource(nameof(BookingDto.HoldId))]
