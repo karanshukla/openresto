@@ -361,9 +361,8 @@ public class AdminService(
         DateTime newStart = TimeZoneHelper.ConvertLocalToUtc(req.Date, table.Section.Restaurant!.Timezone);
 
         int durationMinutes = BookingDuration.For(table.Section.Restaurant, req.Seats);
-        DateTime newEnd = newStart.AddMinutes(durationMinutes);
 
-        bool conflict = await _bookingRepository.HasConflictAsync(req.TableId, newStart, newEnd, durationMinutes);
+        bool conflict = await _bookingRepository.IsUnitBookedOnDateAsync(req.TableId, tableGroupId: null, newStart, durationMinutes);
 
         if (conflict)
         {
@@ -497,6 +496,8 @@ public class AdminService(
             throw new BusinessRuleException("Booking is already active.") { Code = ErrorCodes.BookingAlreadyActive };
         }
 
+        await RejectIfUnitRebookedAsync(booking);
+
         booking.IsCancelled = false;
         booking.CancelledAt = null;
         await _bookingRepository.UpdateAsync(booking);
@@ -507,6 +508,27 @@ public class AdminService(
         DescribeBooking(AuditActions.BookingRestore, booking,
             $"Restored cancelled booking {booking.BookingRef}");
         return ToDetailDto(booking);
+    }
+
+    /// <summary>
+    /// A cancelled booking stops reserving its table, so the table may have been booked again
+    /// since. Restoring it then would seat two parties at once.
+    /// </summary>
+    /// <seealso>AdminServiceTests.RestoreBookingAsync_Throws_WhenTheTableWasBookedAgain</seealso>
+    /// <seealso>AdminServiceTests.RestoreBookingAsync_ReactivatesCancelledBooking</seealso>
+    private async Task RejectIfUnitRebookedAsync(Booking booking)
+    {
+        bool taken = await _bookingRepository.IsUnitBookedOnDateAsync(
+            booking.TableId,
+            booking.TableGroupId,
+            AsUtc(booking.Date),
+            OccupancyMinutes(booking, BookingDuration.FallbackMinutes),
+            excludeBookingId: booking.Id);
+
+        if (taken)
+        {
+            throw new ConflictException("This table has been booked again since this booking was cancelled.") { Code = ErrorCodes.BookingTableConflict };
+        }
     }
 
     public virtual async Task<BookingDetailDto?> AdminUpdateBookingAsync(int id, AdminUpdateBookingRequest req)
@@ -545,6 +567,7 @@ public class AdminService(
                 throw new ValidationException("Invalid table for this restaurant.") { Code = ErrorCodes.BookingInvalidTableForRestaurant };
             }
             booking.TableId = req.TableId.Value;
+            booking.TableGroupId = null;
             booking.SectionId = table.SectionId;
         }
         else if (req.SectionId.HasValue && req.SectionId.Value != booking.SectionId)

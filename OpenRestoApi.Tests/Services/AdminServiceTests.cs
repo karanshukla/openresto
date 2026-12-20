@@ -596,6 +596,48 @@ public partial class AdminServiceTests : IDisposable
         await Assert.ThrowsAsync<ValidationException>(() => svc.CreateBookingAsync(req));
     }
 
+    /// <summary>Tables 1 and 2 in one section, combinable as group 1.</summary>
+    private void SeedTwoTablesInAGroup()
+    {
+        _db.Restaurants.Add(new Restaurant { Id = 1, Name = "Test", Timezone = "UTC", DefaultBookingDurationMinutes = 60 });
+        _db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
+        _db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
+        _db.Tables.Add(new Table { Id = 2, Name = "T2", Seats = 4, SectionId = 1 });
+        _db.TableGroups.Add(new TableGroup { Id = 1, RestaurantId = 1, Name = "Window booths", CombinedSeats = 8 });
+        _db.TableGroupMemberships.Add(new TableGroupMembership { TableGroupId = 1, TableId = 1 });
+        _db.TableGroupMemberships.Add(new TableGroupMembership { TableGroupId = 1, TableId = 2 });
+    }
+
+    [Fact]
+    public async Task CreateBookingAsync_Throws_WhenTheTableIsReservedByItsGroupsBooking()
+    {
+        AdminService svc = CreateService();
+        SeedTwoTablesInAGroup();
+        DateTime date = new DateTime(2026, 10, 10, 19, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(new Booking { RestaurantId = 1, SectionId = 1, TableGroupId = 1, Date = date, EndTime = date.AddHours(2), Seats = 6, BookingRef = "GROUP" });
+        await _db.SaveChangesAsync();
+
+        var req = new AdminCreateBookingRequest { RestaurantId = 1, SectionId = 1, TableId = 1, Date = date.AddHours(1), Seats = 2 };
+        await Assert.ThrowsAsync<ConflictException>(() => svc.CreateBookingAsync(req));
+    }
+
+    [Fact]
+    public async Task CreateBookingAsync_Succeeds_OnAGroupMember_AfterItsGroupsBookingEnds()
+    {
+        AdminService svc = CreateService();
+        SeedTwoTablesInAGroup();
+        DateTime date = new DateTime(2026, 10, 10, 19, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(new Booking { RestaurantId = 1, SectionId = 1, TableGroupId = 1, Date = date, EndTime = date.AddHours(2), Seats = 6, BookingRef = "GROUP" });
+        await _db.SaveChangesAsync();
+
+        BookingDetailDto result = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1, SectionId = 1, TableId = 1, Date = date.AddHours(2), Seats = 2,
+        });
+
+        Assert.Equal(1, result.TableId);
+    }
+
     [Fact]
     public async Task CreateBookingAsync_Throws_WhenConflict()
     {
@@ -1059,6 +1101,22 @@ public partial class AdminServiceTests : IDisposable
         Assert.Equal(original, result.Date);
     }
 
+    [Fact]
+    public async Task AdminUpdateBookingAsync_MovingAGroupBookingOntoATable_ReleasesTheGroup()
+    {
+        AdminService svc = CreateService();
+        SeedTwoTablesInAGroup();
+        DateTime date = new DateTime(2026, 10, 10, 19, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableGroupId = 1, Date = date, EndTime = date.AddHours(1), Seats = 4, BookingRef = "GROUP" });
+        await _db.SaveChangesAsync();
+
+        await svc.AdminUpdateBookingAsync(1, new AdminUpdateBookingRequest { TableId = 1 });
+
+        Booking saved = await _db.Bookings.AsNoTracking().SingleAsync(b => b.Id == 1);
+        Assert.Equal(1, saved.TableId);
+        Assert.Null(saved.TableGroupId);
+    }
+
     // A group booking stores TableId = null. Checking tables alone would compare it against every
     // other table-less booking on the instance and miss the group it actually occupies.
     [Fact]
@@ -1234,6 +1292,24 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow, IsCancelled = false, BookingRef = "B1" });
         await _db.SaveChangesAsync();
         await Assert.ThrowsAsync<BusinessRuleException>(() => svc.RestoreBookingAsync(1));
+    }
+
+    [Fact]
+    public async Task RestoreBookingAsync_Throws_WhenTheTableWasBookedAgain()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime date = new DateTime(2026, 10, 10, 19, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(new Booking
+        {
+            Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddHours(1),
+            IsCancelled = true, CancelledAt = date.AddDays(-1), BookingRef = "B1",
+        });
+        _db.Bookings.Add(new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date.AddMinutes(30), EndTime = date.AddMinutes(90), BookingRef = "B2" });
+        await _db.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<ConflictException>(() => svc.RestoreBookingAsync(1));
+        Assert.True((await _db.Bookings.AsNoTracking().SingleAsync(b => b.Id == 1)).IsCancelled);
     }
 
     [Fact]
