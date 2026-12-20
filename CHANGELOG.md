@@ -10,6 +10,12 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+## [2.8.1] - 2026-12-20
+
+### Security
+
+- A guest booking request could set the new booking's database id. One crafted request could stop the location's availability, the admin bookings list and new bookings from loading until the database was repaired by hand. The server now always assigns the id. ([GHSA-w28w-xrrp-ch74](https://github.com/karanshukla/openresto/security/advisories/GHSA-w28w-xrrp-ch74))
+
 ## [2.8.0] - 2026-12-02
 
 ### Added
