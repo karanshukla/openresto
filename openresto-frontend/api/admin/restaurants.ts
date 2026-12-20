@@ -197,6 +197,18 @@ export async function reorderSections(
   }
 }
 
+export async function reorderTables(sectionId: number, tableIds: number[]): Promise<boolean> {
+  try {
+    const res = await patch(`/admin/sections/${sectionId}/tables/reorder`, {
+      tableIds,
+    });
+    return res.ok;
+  } catch (err) {
+    console.error("reorderTables error:", err);
+    return false;
+  }
+}
+
 /** Saves a location's card-hold or deposit policy. Resolves to an error message, or null once saved. */
 export async function adminUpdatePaymentPolicy(
   restaurantId: number,

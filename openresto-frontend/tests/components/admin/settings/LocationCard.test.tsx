@@ -52,10 +52,9 @@ jest.mock("@/components/admin/settings/SectionBlock", () => ({
     onTableAdded,
     onTableUpdated,
     onTableDeleted,
-    isFirst,
-    isLast,
-    onMoveUp,
-    onMoveDown,
+    moveDisabled,
+    onMoveByKeyboard,
+    onToggleKeyboardDrag,
   }: {
     section: { id: number; name: string; tables: { id: number; name: string; seats: number }[] };
     onSectionRenamed: (name: string) => void;
@@ -63,10 +62,9 @@ jest.mock("@/components/admin/settings/SectionBlock", () => ({
     onTableAdded: (t: { id: number; name: string; seats: number }) => void;
     onTableUpdated: (t: { id: number; name: string; seats: number }) => void;
     onTableDeleted: (id: number) => void;
-    isFirst: boolean;
-    isLast: boolean;
-    onMoveUp: () => void;
-    onMoveDown: () => void;
+    moveDisabled?: boolean;
+    onMoveByKeyboard: (delta: -1 | 1) => void;
+    onToggleKeyboardDrag?: () => void;
   }) => {
     const { View, Text, Pressable } = require("react-native");
     return (
@@ -105,12 +103,25 @@ jest.mock("@/components/admin/settings/SectionBlock", () => ({
         >
           <Text>Delete Table</Text>
         </Pressable>
-        <Text testID={`is-first-${section.id}`}>{String(isFirst)}</Text>
-        <Text testID={`is-last-${section.id}`}>{String(isLast)}</Text>
-        <Pressable testID={`move-up-${section.id}`} onPress={onMoveUp}>
+        <Text testID={`move-disabled-${section.id}`}>{String(!!moveDisabled)}</Text>
+        <Pressable
+          testID={`move-up-${section.id}`}
+          onPress={() => {
+            onToggleKeyboardDrag?.();
+            onMoveByKeyboard(-1);
+            onToggleKeyboardDrag?.();
+          }}
+        >
           <Text>Move Up</Text>
         </Pressable>
-        <Pressable testID={`move-down-${section.id}`} onPress={onMoveDown}>
+        <Pressable
+          testID={`move-down-${section.id}`}
+          onPress={() => {
+            onToggleKeyboardDrag?.();
+            onMoveByKeyboard(1);
+            onToggleKeyboardDrag?.();
+          }}
+        >
           <Text>Move Down</Text>
         </Pressable>
       </View>
@@ -591,14 +602,12 @@ describe("LocationCard", () => {
     );
   });
 
-  // ── Reorder up/down move buttons (#178) ──────────────────────────────────
+  // ── Drag-and-drop section reordering ─────────────────────────────────────
 
-  it("marks the first section as isFirst and the last as isLast", () => {
+  it("enables dragging when multiple sections exist", () => {
     render(<LocationCard {...baseProps} />);
-    expect(screen.getByTestId("is-first-10").props.children).toBe("true");
-    expect(screen.getByTestId("is-last-10").props.children).toBe("false");
-    expect(screen.getByTestId("is-first-11").props.children).toBe("false");
-    expect(screen.getByTestId("is-last-11").props.children).toBe("true");
+    expect(screen.getByTestId("move-disabled-10").props.children).toBe("false");
+    expect(screen.getByTestId("move-disabled-11").props.children).toBe("false");
   });
 
   it("calls reorderSections and onSaved with swapped order when moving a section down", async () => {
@@ -629,14 +638,25 @@ describe("LocationCard", () => {
     );
   });
 
-  it("does not call onSaved when reorderSections fails", async () => {
+  it("reverts section order when reorderSections fails", async () => {
     (adminApi.reorderSections as jest.Mock).mockResolvedValue(false);
     render(<LocationCard {...baseProps} />);
     await act(async () => {
       fireEvent.press(screen.getByTestId("move-down-10"));
     });
     expect(adminApi.reorderSections).toHaveBeenCalled();
-    expect(baseProps.onSaved).not.toHaveBeenCalled();
+    expect(baseProps.onSaved).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({
+        sections: [expect.objectContaining({ id: 11 }), expect.objectContaining({ id: 10 })],
+      })
+    );
+    expect(baseProps.onSaved).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        sections: [expect.objectContaining({ id: 10 }), expect.objectContaining({ id: 11 })],
+      })
+    );
   });
 
   it("ignores a second move while the first reorder request is still in flight", async () => {
@@ -683,14 +703,13 @@ describe("LocationCard", () => {
     expect(baseProps.onSaved).not.toHaveBeenCalled();
   });
 
-  it("does not render move buttons' bound checks incorrectly with a single section", async () => {
+  it("disables reordering when only a single section exists", async () => {
     const singleSectionRestaurant = {
       ...baseRestaurant,
       sections: [baseRestaurant.sections[0]],
     };
     render(<LocationCard {...baseProps} restaurant={singleSectionRestaurant} />);
-    expect(screen.getByTestId("is-first-10").props.children).toBe("true");
-    expect(screen.getByTestId("is-last-10").props.children).toBe("true");
+    expect(screen.getByTestId("move-disabled-10").props.children).toBe("true");
     await act(async () => {
       fireEvent.press(screen.getByTestId("move-up-10"));
     });

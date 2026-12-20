@@ -15,6 +15,7 @@ import { RestaurantInfoForm } from "./RestaurantInfoForm";
 import { SectionBlock } from "./SectionBlock";
 import { AddRow } from "./AddRow";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { useDragReorder } from "@/hooks/use-drag-reorder";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import Button from "@/components/common/Button";
 import { AnimatedAccordion } from "@/components/common/AnimatedAccordion";
@@ -48,6 +49,7 @@ function StatChip({
 export function LocationCard({
   restaurant,
   onSaved,
+  onDragSpacerChange,
   upcomingBookingsCount = 0,
   isDark,
   borderColor,
@@ -56,6 +58,7 @@ export function LocationCard({
 }: {
   restaurant: RestaurantDto;
   onSaved: (patch: Partial<RestaurantDto>) => void;
+  onDragSpacerChange?: (height: number) => void;
   /** Forwarded to the timezone warning; 0 keeps it hidden. */
   upcomingBookingsCount?: number;
   isDark: boolean;
@@ -112,24 +115,28 @@ export function LocationCard({
     }
   };
 
-  const handleMove = async (index: number, direction: -1 | 1) => {
+  const handleSectionsReorder = async (reordered: RestaurantDto["sections"]) => {
     if (reordering) return;
-    const targetIndex = index + direction;
-    if (targetIndex < 0 || targetIndex >= restaurant.sections.length) return;
-
-    const reordered = [...restaurant.sections];
-    [reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]];
-
+    const previous = restaurant.sections;
+    onSaved({ sections: reordered });
     setReordering(true);
     const success = await reorderSections(
       restaurant.id,
       reordered.map((s) => s.id)
     );
     setReordering(false);
-    if (success) {
-      onSaved({ sections: reordered });
+    if (!success) {
+      onSaved({ sections: previous });
     }
   };
+
+  const sectionDrag = useDragReorder({
+    items: restaurant.sections,
+    disabled: reordering || restaurant.sections.length < 2,
+    gap: 14,
+    onReorder: handleSectionsReorder,
+    onSpacerChange: onDragSpacerChange,
+  });
 
   const tableCount = restaurant.sections.reduce((acc, s) => acc + s.tables.length, 0);
   const seatCount = restaurant.sections.reduce(
@@ -289,61 +296,87 @@ export function LocationCard({
               {t("admin.settings.locationCard.sectionsHint")}
             </ThemedText>
 
-            <View style={styles.sectionsList}>
-              {restaurant.sections.map((section, index) => (
-                <SectionBlock
-                  key={section.id}
-                  section={section}
-                  restaurantId={restaurant.id}
-                  isDark={isDark}
-                  borderColor={borderColor}
-                  mutedColor={mutedColor}
-                  groups={restaurant.groups ?? []}
-                  isFirst={index === 0}
-                  isLast={index === restaurant.sections.length - 1}
-                  moveDisabled={reordering}
-                  onMoveUp={() => handleMove(index, -1)}
-                  onMoveDown={() => handleMove(index, 1)}
-                  onSectionRenamed={(name) =>
-                    onSaved({
-                      sections: restaurant.sections.map((s) =>
-                        s.id === section.id ? { ...s, name } : s
-                      ),
-                    })
-                  }
-                  onSectionDeleted={() =>
-                    onSaved({
-                      sections: restaurant.sections.filter((s) => s.id !== section.id),
-                    })
-                  }
-                  onTableAdded={(t: TableDto) =>
-                    onSaved({
-                      sections: restaurant.sections.map((s) =>
-                        s.id === section.id ? { ...s, tables: [...s.tables, t] } : s
-                      ),
-                    })
-                  }
-                  onTableUpdated={(t: TableDto) =>
-                    onSaved({
-                      sections: restaurant.sections.map((s) =>
-                        s.id === section.id
-                          ? { ...s, tables: s.tables.map((x) => (x.id === t.id ? t : x)) }
-                          : s
-                      ),
-                    })
-                  }
-                  onTableDeleted={(id: number) =>
-                    onSaved({
-                      sections: restaurant.sections.map((s) =>
-                        s.id === section.id
-                          ? { ...s, tables: s.tables.filter((x) => x.id !== id) }
-                          : s
-                      ),
-                    })
-                  }
-                  onGroupsChanged={(updatedGroups) => onSaved({ groups: updatedGroups })}
-                />
-              ))}
+            <View ref={sectionDrag.containerRef} style={styles.sectionsList}>
+              {restaurant.sections.map((section, index) => {
+                const isSectionDragging = sectionDrag.draggingIndex === index;
+                const offsetY = sectionDrag.getItemOffsetY(index);
+                return (
+                  <View
+                    key={section.id}
+                    ref={sectionDrag.registerItemRef(index)}
+                    style={[
+                      {
+                        transform: [{ translateY: offsetY }],
+                      },
+                      isSectionDragging && {
+                        zIndex: 20,
+                        opacity: 0.94,
+                      },
+                    ]}
+                  >
+                    <SectionBlock
+                      section={section}
+                      restaurantId={restaurant.id}
+                      isDark={isDark}
+                      borderColor={isSectionDragging ? primaryColor : borderColor}
+                      mutedColor={mutedColor}
+                      groups={restaurant.groups ?? []}
+                      moveDisabled={reordering || restaurant.sections.length < 2}
+                      dragging={isSectionDragging}
+                      collapsedForDrag={sectionDrag.isDragging}
+                      onDragStart={(clientY) => sectionDrag.startDrag(index, clientY)}
+                      onMoveByKeyboard={(delta) => sectionDrag.moveByKeyboard(index, delta)}
+                      onToggleKeyboardDrag={() => sectionDrag.toggleKeyboardDrag(index)}
+                      onCancelKeyboardDrag={sectionDrag.cancelDrag}
+                      onSectionRenamed={(name) =>
+                        onSaved({
+                          sections: restaurant.sections.map((s) =>
+                            s.id === section.id ? { ...s, name } : s
+                          ),
+                        })
+                      }
+                      onSectionDeleted={() =>
+                        onSaved({
+                          sections: restaurant.sections.filter((s) => s.id !== section.id),
+                        })
+                      }
+                      onTableAdded={(t: TableDto) =>
+                        onSaved({
+                          sections: restaurant.sections.map((s) =>
+                            s.id === section.id ? { ...s, tables: [...s.tables, t] } : s
+                          ),
+                        })
+                      }
+                      onTablesReordered={(tables: TableDto[]) =>
+                        onSaved({
+                          sections: restaurant.sections.map((s) =>
+                            s.id === section.id ? { ...s, tables } : s
+                          ),
+                        })
+                      }
+                      onTableUpdated={(t: TableDto) =>
+                        onSaved({
+                          sections: restaurant.sections.map((s) =>
+                            s.id === section.id
+                              ? { ...s, tables: s.tables.map((x) => (x.id === t.id ? t : x)) }
+                              : s
+                          ),
+                        })
+                      }
+                      onTableDeleted={(id: number) =>
+                        onSaved({
+                          sections: restaurant.sections.map((s) =>
+                            s.id === section.id
+                              ? { ...s, tables: s.tables.filter((x) => x.id !== id) }
+                              : s
+                          ),
+                        })
+                      }
+                      onGroupsChanged={(updatedGroups) => onSaved({ groups: updatedGroups })}
+                    />
+                  </View>
+                );
+              })}
               {restaurant.sections.length === 0 && (
                 <ThemedText style={[styles.sectionsEmpty, { color: mutedColor }]}>
                   {t("admin.settings.locationCard.noSectionsYet")}

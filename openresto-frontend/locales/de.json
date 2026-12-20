@@ -1827,7 +1827,10 @@
         "save": "Speichern",
         "walkInOnlyChip": "Laufkundschaft",
         "walkInOnlyLabel": "Nur Laufkundschaft",
-        "walkInOnlyHint": "Wird nie online angeboten. Personal und Warteliste können hier trotzdem Gäste platzieren."
+        "walkInOnlyHint": "Wird nie online angeboten. Personal und Warteliste können hier trotzdem Gäste platzieren.",
+        "reorder": "Neu anordnen",
+        "reorderLabel": "{{name}} neu anordnen",
+        "reorderHint": "Ziehen und ablegen oder Leertaste, dann Pfeiltasten hoch und runter, dann erneut Leertaste drücken zum Neu anordnen."
       },
       "sectionBlock": {
         "namedGroupLabel": "{{name}} ({{seats}} Sitzplätze)",
@@ -1840,10 +1843,9 @@
         "cancelRenameLabel": "Umbenennung des Bereichs {{name}} abbrechen",
         "saveNameLabel": "Namen des Bereichs {{name}} speichern",
         "save": "Speichern",
-        "moveUpLabel": "Bereich {{name}} nach oben verschieben",
-        "moveUpHint": "Verschiebt diesen Bereich weiter nach vorne in der Anzeigereihenfolge",
-        "moveDownLabel": "Bereich {{name}} nach unten verschieben",
-        "moveDownHint": "Verschiebt diesen Bereich weiter nach hinten in der Anzeigereihenfolge",
+        "reorder": "Neu anordnen",
+        "reorderLabel": "Bereich {{name}} neu anordnen",
+        "reorderHint": "Ziehen und ablegen oder Leertaste, dann Pfeiltasten hoch und runter, dann erneut Leertaste drücken zum Neu anordnen.",
         "edit": "Bearbeiten",
         "renameLabel": "Bereich {{name}} umbenennen",
         "delete": "Löschen",

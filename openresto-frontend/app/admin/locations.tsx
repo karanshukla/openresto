@@ -71,6 +71,7 @@ export default function AdminLocationsScreen() {
   // every committed patch is what makes the schedule-conflict panel reflect the edit just made.
   const [scheduleRevision, setScheduleRevision] = useState(0);
   const [conflictBookingId, setConflictBookingId] = useState<number | null>(null);
+  const [dragSpacerHeight, setDragSpacerHeight] = useState(0);
 
   const { colors, isDark, primaryColor } = useAppTheme();
   const borderColor = colors.border;
@@ -458,6 +459,7 @@ export default function AdminLocationsScreen() {
               key={selectedRestaurant.id}
               restaurant={selectedRestaurant}
               onSaved={(patch) => patchRestaurant(selectedRestaurant.id, patch)}
+              onDragSpacerChange={setDragSpacerHeight}
               upcomingBookingsCount={selectedSummary?.upcomingBookingsCount ?? 0}
               isDark={isDark}
               borderColor={borderColor}
@@ -475,6 +477,7 @@ export default function AdminLocationsScreen() {
             </View>
           </View>
         ) : null}
+        <View style={{ height: dragSpacerHeight }} />
       </ScrollView>
       <BookingDetailPopup
         bookingId={conflictBookingId}

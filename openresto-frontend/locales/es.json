@@ -1827,7 +1827,10 @@
         "save": "Guardar",
         "walkInOnlyChip": "Sin reserva",
         "walkInOnlyLabel": "Solo sin reserva",
-        "walkInOnlyHint": "Nunca se ofrece en línea. El personal y la lista de espera pueden seguir sentando grupos aquí."
+        "walkInOnlyHint": "Nunca se ofrece en línea. El personal y la lista de espera pueden seguir sentando grupos aquí.",
+        "reorder": "Reordenar",
+        "reorderLabel": "Reordenar {{name}}",
+        "reorderHint": "Arrastra y suelta o pulsa Espacio, luego las flechas arriba y abajo, y otra vez Espacio para reordenar."
       },
       "sectionBlock": {
         "namedGroupLabel": "{{name}} ({{seats}} asientos)",
@@ -1840,10 +1843,9 @@
         "cancelRenameLabel": "Cancelar el cambio de nombre de la sección {{name}}",
         "saveNameLabel": "Guardar el nombre de la sección {{name}}",
         "save": "Guardar",
-        "moveUpLabel": "Mover la sección {{name}} hacia arriba",
-        "moveUpHint": "Mueve esta sección antes en el orden de visualización",
-        "moveDownLabel": "Mover la sección {{name}} hacia abajo",
-        "moveDownHint": "Mueve esta sección después en el orden de visualización",
+        "reorder": "Reordenar",
+        "reorderLabel": "Reordenar la sección {{name}}",
+        "reorderHint": "Arrastra y suelta o pulsa Espacio, luego las flechas arriba y abajo, y otra vez Espacio para reordenar.",
         "edit": "Editar",
         "renameLabel": "Renombrar la sección {{name}}",
         "delete": "Eliminar",

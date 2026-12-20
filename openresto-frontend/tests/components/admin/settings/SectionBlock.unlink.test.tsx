@@ -51,10 +51,8 @@ const baseProps = {
   onTableUpdated: jest.fn(),
   onTableDeleted: jest.fn(),
   onGroupsChanged: jest.fn(),
-  isFirst: false,
-  isLast: false,
-  onMoveUp: jest.fn(),
-  onMoveDown: jest.fn(),
+  onDragStart: jest.fn(),
+  onMoveByKeyboard: jest.fn(),
 };
 
 const threeMemberGroup = (combinedSeats: number): restaurantsApi.TableGroupDto => ({

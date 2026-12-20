@@ -5,7 +5,7 @@ import { ThemedText } from "@/components/themed-text";
 import Button from "@/components/common/Button";
 import Input from "@/components/common/Input";
 import { RowTextButton } from "@/components/common/RowTextButton";
-import { RowIconButton } from "./RowIconButton";
+import { DragHandle } from "./DragHandle";
 import { theme } from "@/theme/theme";
 import { updateSection, type SectionDto } from "@/api/restaurants";
 import { styles as settingsStyles } from "./settings.styles";
@@ -16,16 +16,17 @@ export function SectionHeader({
   restaurantId,
   totalSeats,
   groupCount,
-  isFirst,
-  isLast,
   moveDisabled,
+  dragging = false,
   deleteConfirmOpen,
   cardBg,
   borderColor,
   mutedColor,
   primaryColor,
-  onMoveUp,
-  onMoveDown,
+  onDragStart,
+  onMoveByKeyboard,
+  onToggleKeyboardDrag,
+  onCancelKeyboardDrag,
   onRenamed,
   onStartDelete,
 }: {
@@ -33,16 +34,17 @@ export function SectionHeader({
   restaurantId: number;
   totalSeats: number;
   groupCount: number;
-  isFirst: boolean;
-  isLast: boolean;
   moveDisabled?: boolean;
+  dragging?: boolean;
   deleteConfirmOpen: boolean;
   cardBg: string;
   borderColor: string;
   mutedColor: string;
   primaryColor: string;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
+  onDragStart: (clientY: number) => void;
+  onMoveByKeyboard: (delta: -1 | 1) => void;
+  onToggleKeyboardDrag?: () => void;
+  onCancelKeyboardDrag?: () => void;
   onRenamed: (name: string) => void;
   onStartDelete: () => void;
 }) {
@@ -121,31 +123,19 @@ export function SectionHeader({
           </>
         ) : (
           <>
-            <RowIconButton
-              testID="section-move-up-btn"
-              name="arrow-up-outline"
-              color={isFirst ? mutedColor : primaryColor}
-              disabled={isFirst || moveDisabled}
-              onPress={() => {
-                if (!isFirst) onMoveUp();
-              }}
-              accessibilityLabel={t("admin.settings.sectionBlock.moveUpLabel", {
+            <DragHandle
+              testID="section-drag-handle"
+              disabled={moveDisabled}
+              dragging={dragging}
+              onDragStart={onDragStart}
+              onMoveByKeyboard={onMoveByKeyboard}
+              onToggleKeyboardDrag={onToggleKeyboardDrag}
+              onCancelKeyboardDrag={onCancelKeyboardDrag}
+              tooltip={t("admin.settings.sectionBlock.reorder")}
+              accessibilityLabel={t("admin.settings.sectionBlock.reorderLabel", {
                 name: section.name,
               })}
-              accessibilityHint={t("admin.settings.sectionBlock.moveUpHint")}
-            />
-            <RowIconButton
-              testID="section-move-down-btn"
-              name="arrow-down-outline"
-              color={isLast ? mutedColor : primaryColor}
-              disabled={isLast || moveDisabled}
-              onPress={() => {
-                if (!isLast) onMoveDown();
-              }}
-              accessibilityLabel={t("admin.settings.sectionBlock.moveDownLabel", {
-                name: section.name,
-              })}
-              accessibilityHint={t("admin.settings.sectionBlock.moveDownHint")}
+              accessibilityHint={t("admin.settings.sectionBlock.reorderHint")}
             />
             <RowTextButton
               testID="section-edit-btn"

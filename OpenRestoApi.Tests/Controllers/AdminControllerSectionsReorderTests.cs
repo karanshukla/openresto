@@ -117,6 +117,56 @@ namespace OpenRestoApi.Tests.Controllers
             Assert.IsType<NoContentResult>(result);
         }
 
+        [Fact]
+        public async Task ReorderTables_ReturnsNoContent_AndPersistsNewOrder()
+        {
+            var t1 = new Table { Name = "T1", Seats = 2, SectionId = _first.Id, SortOrder = 0 };
+            var t2 = new Table { Name = "T2", Seats = 4, SectionId = _first.Id, SortOrder = 1 };
+            _dbContext.Tables.AddRange(t1, t2);
+            await _dbContext.SaveChangesAsync();
+
+            var req = new ReorderTablesRequest { TableIds = [t2.Id, t1.Id] };
+
+            IActionResult result = await _adminController.ReorderTables(_first.Id, req);
+
+            Assert.IsType<NoContentResult>(result);
+            Table? reloadedFirst = await _dbContext.Tables.FindAsync(t1.Id);
+            Table? reloadedSecond = await _dbContext.Tables.FindAsync(t2.Id);
+            Assert.Equal(1, reloadedFirst!.SortOrder);
+            Assert.Equal(0, reloadedSecond!.SortOrder);
+
+            IActionResult tablesResult = await _adminController.GetTables(_restaurant.Id);
+            OkObjectResult ok = Assert.IsType<OkObjectResult>(tablesResult);
+            List<SectionDto> sections = Assert.IsType<List<SectionDto>>(ok.Value);
+            SectionDto section = sections.First(s => s.Id == _first.Id);
+            Assert.Equal(["T2", "T1"], section.Tables.Select(t => t.Name));
+        }
+
+        [Fact]
+        public async Task ReorderTables_ReturnsNotFound_WhenSectionMissing()
+        {
+            var req = new ReorderTablesRequest { TableIds = [] };
+
+            IActionResult result = await _adminController.ReorderTables(9999, req);
+
+            Assert.IsType<NotFoundResult>(result);
+        }
+
+        [Fact]
+        public async Task ReorderTables_ReturnsBadRequest_WhenTableIdsInvalid()
+        {
+            var t1 = new Table { Name = "T1", Seats = 2, SectionId = _first.Id, SortOrder = 0 };
+            var t2 = new Table { Name = "T2", Seats = 4, SectionId = _first.Id, SortOrder = 1 };
+            _dbContext.Tables.AddRange(t1, t2);
+            await _dbContext.SaveChangesAsync();
+
+            var req = new ReorderTablesRequest { TableIds = [t1.Id] };
+
+            IActionResult result = await _adminController.ReorderTables(_first.Id, req);
+
+            Assert.IsType<BadRequestObjectResult>(result);
+        }
+
         public void Dispose()
         {
             _dbContext.Dispose();

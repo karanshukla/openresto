@@ -1,10 +1,16 @@
 import React from "react";
+import { Platform } from "react-native";
 import { render, screen, fireEvent, act } from "@testing-library/react-native";
 import { SectionBlock } from "@/components/admin/settings/SectionBlock";
 import * as restaurantsApi from "@/api/restaurants";
+import * as adminApi from "@/api/admin";
 
 jest.mock("@expo/vector-icons", () => ({
   Ionicons: () => null,
+}));
+
+jest.mock("@/api/admin", () => ({
+  reorderTables: jest.fn(),
 }));
 
 jest.mock("@/api/restaurants", () => ({
@@ -47,10 +53,8 @@ const baseProps = {
   onTableUpdated: jest.fn(),
   onTableDeleted: jest.fn(),
   onGroupsChanged: jest.fn(),
-  isFirst: false,
-  isLast: false,
-  onMoveUp: jest.fn(),
-  onMoveDown: jest.fn(),
+  onDragStart: jest.fn(),
+  onMoveByKeyboard: jest.fn(),
 };
 
 describe("SectionBlock", () => {
@@ -299,48 +303,36 @@ describe("SectionBlock", () => {
     expect(restaurantsApi.addTable).toHaveBeenCalledWith(42, 1, { name: "T5", seats: 2 });
   });
 
-  // ── Reorder up/down move buttons (#178) ──────────────────────────────────
+  // ── Drag-and-drop reorder handle ──────────────────────────────────────────
 
-  it("renders move-up and move-down buttons", () => {
-    render(<SectionBlock {...baseProps} />);
-    expect(screen.getByTestId("section-move-up-btn")).toBeTruthy();
-    expect(screen.getByTestId("section-move-down-btn")).toBeTruthy();
+  it("renders a section drag handle and supports keyboard reordering when grabbed", () => {
+    const originalOS = Platform.OS;
+    Platform.OS = "web";
+    try {
+      const { rerender } = render(<SectionBlock {...baseProps} />);
+      const handle = screen.getByTestId("section-drag-handle");
+      expect(handle).toBeTruthy();
+      expect(handle.props.accessibilityLabel).toBe("Reorder Indoor section");
+
+      handle.props.onKeyDown?.({ key: "ArrowDown", preventDefault: jest.fn() });
+      expect(baseProps.onMoveByKeyboard).not.toHaveBeenCalled();
+
+      rerender(<SectionBlock {...baseProps} dragging />);
+      const grabbedHandle = screen.getByTestId("section-drag-handle");
+      grabbedHandle.props.onKeyDown?.({ key: "ArrowUp", preventDefault: jest.fn() });
+      expect(baseProps.onMoveByKeyboard).toHaveBeenCalledWith(-1);
+
+      grabbedHandle.props.onKeyDown?.({ key: "ArrowDown", preventDefault: jest.fn() });
+      expect(baseProps.onMoveByKeyboard).toHaveBeenCalledWith(1);
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 
-  it("calls onMoveUp when move-up is pressed", () => {
-    render(<SectionBlock {...baseProps} />);
-    fireEvent.press(screen.getByTestId("section-move-up-btn"));
-    expect(baseProps.onMoveUp).toHaveBeenCalled();
-  });
-
-  it("calls onMoveDown when move-down is pressed", () => {
-    render(<SectionBlock {...baseProps} />);
-    fireEvent.press(screen.getByTestId("section-move-down-btn"));
-    expect(baseProps.onMoveDown).toHaveBeenCalled();
-  });
-
-  it("disables move-up when isFirst is true", () => {
-    render(<SectionBlock {...baseProps} isFirst />);
-    expect(screen.getByTestId("section-move-up-btn").props.accessibilityState?.disabled).toBe(true);
-  });
-
-  it("disables move-down when isLast is true", () => {
-    render(<SectionBlock {...baseProps} isLast />);
-    expect(screen.getByTestId("section-move-down-btn").props.accessibilityState?.disabled).toBe(
-      true
-    );
-  });
-
-  it("does not call onMoveUp when disabled at first position", () => {
-    render(<SectionBlock {...baseProps} isFirst />);
-    fireEvent.press(screen.getByTestId("section-move-up-btn"));
-    expect(baseProps.onMoveUp).not.toHaveBeenCalled();
-  });
-
-  it("does not call onMoveDown when disabled at last position", () => {
-    render(<SectionBlock {...baseProps} isLast />);
-    fireEvent.press(screen.getByTestId("section-move-down-btn"));
-    expect(baseProps.onMoveDown).not.toHaveBeenCalled();
+  it("collapses table list while a section is being dragged", () => {
+    render(<SectionBlock {...baseProps} collapsedForDrag />);
+    expect(screen.getByText("Indoor")).toBeTruthy();
+    expect(screen.queryByTestId("table-drag-handle-10")).toBeNull();
   });
 
   // ── Combinable table groups (#273) ────────────────────────────────────────
@@ -457,5 +449,47 @@ describe("SectionBlock", () => {
       combinedSeats: 5,
     });
     expect(onGroupsChanged).toHaveBeenCalledWith([updated]);
+  });
+
+  it("reorders tables via keyboard grab, move, and drop on the table drag handle", async () => {
+    const originalOS = Platform.OS;
+    Platform.OS = "web";
+    try {
+      (adminApi.reorderTables as jest.Mock).mockResolvedValue(true);
+      const onTablesReordered = jest.fn();
+      render(<SectionBlock {...baseProps} onTablesReordered={onTablesReordered} />);
+
+      const firstHandle = screen.getByTestId("table-drag-handle-10");
+      await act(async () => {
+        firstHandle.props.onKeyDown?.({ key: "ArrowDown", preventDefault: jest.fn() });
+      });
+      expect(adminApi.reorderTables).not.toHaveBeenCalled();
+
+      await act(async () => {
+        screen
+          .getByTestId("table-drag-handle-10")
+          .props.onKeyDown?.({ key: " ", preventDefault: jest.fn() });
+      });
+      await act(async () => {
+        screen
+          .getByTestId("table-drag-handle-10")
+          .props.onKeyDown?.({ key: "ArrowDown", preventDefault: jest.fn() });
+      });
+      expect(adminApi.reorderTables).not.toHaveBeenCalled();
+
+      await act(async () => {
+        screen
+          .getByTestId("table-drag-handle-10")
+          .props.onKeyDown?.({ key: " ", preventDefault: jest.fn() });
+      });
+
+      expect(adminApi.reorderTables).toHaveBeenCalledWith(1, [11, 10]);
+      expect(onTablesReordered).toHaveBeenCalledWith([
+        { id: 11, name: "T2", seats: 2 },
+        { id: 10, name: "T1", seats: 4 },
+      ]);
+    } finally {
+      Platform.OS = originalOS;
+    }
   });
 });

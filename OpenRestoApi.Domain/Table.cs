@@ -7,6 +7,8 @@ public class Table
 
     public int Seats { get; set; }
 
+    public int SortOrder { get; set; }
+
     /// <summary>
     /// Held back for the door: never offered or bookable online, but staff can still seat a
     /// party here from the admin or the waitlist. A combinable group with a walk-in-only member

@@ -187,6 +187,19 @@ public class AdminController(AdminService adminService) : ControllerBase
         };
     }
 
+    [HttpPatch("sections/{sectionId}/tables/reorder")]
+    [RequiresScope(ApiKeyScopes.Tables, ApiKeyScopes.Write)]
+    public async Task<IActionResult> ReorderTables(int sectionId, [FromBody] ReorderTablesRequest req)
+    {
+        bool? result = await _adminService.ReorderTablesAsync(sectionId, req.TableIds);
+        return result switch
+        {
+            null => NotFound(),
+            false => BadRequest(new MessageResponse { Message = "tableIds must include exactly the section's current tables, with no duplicates.", Code = ErrorCodes.SectionTableIdsMismatch }),
+            true => NoContent(),
+        };
+    }
+
     [HttpGet("restaurants/{restaurantId}/tables")]
     [RequiresScope(ApiKeyScopes.Tables, ApiKeyScopes.Read)]
     public async Task<IActionResult> GetTables(int restaurantId)

@@ -2,6 +2,7 @@ export interface TableDto {
   id: number;
   name?: string | null;
   seats: number;
+  sortOrder?: number;
   /** Kept for walk-ins: never offered online, still seatable by staff. */
   walkInOnly?: boolean;
 }

@@ -112,7 +112,7 @@ public class RestaurantManagementService(
             {
                 Name = s.Name,
                 SortOrder = index,
-                Tables = s.Tables.Select(t => new Table { Name = t.Name, Seats = t.Seats, WalkInOnly = t.WalkInOnly }).ToList()
+                Tables = s.Tables.Select((t, tableIndex) => new Table { Name = t.Name, Seats = t.Seats, SortOrder = tableIndex, WalkInOnly = t.WalkInOnly }).ToList()
             }).ToList()
         };
 
@@ -508,7 +508,8 @@ public class RestaurantManagementService(
 
         ValidateSeats(seats);
 
-        var table = new Table { Name = name, Seats = seats, SectionId = sectionId, WalkInOnly = walkInOnly };
+        int nextSortOrder = await _tableRepository.CountBySectionAsync(sectionId);
+        var table = new Table { Name = name, Seats = seats, SectionId = sectionId, SortOrder = nextSortOrder, WalkInOnly = walkInOnly };
         await _tableRepository.AddAsync(table);
 
         DescribeTable(AuditActions.TableCreate, table, restaurantId,
@@ -946,7 +947,7 @@ public class RestaurantManagementService(
     // ── Mapping ─────────────────────────────────────────────────────────────
 
     private static TableDto ToTableDto(Table t)
-        => new() { Id = t.Id, Name = t.Name, Seats = t.Seats, WalkInOnly = t.WalkInOnly };
+        => new() { Id = t.Id, Name = t.Name, Seats = t.Seats, SortOrder = t.SortOrder, WalkInOnly = t.WalkInOnly };
 
     private static RestaurantDto ToDto(Restaurant r) => new()
     {
@@ -990,7 +991,7 @@ public class RestaurantManagementService(
                 Id = s.Id,
                 Name = s.Name,
                 SortOrder = s.SortOrder,
-                Tables = s.Tables.Select(ToTableDto).ToList()
+                Tables = s.Tables.OrderBy(t => t.SortOrder).ThenBy(t => t.Id).Select(ToTableDto).ToList()
             }).ToList(),
         Groups = (r.Groups ?? Enumerable.Empty<TableGroup>())
             .OrderBy(g => g.Id)

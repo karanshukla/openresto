@@ -1827,7 +1827,10 @@
         "save": "Opslaan",
         "walkInOnlyChip": "Vrije inloop",
         "walkInOnlyLabel": "Alleen vrije inloop",
-        "walkInOnlyHint": "Nooit online aangeboden. Medewerkers kunnen hier wel gasten plaatsen, ook vanuit de wachtlijst."
+        "walkInOnlyHint": "Nooit online aangeboden. Medewerkers kunnen hier wel gasten plaatsen, ook vanuit de wachtlijst.",
+        "reorder": "Volgorde wijzigen",
+        "reorderLabel": "Volgorde van {{name}} wijzigen",
+        "reorderHint": "Sleep of druk op Spatie, daarna op de pijltoetsen omhoog en omlaag, en opnieuw op Spatie om de volgorde te wijzigen."
       },
       "sectionBlock": {
         "namedGroupLabel": "{{name}} ({{seats}} zitplaatsen)",
@@ -1840,10 +1843,9 @@
         "cancelRenameLabel": "Hernoemen van ruimte {{name}} annuleren",
         "saveNameLabel": "Naam van ruimte {{name}} opslaan",
         "save": "Opslaan",
-        "moveUpLabel": "Ruimte {{name}} omhoog verplaatsen",
-        "moveUpHint": "Verplaatst deze ruimte naar voren in de weergavevolgorde",
-        "moveDownLabel": "Ruimte {{name}} omlaag verplaatsen",
-        "moveDownHint": "Verplaatst deze ruimte naar achteren in de weergavevolgorde",
+        "reorder": "Volgorde wijzigen",
+        "reorderLabel": "Volgorde van ruimte {{name}} wijzigen",
+        "reorderHint": "Sleep of druk op Spatie, daarna op de pijltoetsen omhoog en omlaag, en opnieuw op Spatie om de volgorde te wijzigen.",
         "edit": "Bewerken",
         "renameLabel": "Ruimte {{name}} hernoemen",
         "delete": "Verwijderen",
