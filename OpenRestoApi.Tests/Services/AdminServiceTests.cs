@@ -1017,6 +1017,51 @@ public partial class AdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AdminUpdateBookingAsync_ClearsCustomerEmail_WhenWhitespaceOnly()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow, BookingRef = "B1", CustomerEmail = "guest@example.com" });
+        await _db.SaveChangesAsync();
+
+        var req = new AdminUpdateBookingRequest { CustomerEmail = "   " };
+        BookingDetailDto? result = await svc.AdminUpdateBookingAsync(1, req);
+
+        Assert.NotNull(result);
+        Assert.Null(result!.CustomerEmail);
+    }
+
+    [Fact]
+    public async Task AdminUpdateBookingAsync_TrimsSpecialRequests()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow, BookingRef = "B1" });
+        await _db.SaveChangesAsync();
+
+        var req = new AdminUpdateBookingRequest { SpecialRequests = "  Window seat  " };
+        BookingDetailDto? result = await svc.AdminUpdateBookingAsync(1, req);
+
+        Assert.NotNull(result);
+        Assert.Equal("Window seat", result!.SpecialRequests);
+    }
+
+    [Fact]
+    public async Task AdminUpdateBookingAsync_ClearsSpecialRequests_WhenWhitespaceOnly()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = DateTime.UtcNow, BookingRef = "B1", SpecialRequests = "Window seat" });
+        await _db.SaveChangesAsync();
+
+        var req = new AdminUpdateBookingRequest { SpecialRequests = "   " };
+        BookingDetailDto? result = await svc.AdminUpdateBookingAsync(1, req);
+
+        Assert.NotNull(result);
+        Assert.Null(result!.SpecialRequests);
+    }
+
+    [Fact]
     public async Task AdminUpdateBookingAsync_AdjustsEndTime_WhenDateChanges()
     {
         AdminService svc = CreateService();
