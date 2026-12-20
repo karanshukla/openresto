@@ -27,4 +27,12 @@ public static class BookingLimits
     /// <seealso>BookingsControllerTests.CreateBooking_AcceptsAFieldAtItsLengthCap</seealso>
     /// <seealso>BookingsControllerTests.CreateBooking_RejectsAFieldOneOverItsLengthCap</seealso>
     public const int MaxSpecialRequestsLength = 500;
+
+    /// <summary>
+    /// The most one extension may add to a sitting's end. A sitting runs forward from its
+    /// start, so a negative extension would end it before it began.
+    /// </summary>
+    /// <seealso>AdminControllerTests.ExtendBooking_AcceptsMinutesInsideTheRange</seealso>
+    /// <seealso>AdminControllerTests.ExtendBooking_RejectsMinutesOutsideTheRange</seealso>
+    public const int MaxExtensionMinutes = 24 * 60;
 }

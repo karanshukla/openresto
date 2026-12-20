@@ -171,6 +171,7 @@ public class DateExceptionDto
 
 public class ExtendRestaurantRequest
 {
+    [Range(1, BookingLimits.MaxExtensionMinutes)]
     public int Minutes { get; set; }
 }
 
