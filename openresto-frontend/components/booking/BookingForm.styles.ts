@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 
 export const styles = StyleSheet.create({
   form: {
@@ -113,9 +113,10 @@ export const styles = StyleSheet.create({
     flex: 1,
   },
   textarea: {
-    height: 80,
+    minHeight: 80,
     textAlignVertical: "top",
     paddingTop: 10,
+    ...Platform.select({ web: { resize: "vertical" as const } }),
   },
   // colors.muted at full opacity, not a faded text color: 0.5 opacity fell below WCAG AA
   // contrast in light mode.

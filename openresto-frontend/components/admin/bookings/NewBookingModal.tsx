@@ -225,6 +225,21 @@ export function NewBookingModal({
                   />
                 </View>
 
+                <View style={styles.field}>
+                  <ThemedText style={styles.label}>
+                    {t("admin.bookings.form.specialRequests")}
+                  </ThemedText>
+                  <Input
+                    placeholder={t("admin.bookings.form.specialRequestsPlaceholder")}
+                    value={form.specialRequests}
+                    onChangeText={form.setSpecialRequests}
+                    maxLength={500}
+                    multiline
+                    numberOfLines={3}
+                    style={styles.textarea}
+                  />
+                </View>
+
                 <Button
                   size="md"
                   fullWidth

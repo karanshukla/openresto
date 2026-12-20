@@ -770,6 +770,40 @@ public partial class AdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateBookingAsync_PersistsTrimmedSpecialRequests_AndNormalizesWhitespaceToNull()
+    {
+        AdminService svc = CreateService();
+        _db.Restaurants.Add(new Restaurant { Id = 1, Name = "Test", Timezone = "UTC", DefaultBookingDurationMinutes = 60 });
+        _db.Sections.Add(new Section { Id = 1, Name = "Main", RestaurantId = 1 });
+        _db.Tables.Add(new Table { Id = 1, Name = "T1", Seats = 4, SectionId = 1 });
+        await _db.SaveChangesAsync();
+
+        BookingDetailDto withNote = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1,
+            SectionId = 1,
+            TableId = 1,
+            Date = new DateTime(2026, 7, 1, 18, 0, 0, DateTimeKind.Utc),
+            Seats = 2,
+            CustomerEmail = "guest1@example.com",
+            SpecialRequests = "  Corner booth\nGluten free  ",
+        });
+        Assert.Equal("Corner booth\nGluten free", withNote.SpecialRequests);
+
+        BookingDetailDto withBlank = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1,
+            SectionId = 1,
+            TableId = 1,
+            Date = new DateTime(2026, 7, 1, 20, 0, 0, DateTimeKind.Utc),
+            Seats = 2,
+            CustomerEmail = "guest2@example.com",
+            SpecialRequests = "   ",
+        });
+        Assert.Null(withBlank.SpecialRequests);
+    }
+
+    [Fact]
     public async Task ExtendBookingAsync_FallsBackToRestaurantConfiguredDuration_WhenEndTimeInvalid()
     {
         AdminService svc = CreateService();

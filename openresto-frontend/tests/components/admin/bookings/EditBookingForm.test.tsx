@@ -243,4 +243,12 @@ describe("EditBookingForm", () => {
     );
     expect(screen.getByTestId("next-day-hint").props.children).toContain("00:30");
   });
+
+  it("renders special requests as a multiline textarea with a 500-character limit", () => {
+    render(<EditBookingForm {...baseProps} />);
+    const notesInput = screen.getByPlaceholderText("Dietary needs, occasion, notes");
+    expect(notesInput.props.multiline).toBe(true);
+    expect(notesInput.props.numberOfLines).toBe(3);
+    expect(notesInput.props.maxLength).toBe(500);
+  });
 });

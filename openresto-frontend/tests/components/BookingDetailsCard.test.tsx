@@ -143,4 +143,11 @@ describe("label/value split — the Status row highlight is keyed, not text-matc
     const flattened = flattenStyle(value.props.style);
     expect(flattened.some((s) => s.color === "#dc2626")).toBe(true);
   });
+
+  it("caps special requests height in a scrollable container", () => {
+    render(<BookingDetailsCard {...props} />);
+    const scroll = screen.getByTestId("booking-requests-scroll");
+    const flattened = flattenStyle(scroll.props.style);
+    expect(flattened.some((s) => s.maxHeight === 240)).toBe(true);
+  });
 });

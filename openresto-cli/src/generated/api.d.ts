@@ -5117,6 +5117,7 @@ export interface components {
             customerName?: null | string;
             /** Format: int32 */
             seats?: number | string;
+            specialRequests?: null | string;
         };
         AdminRestaurantPatchRequest: {
             isArchived?: null | boolean;

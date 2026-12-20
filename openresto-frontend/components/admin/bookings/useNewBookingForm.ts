@@ -42,6 +42,7 @@ export function useNewBookingForm({
   const [seats, setSeats] = useState(2);
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
+  const [specialRequests, setSpecialRequests] = useState("");
 
   const initialRestaurantIdRef = useRef(initialRestaurantId);
   useEffect(() => {
@@ -102,6 +103,7 @@ export function useNewBookingForm({
       setCapacityWarning(null);
       setEmail("");
       setGuestName("");
+      setSpecialRequests("");
       setSeats(2);
       setDate(todayDate());
     }
@@ -159,6 +161,7 @@ export function useNewBookingForm({
         customerEmail: email.trim() || undefined,
         customerName: guestName.trim() || undefined,
         seats,
+        specialRequests: specialRequests.trim() || undefined,
       });
       if (result) {
         onCreated(result.id);
@@ -229,6 +232,8 @@ export function useNewBookingForm({
     setEmail,
     guestName,
     setGuestName,
+    specialRequests,
+    setSpecialRequests,
     isValid,
     restaurantOptions,
     sectionOptions,

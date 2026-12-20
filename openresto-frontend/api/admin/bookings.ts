@@ -52,6 +52,7 @@ export interface AdminCreateBookingRequest {
   customerEmail?: string;
   customerName?: string;
   seats: number;
+  specialRequests?: string;
 }
 
 export type BookingStatusFilter = "active" | "past" | "cancelled" | "noshow" | "all";

@@ -843,4 +843,34 @@ describe("NewBookingModal", () => {
     render(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
     await waitFor(() => expect(screen.getByTestId("date-picker").props.children).toBe(todayStr));
   });
+
+  it("renders a multiline notes input and submits trimmed specialRequests", async () => {
+    (adminApi.adminCreateBooking as jest.Mock).mockResolvedValue({ id: 99 });
+    const { rerender } = render(
+      <NewBookingModal visible onClose={onClose} onCreated={onCreated} />
+    );
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText("Dietary needs, occasion, notes")).toBeTruthy()
+    );
+
+    const notesInput = screen.getByPlaceholderText("Dietary needs, occasion, notes");
+    expect(notesInput.props.multiline).toBe(true);
+    expect(notesInput.props.maxLength).toBe(500);
+
+    fireEvent.changeText(screen.getByPlaceholderText("guest@example.com"), "guest@example.com");
+    fireEvent.changeText(notesInput, "  Window seat\nBirthday  ");
+    await act(async () => {
+      fireEvent.press(screen.getByText("Create Booking"));
+    });
+
+    expect(adminApi.adminCreateBooking).toHaveBeenCalledWith(
+      expect.objectContaining({ specialRequests: "Window seat\nBirthday" })
+    );
+
+    rerender(<NewBookingModal visible={false} onClose={onClose} onCreated={onCreated} />);
+    rerender(<NewBookingModal visible onClose={onClose} onCreated={onCreated} />);
+    await waitFor(() =>
+      expect(screen.getByPlaceholderText("Dietary needs, occasion, notes").props.value).toBe("")
+    );
+  });
 });
