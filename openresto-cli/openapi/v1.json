@@ -4863,6 +4863,14 @@
               "string"
             ],
             "format": "int32"
+          },
+          "specialRequests": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

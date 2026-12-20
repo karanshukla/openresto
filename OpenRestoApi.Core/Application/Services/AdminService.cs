@@ -384,6 +384,7 @@ public class AdminService(
             CustomerEmail = string.IsNullOrWhiteSpace(req.CustomerEmail) ? null : req.CustomerEmail.Trim(),
             CustomerName = req.CustomerName,
             Seats = req.Seats,
+            SpecialRequests = string.IsNullOrWhiteSpace(req.SpecialRequests) ? null : req.SpecialRequests.Trim(),
             BookingRef = BookingRefFactory.GenerateFor(table.Section.Restaurant),
         };
 

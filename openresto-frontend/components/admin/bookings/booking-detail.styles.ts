@@ -1,5 +1,9 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
+import { styles as themedTextStyles } from "@/components/themed-text.styles";
 import { theme } from "@/theme/theme";
+
+const REQUESTS_LINE_HEIGHT = themedTextStyles.default.lineHeight;
+const REQUESTS_MAX_LINES = 10;
 
 export const bookingDetailStyles = StyleSheet.create({
   twoCol: {
@@ -62,4 +66,18 @@ export const bookingDetailStyles = StyleSheet.create({
     flexWrap: "wrap",
   },
   emailResultText: { fontSize: 13, fontWeight: "500" },
+  textarea: {
+    minHeight: 80,
+    textAlignVertical: "top",
+    paddingTop: 10,
+    ...Platform.select({ web: { resize: "vertical" as const } }),
+  },
+  requestsScroll: {
+    flex: 1,
+    maxHeight: REQUESTS_LINE_HEIGHT * REQUESTS_MAX_LINES,
+    marginEnd: -theme.spacing.lg,
+  },
+  requestsScrollContent: {
+    paddingEnd: theme.spacing.lg,
+  },
 });

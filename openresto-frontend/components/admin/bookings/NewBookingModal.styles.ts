@@ -1,4 +1,4 @@
-import { StyleSheet } from "react-native";
+import { Platform, StyleSheet } from "react-native";
 import { theme } from "@/theme/theme";
 
 export const styles = StyleSheet.create({
@@ -63,4 +63,10 @@ export const styles = StyleSheet.create({
     marginTop: -theme.spacing.xs,
   },
   nextDayHint: { fontSize: 12, flex: 1 },
+  textarea: {
+    minHeight: 80,
+    textAlignVertical: "top",
+    paddingTop: 10,
+    ...Platform.select({ web: { resize: "vertical" as const } }),
+  },
 });

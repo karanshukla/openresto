@@ -186,6 +186,10 @@ export function EditBookingForm({
             placeholder={t("admin.bookings.form.specialRequestsPlaceholder")}
             value={editSpecialRequests}
             onChangeText={setEditSpecialRequests}
+            maxLength={500}
+            multiline
+            numberOfLines={3}
+            style={styles.textarea}
           />
         </>
       )}

@@ -157,6 +157,9 @@ public class AdminCreateBookingRequest
 
     [Range(BookingLimits.MinSeats, BookingLimits.MaxSeats)]
     public int Seats { get; set; }
+
+    [StringLength(BookingLimits.MaxSpecialRequestsLength)]
+    public string? SpecialRequests { get; set; }
 }
 
 // ── Admin booking update (PUT — can modify all fields) ───────────────────────

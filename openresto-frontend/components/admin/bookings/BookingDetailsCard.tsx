@@ -1,4 +1,4 @@
-import { View, ViewStyle } from "react-native";
+import { ScrollView, View, ViewStyle } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { theme } from "@/theme/theme";
@@ -142,16 +142,31 @@ export function BookingDetailsCard({
           {i > 0 && <View style={[styles.divider, { backgroundColor: borderColor }]} />}
           <View style={styles.row}>
             <ThemedText style={[styles.rowLabel, { color: mutedColor }]}>{label}</ThemedText>
-            <ThemedText
-              selectable
-              style={[
-                styles.rowValue,
-                key === "status" && { color: theme.colors.error, fontWeight: "700" },
-                key === "noShows" && { color: theme.status.noShow.text[isDark ? "dark" : "light"] },
-              ]}
-            >
-              {value}
-            </ThemedText>
+            {key === "requests" ? (
+              <ScrollView
+                style={styles.requestsScroll}
+                contentContainerStyle={styles.requestsScrollContent}
+                nestedScrollEnabled
+                testID="booking-requests-scroll"
+              >
+                <ThemedText selectable style={styles.rowValue}>
+                  {value}
+                </ThemedText>
+              </ScrollView>
+            ) : (
+              <ThemedText
+                selectable
+                style={[
+                  styles.rowValue,
+                  key === "status" && { color: theme.colors.error, fontWeight: "700" },
+                  key === "noShows" && {
+                    color: theme.status.noShow.text[isDark ? "dark" : "light"],
+                  },
+                ]}
+              >
+                {value}
+              </ThemedText>
+            )}
           </View>
         </View>
       ))}
