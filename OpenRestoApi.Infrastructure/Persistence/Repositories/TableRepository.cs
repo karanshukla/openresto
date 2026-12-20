@@ -55,6 +55,49 @@ internal class TableRepository(AppDbContext db) : ITableRepository
         return await _db.Tables.CountAsync(t => t.Section!.RestaurantId == restaurantId);
     }
 
+    public async Task<int> CountBySectionAsync(int sectionId)
+    {
+        return await _db.Tables.CountAsync(t => t.SectionId == sectionId);
+    }
+
+    public async Task<bool?> ReorderAsync(int sectionId, IReadOnlyList<int> tableIds)
+    {
+        bool sectionExists = await _db.Sections.AnyAsync(s => s.Id == sectionId);
+        if (!sectionExists)
+        {
+            return null;
+        }
+
+        if (tableIds == null)
+        {
+            return false;
+        }
+
+        List<Table> tables = await _db.Tables
+            .Where(t => t.SectionId == sectionId)
+            .ToListAsync();
+
+        if (tableIds.Count != tables.Count ||
+            tableIds.Distinct().Count() != tableIds.Count)
+        {
+            return false;
+        }
+
+        Dictionary<int, Table> tablesById = tables.ToDictionary(t => t.Id);
+        if (tableIds.Any(id => !tablesById.ContainsKey(id)))
+        {
+            return false;
+        }
+
+        for (int i = 0; i < tableIds.Count; i++)
+        {
+            tablesById[tableIds[i]].SortOrder = i;
+        }
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
     public async Task AddAsync(Table table)
     {
         _db.Tables.Add(table);

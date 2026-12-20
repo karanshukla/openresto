@@ -36,6 +36,7 @@ public static class AuditActions
     public const string SectionCreate = "section.create";
     public const string SectionUpdate = "section.update";
     public const string SectionDelete = "section.delete";
+    public const string SectionReorderTables = "section.reorder_tables";
 
     public const string TableCreate = "table.create";
     public const string TableUpdate = "table.update";

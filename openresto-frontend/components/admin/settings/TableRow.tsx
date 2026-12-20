@@ -14,6 +14,7 @@ import { styles } from "./TableRow.styles";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
 import { RowTextButton } from "@/components/common/RowTextButton";
+import { DragHandle } from "./DragHandle";
 import { Icon } from "@/components/common/Icon";
 
 /**
@@ -50,6 +51,12 @@ export function TableRow({
   selected = false,
   onToggleSelect,
   disabledInSelection = false,
+  moveDisabled = false,
+  dragging = false,
+  onDragStart,
+  onMoveByKeyboard,
+  onToggleKeyboardDrag,
+  onCancelKeyboardDrag,
 }: {
   table: TableDto;
   restaurantId: number;
@@ -72,6 +79,12 @@ export function TableRow({
   onToggleSelect?: () => void;
   /** Disabled (already grouped) in selection mode. */
   disabledInSelection?: boolean;
+  moveDisabled?: boolean;
+  dragging?: boolean;
+  onDragStart?: (clientY: number) => void;
+  onMoveByKeyboard?: (delta: -1 | 1) => void;
+  onToggleKeyboardDrag?: () => void;
+  onCancelKeyboardDrag?: () => void;
 }) {
   const { t } = useTranslation();
   const [editing, setEditing] = useState(false);
@@ -289,6 +302,20 @@ export function TableRow({
         {/* Trailing actions: every one is a named pill. The admin runs on tablets, often for
             staff who do not use the app daily, so a bare glyph is not enough of a label. */}
         <View style={styles.rowActions}>
+          {onDragStart && onMoveByKeyboard && (
+            <DragHandle
+              testID={`table-drag-handle-${table.id}`}
+              disabled={moveDisabled}
+              dragging={dragging}
+              onDragStart={onDragStart}
+              onMoveByKeyboard={onMoveByKeyboard}
+              onToggleKeyboardDrag={onToggleKeyboardDrag}
+              onCancelKeyboardDrag={onCancelKeyboardDrag}
+              tooltip={t("admin.settings.tableRow.reorder")}
+              accessibilityLabel={t("admin.settings.tableRow.reorderLabel", { name: tableName })}
+              accessibilityHint={t("admin.settings.tableRow.reorderHint")}
+            />
+          )}
           {!group && (
             <RowTextButton
               testID={`table-link-btn-${table.id}`}

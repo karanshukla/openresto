@@ -1827,7 +1827,10 @@
         "save": "Enregistrer",
         "walkInOnlyChip": "Sans réservation",
         "walkInOnlyLabel": "Sans réservation uniquement",
-        "walkInOnlyHint": "Jamais proposée en ligne. L'équipe et la liste d'attente peuvent toujours y installer des clients."
+        "walkInOnlyHint": "Jamais proposée en ligne. L'équipe et la liste d'attente peuvent toujours y installer des clients.",
+        "reorder": "Réorganiser",
+        "reorderLabel": "Réorganiser {{name}}",
+        "reorderHint": "Faites glisser ou appuyez sur Espace, puis sur les flèches haut et bas, puis à nouveau sur Espace pour réorganiser."
       },
       "sectionBlock": {
         "namedGroupLabel": "{{name}} ({{seats}} places)",
@@ -1840,10 +1843,9 @@
         "cancelRenameLabel": "Annuler le renommage de la section {{name}}",
         "saveNameLabel": "Enregistrer le nom de la section {{name}}",
         "save": "Enregistrer",
-        "moveUpLabel": "Déplacer la section {{name}} vers le haut",
-        "moveUpHint": "Déplace cette section plus tôt dans l'ordre d'affichage",
-        "moveDownLabel": "Déplacer la section {{name}} vers le bas",
-        "moveDownHint": "Déplace cette section plus tard dans l'ordre d'affichage",
+        "reorder": "Réorganiser",
+        "reorderLabel": "Réorganiser la section {{name}}",
+        "reorderHint": "Faites glisser ou appuyez sur Espace, puis sur les flèches haut et bas, puis à nouveau sur Espace pour réorganiser.",
         "edit": "Modifier",
         "renameLabel": "Renommer la section {{name}}",
         "delete": "Supprimer",

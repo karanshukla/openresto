@@ -762,6 +762,20 @@ public class AdminService(
         return reordered;
     }
 
+    public virtual async Task<bool?> ReorderTablesAsync(int sectionId, List<int> tableIds)
+    {
+        bool? reordered = await _tableRepository.ReorderAsync(sectionId, tableIds);
+        if (reordered == true)
+        {
+            Section? section = await _sectionRepository.FindByIdAsync(sectionId);
+            _audit.Describe(AuditActions.SectionReorderTables, AuditTargets.Section,
+                AuditTargets.IdOf(sectionId), restaurantId: section?.RestaurantId,
+                summary: $"Reordered {tableIds.Count} tables");
+        }
+
+        return reordered;
+    }
+
     // ── Restaurants ─────────────────────────────────────────────────────────
 
     public virtual async Task<bool> PauseRestaurantBookingsAsync(int restaurantId, int durationMinutes)
@@ -953,11 +967,12 @@ public class AdminService(
             Id = s.Id,
             Name = s.Name,
             SortOrder = s.SortOrder,
-            Tables = s.Tables.Select(t => new TableDto
+            Tables = s.Tables.OrderBy(t => t.SortOrder).ThenBy(t => t.Id).Select(t => new TableDto
             {
                 Id = t.Id,
                 Name = t.Name,
                 Seats = t.Seats,
+                SortOrder = t.SortOrder,
                 WalkInOnly = t.WalkInOnly,
             }).ToList(),
         }).ToList();

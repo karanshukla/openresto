@@ -268,6 +268,7 @@ public class TableDto
     public int Id { get; set; }
     public string? Name { get; set; }
     public int Seats { get; set; }
+    public int SortOrder { get; set; }
 
     /// <summary>Kept for walk-ins: never offered online, still seatable by staff.</summary>
     public bool WalkInOnly { get; set; }
@@ -301,6 +302,15 @@ public class ReorderSectionsRequest
     /// same set of section IDs the restaurant currently has (no additions/removals here).
     /// </summary>
     public List<int> SectionIds { get; set; } = new();
+}
+
+public class ReorderTablesRequest
+{
+    /// <summary>
+    /// The section's tables, in the desired display order. Must contain exactly the
+    /// same set of table IDs the section currently has (no additions/removals here).
+    /// </summary>
+    public List<int> TableIds { get; set; } = new();
 }
 
 public class DayHoursDto

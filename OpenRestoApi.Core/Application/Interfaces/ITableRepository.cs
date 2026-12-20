@@ -27,6 +27,16 @@ public interface ITableRepository
     /// <summary>Total tables in a restaurant (across all sections) — used by the capacity notification.</summary>
     Task<int> CountByRestaurantAsync(int restaurantId);
 
+    /// <summary>Total tables in a section — used to assign SortOrder to newly added tables.</summary>
+    Task<int> CountBySectionAsync(int sectionId);
+
+    /// <summary>
+    /// Persists a new display order for a section's tables. Returns null when the section does
+    /// not exist, false when <paramref name="tableIds"/> is null, contains duplicates, or does
+    /// not match the section's current tables, and true on success.
+    /// </summary>
+    Task<bool?> ReorderAsync(int sectionId, IReadOnlyList<int> tableIds);
+
     /// <summary>Adds a table.</summary>
     Task AddAsync(Table table);
 

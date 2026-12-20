@@ -47,8 +47,12 @@ test.describe("Admin reorder sections", () => {
     expect(patioBefore).not.toBeNull();
     expect(indoorBefore!.y).toBeLessThan(patioBefore!.y);
 
-    // Click "move down" on the first section block (Indoor) — swaps it with Patio.
-    await page.getByTestId("section-move-down-btn").first().click();
+    // Reorder the first section block (Indoor) downward via keyboard: Space to grab, ArrowDown to move, Space to drop.
+    const handle = page.getByTestId("section-drag-handle").first();
+    await handle.focus();
+    await handle.press("Space");
+    await handle.press("ArrowDown");
+    await handle.press("Space");
 
     // The on-screen order should flip immediately (optimistic UI update after the
     // PATCH resolves): Patio now above Indoor.
@@ -75,25 +79,13 @@ test.describe("Admin reorder sections", () => {
     expect(names).toEqual(["Patio", "Indoor"]);
   });
 
-  test("move-up button is disabled for the first section, move-down disabled for the last", async ({
-    page,
-  }) => {
+  test("drag handles are rendered and focusable for sections", async ({ page }) => {
     await gotoAdminDashboard(page);
     await page.goto("/admin/locations");
-    // /locations hydrates from rate-limited admin fetches; reload (cool-down
-    // first) if the page hasn't rendered within the window.
     await expectVisibleWithReload(page, page.getByText("Sections & tables"), { timeout: 20_000 });
 
-    const moveUpButtons = page.getByTestId("section-move-up-btn");
-    const moveDownButtons = page.getByTestId("section-move-down-btn");
-
-    // react-native-web renders Pressable's `disabled` prop as `aria-disabled="true"`
-    // on a plain <div> (not a native form control), so Playwright's toBeDisabled()
-    // matcher (which only recognizes native disableable elements) doesn't apply —
-    // assert on the aria-disabled attribute directly instead.
-    // Indoor is first → its move-up button must be disabled.
-    await expect(moveUpButtons.first()).toHaveAttribute("aria-disabled", "true");
-    // Patio is last → its move-down button must be disabled.
-    await expect(moveDownButtons.last()).toHaveAttribute("aria-disabled", "true");
+    const handles = page.getByTestId("section-drag-handle");
+    await expect(handles).toHaveCount(2);
+    await expect(handles.first()).toHaveAttribute("role", "button");
   });
 });

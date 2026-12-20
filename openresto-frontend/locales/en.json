@@ -1827,7 +1827,10 @@
         "save": "Save",
         "walkInOnlyChip": "Walk-ins",
         "walkInOnlyLabel": "Walk-ins only",
-        "walkInOnlyHint": "Never offered online. Staff and the waitlist can still seat parties here."
+        "walkInOnlyHint": "Never offered online. Staff and the waitlist can still seat parties here.",
+        "reorder": "Reorder",
+        "reorderLabel": "Reorder {{name}}",
+        "reorderHint": "Drag and drop or press Space, then up and down arrow keys, then Space again to reorder."
       },
       "sectionBlock": {
         "namedGroupLabel": "{{name}} ({{seats}} seats)",
@@ -1840,10 +1843,9 @@
         "cancelRenameLabel": "Cancel renaming {{name}} section",
         "saveNameLabel": "Save {{name}} section name",
         "save": "Save",
-        "moveUpLabel": "Move {{name}} section up",
-        "moveUpHint": "Moves this section earlier in the display order",
-        "moveDownLabel": "Move {{name}} section down",
-        "moveDownHint": "Moves this section later in the display order",
+        "reorder": "Reorder",
+        "reorderLabel": "Reorder {{name}} section",
+        "reorderHint": "Drag and drop or press Space, then up and down arrow keys, then Space again to reorder.",
         "edit": "Edit",
         "renameLabel": "Rename {{name}} section",
         "delete": "Delete",

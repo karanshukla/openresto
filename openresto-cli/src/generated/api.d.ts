@@ -674,6 +674,47 @@ export interface paths {
         };
         trace?: never;
     };
+    "/api/Admin/sections/{sectionId}/tables/reorder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    sectionId: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["ReorderTablesRequest"];
+                    "text/json": components["schemas"]["ReorderTablesRequest"];
+                    "application/*+json": components["schemas"]["ReorderTablesRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        trace?: never;
+    };
     "/api/Admin/restaurants/{restaurantId}/tables": {
         parameters: {
             query?: never;
@@ -5664,6 +5705,13 @@ export interface components {
              */
             sectionIds?: (number | string)[];
         };
+        ReorderTablesRequest: {
+            /**
+             * @description The section's tables, in the desired display order. Must contain exactly the
+             *     same set of table IDs the section currently has (no additions/removals here).
+             */
+            tableIds?: (number | string)[];
+        };
         ResetPasswordRequest: {
             resetToken?: string;
             newPassword?: string;
@@ -5789,6 +5837,8 @@ export interface components {
             name?: null | string;
             /** Format: int32 */
             seats?: number | string;
+            /** Format: int32 */
+            sortOrder?: number | string;
             /** @description Kept for walk-ins: never offered online, still seatable by staff. */
             walkInOnly?: boolean;
         };
