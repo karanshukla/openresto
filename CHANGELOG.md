@@ -10,6 +10,8 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+## [2.9.0] - 2026-12-21
+
 ### Added
 
 - Outbound Webhook (`outbound-webhook`) listed in the built-in plugin catalog alongside Receipt Printer and POS Sync, and `cancelledAt` (UTC) added to booking webhook/plugin event payloads. ([#459](https://github.com/karanshukla/openresto/issues/459))
