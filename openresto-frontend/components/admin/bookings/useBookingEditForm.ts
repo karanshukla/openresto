@@ -45,6 +45,7 @@ export function useBookingEditForm({
   const [editSectionId, setEditSectionId] = useState<number | null>(null);
   const [editRestaurantId, setEditRestaurantId] = useState<number | null>(null);
   const [editLoading, setEditLoading] = useState(false);
+  const [capacityWarning, setCapacityWarning] = useState<string | null>(null);
 
   const syncEditDateTime = (b: BookingDetailDto, list: RestaurantDto[]) => {
     const restaurant = list.find((r) => r.id === b.restaurantId);
@@ -124,6 +125,8 @@ export function useBookingEditForm({
     }
   };
 
+  const currentRestaurant = restaurantList.find((r) => r.id === editRestaurantId);
+
   const handleSaveEdit = async () => {
     if (!booking || loadingRestaurants) return;
     const seats = parseInt(editSeats, 10);
@@ -135,26 +138,29 @@ export function useBookingEditForm({
       onError(t("admin.bookings.detail.dateTimeRequired"));
       return;
     }
+    const currentTable = currentRestaurant?.sections
+      .flatMap((s) => s.tables)
+      .find((tbl) => tbl.id === editTableId);
+    if (currentTable && seats > currentTable.seats) {
+      setCapacityWarning(
+        t("admin.bookings.newBookingModal.overCapacityMessage", {
+          tableSeats: t("booking.form.seatsCount", { count: currentTable.seats }),
+          guests: t("booking.form.partySize", { count: seats }),
+        })
+      );
+      return;
+    }
+    await saveEdit(booking, seats);
+  };
+
+  const confirmOverCapacity = async () => {
+    setCapacityWarning(null);
+    if (booking) await saveEdit(booking, parseInt(editSeats, 10));
+  };
+
+  const saveEdit = async (target: BookingDetailDto, seats: number) => {
     setEditLoading(true);
     try {
-      const currentRestaurant = restaurantList.find((r) => r.id === editRestaurantId);
-      const currentTable = currentRestaurant?.sections
-        .flatMap((s) => s.tables)
-        .find((tbl) => tbl.id === editTableId);
-
-      if (currentTable && seats > currentTable.seats) {
-        const confirmed = window.confirm(
-          t("booking.form.oversizeConfirm", {
-            tableSeats: t("booking.form.seatsCount", { count: currentTable.seats }),
-            guests: t("booking.form.partySize", { count: seats }),
-          })
-        );
-        if (!confirmed) {
-          setEditLoading(false);
-          return;
-        }
-      }
-
       const slotDateTime = ServiceDateTime.fromService(
         editDate,
         editTime,
@@ -173,8 +179,8 @@ export function useBookingEditForm({
         specialRequests: editSpecialRequests.trim(),
       };
 
-      const movedFrom = booking.date;
-      const updated = await adminUpdateBookingFull(booking.id, updateData);
+      const movedFrom = target.date;
+      const updated = await adminUpdateBookingFull(target.id, updateData);
       setEditing(false);
       onSaved(updated, movedFrom);
     } catch (err) {
@@ -248,5 +254,8 @@ export function useBookingEditForm({
     handleStartEdit,
     handleCancelEdit,
     handleSaveEdit,
+    capacityWarning,
+    confirmOverCapacity,
+    dismissCapacityWarning: () => setCapacityWarning(null),
   };
 }
