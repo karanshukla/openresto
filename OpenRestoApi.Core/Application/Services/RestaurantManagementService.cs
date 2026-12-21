@@ -50,6 +50,11 @@ public class RestaurantManagementService(
         return parsed;
     }
 
+    private static string RequireTime(string value, string field)
+        => OpeningHours.IsValidTime(value)
+            ? value
+            : throw new ValidationException($"{field} must be a valid HH:mm value (00:00–23:59).") { Code = ErrorCodes.RestaurantOpenHoursTimeInvalid };
+
     // ── Restaurants ─────────────────────────────────────────────────────────
 
     /// <summary>Sets a location's card-hold or deposit policy; it takes effect on the next online booking.</summary>
@@ -192,12 +197,12 @@ public class RestaurantManagementService(
         }
         if (req.OpenTime != null)
         {
-            r.OpenTime = req.OpenTime;
+            r.OpenTime = RequireTime(req.OpenTime, "OpenTime");
         }
 
         if (req.CloseTime != null)
         {
-            r.CloseTime = req.CloseTime;
+            r.CloseTime = RequireTime(req.CloseTime, "CloseTime");
         }
 
         if (req.OpenDays != null)
@@ -217,6 +222,11 @@ public class RestaurantManagementService(
 
         if (req.Timezone != null)
         {
+            if (string.IsNullOrWhiteSpace(req.Timezone))
+            {
+                throw new ValidationException("Timezone can't be blank.") { Code = ErrorCodes.RestaurantTimezoneRequired };
+            }
+
             r.Timezone = req.Timezone;
         }
 

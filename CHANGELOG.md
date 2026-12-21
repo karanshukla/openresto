@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Fixed
+
+- Updating a location with a blank or invalid `openTime` or `closeTime`, or a blank `timezone`, returns 400. They used to be saved as sent. ([#657](https://github.com/karanshukla/openresto/issues/657))
+
 ## [2.9.0] - 2026-12-21
 
 ### Added

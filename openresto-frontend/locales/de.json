@@ -504,6 +504,7 @@
       "not_found": "Ungültiges Restaurant.",
       "open_hours_day_invalid": "OpenHours-Einträge müssen ISO-Tagesnummern von 1 (Montag) bis 7 (Sonntag) verwenden.",
       "open_hours_duplicate_day": "OpenHours enthält mehr als einen Eintrag für Tag {{day}}.",
+      "timezone_required": "Die Zeitzone darf nicht leer sein.",
       "open_hours_time_invalid": "OpenHours-Zeiten müssen gültige HH:mm-Werte sein (00:00–23:59).",
       "oversize_cap_invalid": "MaxTableOversizeSeats muss null oder größer sein – oder null, um die Begrenzung zu deaktivieren.",
       "section_ids_mismatch": "sectionIds muss genau die aktuellen Bereiche des Restaurants enthalten, ohne Duplikate.",
