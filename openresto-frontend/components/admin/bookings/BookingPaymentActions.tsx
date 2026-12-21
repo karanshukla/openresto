@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
@@ -5,8 +6,8 @@ import type { BookingPaymentDto } from "@/api/bookings";
 import { ThemedText } from "@/components/themed-text";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
+import ConfirmModal from "@/components/common/ConfirmModal";
 import { Icon } from "@/components/common/Icon";
-import { confirm } from "@/utils/confirm";
 import { formatMoney } from "@/utils/payment";
 import { bookingDetailStyles as styles } from "./booking-detail.styles";
 
@@ -61,15 +62,13 @@ export function BookingPaymentActions({
   const amount = formatMoney(payment.amount, payment.currency);
   const isDeposit = payment.mode === "Deposit";
 
-  const charge = async () => {
-    if (await confirm(t("admin.bookings.detail.payment.confirmCharge", { amount }))) onCharge();
-  };
-  const release = async () => {
-    const message = isDeposit
-      ? t("admin.bookings.detail.payment.confirmRefund", { amount })
-      : t("admin.bookings.detail.payment.confirmWaive");
-    if (await confirm(message)) onRelease();
-  };
+  const [confirming, setConfirming] = useState<"charge" | "release" | null>(null);
+  const stopConfirming = () => setConfirming(null);
+
+  const chargeLabel = t("admin.bookings.detail.payment.charge", { amount });
+  const releaseLabel = isDeposit
+    ? t("admin.bookings.detail.payment.refund")
+    : t("admin.bookings.detail.payment.waive");
 
   return (
     <View style={[styles.section, { borderColor }]} testID="payment-section">
@@ -85,19 +84,54 @@ export function BookingPaymentActions({
       {(payment.canCharge || payment.canRelease) && (
         <ButtonRow align="start">
           {payment.canRelease && (
-            <Button variant="secondary" tone="neutral" size="md" onPress={release} disabled={busy}>
-              {isDeposit
-                ? t("admin.bookings.detail.payment.refund")
-                : t("admin.bookings.detail.payment.waive")}
+            <Button
+              variant="secondary"
+              tone="neutral"
+              size="md"
+              onPress={() => setConfirming("release")}
+              disabled={busy}
+            >
+              {releaseLabel}
             </Button>
           )}
           {payment.canCharge && (
-            <Button size="md" onPress={charge} disabled={busy} loading={busy}>
-              {t("admin.bookings.detail.payment.charge", { amount })}
+            <Button
+              size="md"
+              onPress={() => setConfirming("charge")}
+              disabled={busy}
+              loading={busy}
+            >
+              {chargeLabel}
             </Button>
           )}
         </ButtonRow>
       )}
+
+      <ConfirmModal
+        visible={confirming === "charge"}
+        title={chargeLabel}
+        message={t("admin.bookings.detail.payment.confirmCharge", { amount })}
+        onConfirm={() => {
+          stopConfirming();
+          onCharge();
+        }}
+        onCancel={stopConfirming}
+      />
+
+      <ConfirmModal
+        visible={confirming === "release"}
+        title={releaseLabel}
+        message={
+          isDeposit
+            ? t("admin.bookings.detail.payment.confirmRefund", { amount })
+            : t("admin.bookings.detail.payment.confirmWaive")
+        }
+        onConfirm={() => {
+          stopConfirming();
+          onRelease();
+        }}
+        onCancel={stopConfirming}
+      />
     </View>
   );
 }

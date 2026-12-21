@@ -12,6 +12,7 @@ How each feature behaves, its API fields and its error codes are in
 
 ### Changed
 
+- Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))
 - `PUT /api/restaurants/{id}` leaves a setting alone when the request omits it or sends `null`. The address, `maxTableOversizeSeats`, `maxCoversPerSlot` and the four online booking limits used to be cleared. **API clients that cleared one by sending `null`** now need `address: ""`, or `clearMaxTableOversizeSeats`, `clearMaxCoversPerSlot`, `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize` set to `true`. ([#657](https://github.com/karanshukla/openresto/issues/657))
 
 ### Fixed
