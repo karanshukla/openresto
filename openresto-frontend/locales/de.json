@@ -1011,7 +1011,8 @@
         "namePlaceholder": "Vollständiger Name",
         "specialRequestsPlaceholder": "Ernährungsbedürfnisse, Anlass, Notizen",
         "tableOptionLabel": "{{name}} ({{seats}})",
-        "tableFallbackName": "Tisch {{id}}"
+        "tableFallbackName": "Tisch {{id}}",
+        "durationLabel": "Dauer"
       },
       "detail": {
         "heading": "Buchungsdetails",

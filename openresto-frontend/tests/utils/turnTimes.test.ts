@@ -1,4 +1,4 @@
-import { hasDuplicateTurnTimes, turnTimeRanges } from "@/utils/turnTimes";
+import { defaultDurationFor, hasDuplicateTurnTimes, turnTimeRanges } from "@/utils/turnTimes";
 
 describe("turnTimeRanges", () => {
   it("stops each rule one seat below the next", () => {
@@ -39,5 +39,30 @@ describe("hasDuplicateTurnTimes", () => {
         { minSeats: 4, minutes: 120 },
       ])
     ).toBe(false);
+  });
+});
+
+describe("defaultDurationFor", () => {
+  const restaurant = {
+    defaultBookingDurationMinutes: 90,
+    turnTimes: [
+      { minSeats: 2, minutes: 60 },
+      { minSeats: 5, minutes: 120 },
+    ],
+  };
+
+  it("uses the rule with the largest minSeats at or below the party size", () => {
+    expect(defaultDurationFor(restaurant, 2)).toBe(60);
+    expect(defaultDurationFor(restaurant, 4)).toBe(60);
+    expect(defaultDurationFor(restaurant, 5)).toBe(120);
+    expect(defaultDurationFor(restaurant, 8)).toBe(120);
+  });
+
+  it("falls back to the restaurant default below every rule", () => {
+    expect(defaultDurationFor(restaurant, 1)).toBe(90);
+  });
+
+  it("falls back to 60 when no restaurant or default duration is provided", () => {
+    expect(defaultDurationFor(undefined, 2)).toBe(60);
   });
 });

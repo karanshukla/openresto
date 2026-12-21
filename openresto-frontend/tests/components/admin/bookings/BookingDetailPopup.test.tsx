@@ -50,6 +50,7 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
     handleSectionChange,
     setEditTableId,
     setEditSeats,
+    setEditDurationMinutes,
     setEditDate,
     setEditTime,
     editDate,
@@ -59,6 +60,7 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
     handleSectionChange: (v: string | number) => void;
     setEditTableId: (id: number) => void;
     setEditSeats: (s: string) => void;
+    setEditDurationMinutes: (m: number) => void;
     setEditDate: (d: string) => void;
     setEditTime: (t: string) => void;
     editDate: string;
@@ -81,6 +83,9 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
         </Pressable>
         <Pressable testID="change-seats-btn" onPress={() => setEditSeats("4")}>
           <Text>Change Seats</Text>
+        </Pressable>
+        <Pressable testID="change-duration-btn" onPress={() => setEditDurationMinutes(90)}>
+          <Text>Change Duration</Text>
         </Pressable>
         <Pressable testID="set-invalid-seats-btn" onPress={() => setEditSeats("abc")}>
           <Text>Set Invalid Seats</Text>
@@ -664,6 +669,28 @@ describe("BookingDetailPopup", () => {
     await waitFor(() => {
       expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    { name: "omits the duration when staff left it alone", pick: false, sent: undefined },
+    { name: "sends the duration staff picked", pick: true, sent: 90 },
+  ])("$name on a sitting finished early", async ({ pick, sent }) => {
+    const finishedEarly = {
+      ...mockBooking,
+      endTime: new Date(Date.parse(mockBooking.date) + 10_000).toISOString(),
+    };
+    (adminApi.getAdminBooking as jest.Mock).mockResolvedValue(finishedEarly);
+    (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue(finishedEarly);
+    render(<BookingDetailPopup {...baseProps} />);
+    fireEvent.press(await screen.findByText("Edit"));
+    await screen.findByText("Save Changes");
+    if (pick) fireEvent.press(screen.getByTestId("change-duration-btn"));
+    await act(async () => {
+      fireEvent.press(screen.getByText("Save Changes"));
+    });
+    await waitFor(() => expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled());
+    const payload = (adminApi.adminUpdateBookingFull as jest.Mock).mock.calls[0][1];
+    expect(payload.durationMinutes).toBe(sent);
   });
 
   it("shows error when handleSaveEdit fails", async () => {

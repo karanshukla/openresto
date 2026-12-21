@@ -7,6 +7,19 @@ import {
 } from "@/api/admin";
 import { fetchRestaurants, type RestaurantDto, type SectionDto } from "@/api/restaurants";
 import { ServiceDateTime } from "@/utils/serviceDateTime";
+import {
+  DURATION_OPTIONS,
+  formatDurationLabel,
+} from "@/components/admin/settings/restaurantInfoHelpers";
+import { defaultDurationFor } from "@/utils/turnTimes";
+
+function bookingDurationMinutes(b: BookingDetailDto, restaurant?: RestaurantDto): number {
+  if (b.endTime) {
+    const mins = Math.round((new Date(b.endTime).getTime() - new Date(b.date).getTime()) / 60000);
+    if (mins > 0) return mins;
+  }
+  return defaultDurationFor(restaurant, b.seats);
+}
 
 export function useBookingEditForm({
   booking,
@@ -22,6 +35,7 @@ export function useBookingEditForm({
   const [restaurants, setRestaurants] = useState<RestaurantDto[] | null>(null);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const [editSeats, setEditSeats] = useState("1");
+  const [pickedDurationMinutes, setPickedDurationMinutes] = useState<number | null>(null);
   const [editEmail, setEditEmail] = useState("");
   const [editCustomerName, setEditCustomerName] = useState("");
   const [editSpecialRequests, setEditSpecialRequests] = useState("");
@@ -45,6 +59,7 @@ export function useBookingEditForm({
 
   const resetFromBooking = (b: BookingDetailDto, list: RestaurantDto[] = []) => {
     setEditSeats(String(b.seats));
+    setPickedDurationMinutes(null);
     setEditEmail(b.customerEmail ?? "");
     setEditCustomerName(b.customerName ?? "");
     setEditSpecialRequests(b.specialRequests ?? "");
@@ -96,8 +111,8 @@ export function useBookingEditForm({
   };
 
   const handleStartEdit = () => {
-    if (booking && restaurants !== null) {
-      syncEditDateTime(booking, restaurants);
+    if (booking) {
+      resetFromBooking(booking, restaurantList);
     }
     setEditing(true);
   };
@@ -152,6 +167,7 @@ export function useBookingEditForm({
         tableId: editTableId ?? undefined,
         date: slotDateTime.toUtcIso(),
         seats,
+        durationMinutes: pickedDurationMinutes ?? undefined,
         customerEmail: editEmail.trim(),
         customerName: editCustomerName.trim(),
         specialRequests: editSpecialRequests.trim(),
@@ -182,6 +198,20 @@ export function useBookingEditForm({
     label: t("booking.form.partySize", { count: i + 1 }),
     value: i + 1,
   }));
+  const editDurationMinutes =
+    pickedDurationMinutes ??
+    (booking
+      ? bookingDurationMinutes(
+          booking,
+          restaurantList.find((r) => r.id === booking.restaurantId)
+        )
+      : 60);
+  const durationOptions = DURATION_OPTIONS.some((o) => o.value === editDurationMinutes)
+    ? DURATION_OPTIONS
+    : [
+        ...DURATION_OPTIONS,
+        { value: editDurationMinutes, label: formatDurationLabel(editDurationMinutes) },
+      ].sort((a, b) => Number(a.value) - Number(b.value));
 
   return {
     editing,
@@ -189,6 +219,8 @@ export function useBookingEditForm({
     loadingRestaurants,
     editSeats,
     setEditSeats,
+    editDurationMinutes,
+    setEditDurationMinutes: setPickedDurationMinutes,
     editEmail,
     setEditEmail,
     editCustomerName,
@@ -209,6 +241,7 @@ export function useBookingEditForm({
     sectionOptions,
     tableOptions,
     seatOptions,
+    durationOptions,
     resetFromBooking,
     handleRestaurantChange,
     handleSectionChange,

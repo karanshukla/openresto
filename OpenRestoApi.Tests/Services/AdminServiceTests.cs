@@ -877,6 +877,27 @@ public partial class AdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task CreateBookingAsync_UsesDurationMinutesOverride_WhenProvided()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        await _db.SaveChangesAsync();
+        DateTime start = new DateTime(2026, 6, 1, 18, 0, 0, DateTimeKind.Utc);
+
+        BookingDetailDto result = await svc.CreateBookingAsync(new AdminCreateBookingRequest
+        {
+            RestaurantId = 1,
+            SectionId = 1,
+            TableId = 1,
+            Date = start,
+            Seats = 2,
+            DurationMinutes = 75,
+        });
+
+        Assert.Equal(start.AddMinutes(75), result.EndTime);
+    }
+
+    [Fact]
     public async Task ExtendBookingAsync_FallsBackToSixtyMinutes_WhenRestaurantNoLongerExists()
     {
         // ExtendBookingAsync fetches the booking via FindByIdAsync (no eager-loaded Restaurant
@@ -1059,6 +1080,54 @@ public partial class AdminServiceTests : IDisposable
 
         Assert.NotNull(result);
         Assert.Null(result!.SpecialRequests);
+    }
+
+    [Fact]
+    public async Task AdminUpdateBookingAsync_UpdatesEndTime_WhenDurationMinutesProvided()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime start = new DateTime(2026, 6, 1, 18, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = start.AddMinutes(90), BookingRef = "B1" });
+        await _db.SaveChangesAsync();
+
+        BookingDetailDto? result = await svc.AdminUpdateBookingAsync(1, new AdminUpdateBookingRequest { DurationMinutes = 45 });
+
+        Assert.NotNull(result);
+        Assert.Equal(start.AddMinutes(45), result!.EndTime);
+    }
+
+    [Fact]
+    public async Task AdminUpdateBookingAsync_RejectsExtendingIntoAnotherBooking()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime start = new DateTime(2026, 6, 1, 18, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.AddRange(
+            new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = start.AddMinutes(60), BookingRef = "B1" },
+            new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start.AddMinutes(60), EndTime = start.AddMinutes(120), BookingRef = "B2" });
+        await _db.SaveChangesAsync();
+
+        var ex = await Assert.ThrowsAsync<BusinessRuleException>(
+            () => svc.AdminUpdateBookingAsync(1, new AdminUpdateBookingRequest { DurationMinutes = 90 }));
+        Assert.Equal(ErrorCodes.BookingMoveConflict, ex.Code);
+    }
+
+    [Fact]
+    public async Task AdminUpdateBookingAsync_AllowsShorteningEvenWhenAnotherBookingOverlaps()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime start = new DateTime(2026, 6, 1, 18, 0, 0, DateTimeKind.Utc);
+        _db.Bookings.AddRange(
+            new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = start.AddMinutes(90), BookingRef = "B1" },
+            new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start.AddMinutes(60), EndTime = start.AddMinutes(120), BookingRef = "B2" });
+        await _db.SaveChangesAsync();
+
+        BookingDetailDto? result = await svc.AdminUpdateBookingAsync(1, new AdminUpdateBookingRequest { DurationMinutes = 60 });
+
+        Assert.NotNull(result);
+        Assert.Equal(start.AddMinutes(60), result!.EndTime);
     }
 
     [Fact]

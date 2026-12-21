@@ -28,3 +28,20 @@ export function turnTimeRanges(rules: TurnTimeDto[]): TurnTimeRange[] {
 export function hasDuplicateTurnTimes(rules: TurnTimeDto[]): boolean {
   return new Set(rules.map((r) => r.minSeats)).size !== rules.length;
 }
+
+/**
+ * Default booking length in minutes for a party size, mirroring `BookingDuration.For` on the
+ * server: picks the rule with the largest `minSeats` at or below `seats`, else falls back to
+ * `defaultBookingDurationMinutes` (or 60).
+ */
+export function defaultDurationFor(
+  restaurant: { turnTimes?: TurnTimeDto[]; defaultBookingDurationMinutes?: number } | undefined,
+  seats: number
+): number {
+  const rules = restaurant?.turnTimes ?? [];
+  const matching = [...rules]
+    .filter((r) => r.minSeats <= seats)
+    .sort((a, b) => a.minSeats - b.minSeats)
+    .at(-1);
+  return matching?.minutes ?? restaurant?.defaultBookingDurationMinutes ?? 60;
+}

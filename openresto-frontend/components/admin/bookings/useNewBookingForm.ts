@@ -5,6 +5,8 @@ import { fetchRestaurants, type RestaurantDto, type SectionDto } from "@/api/res
 import { isoDate } from "@/utils/formatters";
 import { bookingTimePickerBounds, getHoursForDate } from "@/utils/openingHours";
 import { ServiceDateTime } from "@/utils/serviceDateTime";
+import { defaultDurationFor } from "@/utils/turnTimes";
+import { DURATION_OPTIONS } from "@/components/admin/settings/restaurantInfoHelpers";
 import { isValidEmail } from "@/utils/validation";
 import {
   initialTimeForDate,
@@ -40,6 +42,7 @@ export function useNewBookingForm({
   const [date, setDate] = useState(() => initialDate || todayDate());
   const [time, setTime] = useState(() => nextSlotFrom(new Date()));
   const [seats, setSeats] = useState(2);
+  const [durationOverride, setDurationOverride] = useState<number | undefined>();
   const [email, setEmail] = useState("");
   const [guestName, setGuestName] = useState("");
   const [specialRequests, setSpecialRequests] = useState("");
@@ -105,6 +108,7 @@ export function useNewBookingForm({
       setGuestName("");
       setSpecialRequests("");
       setSeats(2);
+      setDurationOverride(undefined);
       setDate(todayDate());
     }
   }, [visible]);
@@ -116,10 +120,16 @@ export function useNewBookingForm({
 
   const handleRestaurantChange = (id: string | number) => {
     setRestaurantId(id as number);
+    setDurationOverride(undefined);
     const r = restaurants.find((x) => x.id === id);
     const sec = r?.sections[0];
     setSectionId(sec?.id);
     setTableId(sec?.tables[0]?.id);
+  };
+
+  const handleSeatsChange = (value: number) => {
+    setSeats(value);
+    setDurationOverride(undefined);
   };
 
   const handleSectionChange = (id: string | number) => {
@@ -138,6 +148,8 @@ export function useNewBookingForm({
       setTime(initialTimeForDate(selectedRestaurant ?? {}, newDate));
     }
   };
+
+  const durationMinutes = durationOverride ?? defaultDurationFor(selectedRestaurant, seats);
 
   const emailTrimmed = email.trim();
   const isValid =
@@ -167,6 +179,7 @@ export function useNewBookingForm({
         customerName: guestName.trim() || undefined,
         seats,
         specialRequests: specialRequests.trim() || undefined,
+        durationMinutes,
       });
       if (result) {
         onCreated(result.id);
@@ -239,7 +252,10 @@ export function useNewBookingForm({
     time,
     setTime,
     seats,
-    setSeats,
+    setSeats: handleSeatsChange,
+    durationMinutes,
+    setDurationMinutes: setDurationOverride,
+    durationOptions: DURATION_OPTIONS,
     email,
     setEmail,
     guestName,

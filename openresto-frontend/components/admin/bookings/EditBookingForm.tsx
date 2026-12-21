@@ -27,10 +27,12 @@ interface EditBookingFormProps {
   sectionOptions: { label: string; value: number }[];
   tableOptions: { label: string; value: number }[];
   seatOptions: { label: string; value: number }[];
+  durationOptions: { label: string; value: string | number }[];
   editRestaurantId: number | null;
   editSectionId: number | null;
   editTableId: number | null;
   editSeats: string;
+  editDurationMinutes: number;
   editEmail: string;
   editCustomerName: string;
   editSpecialRequests: string;
@@ -39,6 +41,7 @@ interface EditBookingFormProps {
   selectedRestaurant: RestaurantDto | null;
   setEditTableId: (id: number) => void;
   setEditSeats: (s: string) => void;
+  setEditDurationMinutes: (m: number) => void;
   setEditEmail: (e: string) => void;
   setEditCustomerName: (n: string) => void;
   setEditSpecialRequests: (s: string) => void;
@@ -55,10 +58,12 @@ export function EditBookingForm({
   sectionOptions,
   tableOptions,
   seatOptions,
+  durationOptions,
   editRestaurantId,
   editSectionId,
   editTableId,
   editSeats,
+  editDurationMinutes,
   editEmail,
   editCustomerName,
   editSpecialRequests,
@@ -67,6 +72,7 @@ export function EditBookingForm({
   selectedRestaurant,
   setEditTableId,
   setEditSeats,
+  setEditDurationMinutes,
   setEditEmail,
   setEditCustomerName,
   setEditSpecialRequests,
@@ -164,13 +170,11 @@ export function EditBookingForm({
               />
             </View>
             <View style={styles.fieldHalf}>
-              <ThemedText style={styles.label}>{t("admin.bookings.form.guestEmail")}</ThemedText>
-              <Input
-                placeholder={t("admin.bookings.form.emailPlaceholder")}
-                value={editEmail}
-                onChangeText={setEditEmail}
-                keyboardType="email-address"
-                autoCapitalize="none"
+              <ThemedText style={styles.label}>{t("admin.bookings.form.durationLabel")}</ThemedText>
+              <Select
+                selectedValue={editDurationMinutes}
+                onSelect={(v) => setEditDurationMinutes(Number(v))}
+                options={durationOptions}
               />
             </View>
           </View>
@@ -183,6 +187,16 @@ export function EditBookingForm({
                 value={editCustomerName}
                 onChangeText={setEditCustomerName}
                 autoCapitalize="words"
+              />
+            </View>
+            <View style={styles.fieldHalf}>
+              <ThemedText style={styles.label}>{t("admin.bookings.form.guestEmail")}</ThemedText>
+              <Input
+                placeholder={t("admin.bookings.form.emailPlaceholder")}
+                value={editEmail}
+                onChangeText={setEditEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
               />
             </View>
           </View>
