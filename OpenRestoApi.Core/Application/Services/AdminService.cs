@@ -42,7 +42,8 @@ public class AdminService(
     IAuditScope? audit = null,
     ICurrentUserService? currentUser = null,
     IPluginEventPublisher? pluginEvents = null,
-    BookingPaymentService? payments = null)
+    BookingPaymentService? payments = null,
+    IPluginRepository? plugins = null)
 {
     /// <summary>
     /// Castle's generated proxy constructors drop default values, so a Moq class mock reaches only
@@ -75,6 +76,7 @@ public class AdminService(
     private readonly BrandService? _brandService = brandService;
     private readonly INotificationQueue? _notificationQueue = notificationQueue;
     private readonly BookingPaymentService? _payments = payments;
+    private readonly IPluginRepository? _plugins = plugins;
 
     public virtual async Task<AdminOverviewDto> GetOverviewAsync()
     {
@@ -956,6 +958,7 @@ public class AdminService(
         return await _restaurantRepository.GetDeletePreviewAsync(id, DateTime.UtcNow);
     }
 
+    /// <seealso>PluginsControllerTests.DeletingALocation_RevokesTheKeysOfItsPlugins</seealso>
     public virtual async Task<bool> DeleteRestaurantAsync(int id)
     {
         Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(id);
@@ -977,12 +980,30 @@ public class AdminService(
         // in a single SaveChanges — faithful to the original ".Where(b => b.RestaurantId == id)" semantics.
         List<Booking> bookings = (await _bookingRepository.GetBookingsByRestaurantIdAsync(id)).ToList();
         _bookingRepository.RemoveRange(bookings);
+        await RevokePluginKeysAsync(id);
         _restaurantRepository.Remove(restaurant);
         await _restaurantRepository.SaveChangesAsync();
 
         DescribeRestaurant(AuditActions.RestaurantDelete, restaurant,
             $"Permanently deleted the location \"{restaurant.Name}\" and its {bookings.Count} bookings");
         return true;
+    }
+
+    /// <summary>Deleting a location cascades to its plugins but not to their API keys, which are revoked instead.</summary>
+    private async Task RevokePluginKeysAsync(int restaurantId)
+    {
+        if (_plugins is null)
+        {
+            return;
+        }
+
+        foreach (Plugin plugin in (await _plugins.GetAllAsync(restaurantId)).Where(p => p.RestaurantId == restaurantId))
+        {
+            if (plugin.ApiKey is AdminApiKey key)
+            {
+                key.RevokedAt ??= DateTime.UtcNow;
+            }
+        }
     }
 
     // ── Tables ──────────────────────────────────────────────────────────────

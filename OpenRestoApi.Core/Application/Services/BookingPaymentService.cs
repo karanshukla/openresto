@@ -119,8 +119,8 @@ public class BookingPaymentService(
 
             return webhook.Kind switch
             {
-                PaymentWebhookKind.CheckoutCompleted => await ConfirmAsync(booking, payment, sessionId),
-                PaymentWebhookKind.CheckoutExpired => await AbandonAsync(booking),
+                PaymentWebhookKind.CheckoutCompleted => await ConfirmIfPaidAsync(booking, payment),
+                PaymentWebhookKind.CheckoutExpired => await AbandonAsync(booking, payment),
                 _ => null,
             };
         }
@@ -130,9 +130,12 @@ public class BookingPaymentService(
         }
     }
 
-    private async Task<Booking?> ConfirmAsync(Booking booking, BookingPayment payment, string sessionId)
+    /// <summary>Records a checkout Stripe says was completed. Returns the booking when that confirms it.</summary>
+    private async Task<Booking?> ConfirmIfPaidAsync(Booking booking, BookingPayment payment)
     {
-        CompletedCheckout? completed = await gateway.GetCompletedCheckoutAsync(sessionId);
+        CompletedCheckout? completed = payment.CheckoutSessionId is string sessionId
+            ? await gateway.GetCompletedCheckoutAsync(sessionId)
+            : null;
         if (completed is null)
         {
             return null;
@@ -144,30 +147,73 @@ public class BookingPaymentService(
         payment.CheckoutUrl = null;
         payment.UpdatedAt = clock.UtcNow;
         await payments.SaveChangesAsync();
+
+        if (booking.CancelledAt is DateTime cancelledAt)
+        {
+            await ReturnUnlessLateAsync(booking, payment, cancelledAt);
+            return null;
+        }
+
         return booking;
     }
 
-    private async Task<Booking?> AbandonAsync(Booking booking)
+    /// <summary>Drops a booking that was never paid for. One already cancelled stays on record.</summary>
+    private async Task<Booking?> AbandonAsync(Booking booking, BookingPayment payment)
     {
-        await payments.DeleteBookingAsync(booking);
+        if (!booking.IsCancelled)
+        {
+            await payments.DeleteBookingAsync(booking);
+            return null;
+        }
+
+        payment.State = BookingPaymentState.Released;
+        payment.CheckoutUrl = null;
+        payment.UpdatedAt = clock.UtcNow;
+        await payments.SaveChangesAsync();
         return null;
     }
 
-    /// <summary>Deletes bookings whose guest left Checkout and whose expiry webhook never came.</summary>
+    /// <summary>
+    /// Settles a pending payment without waiting for its webhook. Expiring comes first: afterwards
+    /// the guest can no longer pay, so what Stripe reports is final.
+    /// </summary>
+    private async Task<Booking?> CloseCheckoutAsync(Booking booking, BookingPayment payment)
+    {
+        await TryExpireCheckoutAsync(payment);
+        Booking? confirmed = await ConfirmIfPaidAsync(booking, payment);
+        return payment.State == BookingPaymentState.Pending ? await AbandonAsync(booking, payment) : confirmed;
+    }
+
+    /// <summary>
+    /// Settles bookings whose Checkout webhook never came: unpaid ones are deleted, and paid ones are
+    /// confirmed and returned for the caller to announce. One Stripe can't answer for waits for the next pass.
+    /// </summary>
     /// <seealso>BookingServiceTests.ExpireAbandonedAsync_DeletesOnlyBookingsPastTheWindow</seealso>
-    public async Task<int> ExpireAbandonedAsync()
+    /// <seealso>BookingServiceTests.SweepAbandonedPaymentsAsync_ConfirmsAPaidBooking_WhoseWebhookNeverCame</seealso>
+    /// <seealso>BookingServiceTests.ExpireAbandonedAsync_KeepsTheBooking_WhenStripeCannotBeReached</seealso>
+    public async Task<List<Booking>> ExpireAbandonedAsync()
     {
         await _gate.WaitAsync();
         try
         {
             List<Booking> abandoned = await payments.GetAbandonedAsync(clock.UtcNow - AbandonedAfter);
+            List<Booking> confirmed = [];
             foreach (Booking booking in abandoned)
             {
-                await TryExpireCheckoutAsync(booking.Payment!);
-                await payments.DeleteBookingAsync(booking);
+                try
+                {
+                    if (await CloseCheckoutAsync(booking, booking.Payment!) is Booking paid)
+                    {
+                        confirmed.Add(paid);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Could not settle the abandoned checkout for booking {BookingRef}", booking.BookingRef);
+                }
             }
 
-            return abandoned.Count;
+            return confirmed;
         }
         finally
         {
@@ -183,6 +229,8 @@ public class BookingPaymentService(
     /// <seealso>BookingServiceTests.SettleCancellationAsync_RefundsADeposit_BeforeTheCutoff</seealso>
     /// <seealso>BookingServiceTests.SettleCancellationAsync_KeepsADeposit_InsideTheCutoff</seealso>
     /// <seealso>BookingServiceTests.SettleCancellationAsync_ReleasesACardHold_BeforeTheCutoff</seealso>
+    /// <seealso>BookingServiceTests.SettleCancellationAsync_RefundsADeposit_PaidBeforeItsWebhookCame</seealso>
+    /// <seealso>BookingServiceTests.SettleCancellationAsync_LeavesThePaymentToTheSweep_WhenStripeCannotBeReached</seealso>
     public async Task SettleCancellationAsync(Booking booking)
     {
         if (booking.Payment is not BookingPayment payment || booking.CancelledAt is not DateTime cancelledAt)
@@ -193,36 +241,48 @@ public class BookingPaymentService(
         await _gate.WaitAsync();
         try
         {
-            if (payment.State == BookingPaymentState.Pending)
+            if (payment.State != BookingPaymentState.Pending)
             {
-                await TryExpireCheckoutAsync(payment);
-                payment.State = BookingPaymentState.Released;
-                payment.CheckoutUrl = null;
-            }
-            else if (!payment.IsLateCancellation(booking.Date, cancelledAt))
-            {
-                try
-                {
-                    await ReturnAsync(payment);
-                }
-                catch (Exception ex) when (ex is not OperationCanceledException)
-                {
-                    logger.LogError(ex, "Could not return the payment for cancelled booking {BookingRef}", booking.BookingRef);
-                    return;
-                }
-            }
-            else
-            {
+                await ReturnUnlessLateAsync(booking, payment, cancelledAt);
                 return;
             }
 
-            payment.UpdatedAt = clock.UtcNow;
-            await payments.SaveChangesAsync();
+            try
+            {
+                await CloseCheckoutAsync(booking, payment);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Could not settle the checkout for cancelled booking {BookingRef}", booking.BookingRef);
+                payment.CheckoutUrl = null;
+                await payments.SaveChangesAsync();
+            }
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    private async Task ReturnUnlessLateAsync(Booking booking, BookingPayment payment, DateTime cancelledAt)
+    {
+        if (payment.IsLateCancellation(booking.Date, cancelledAt))
+        {
+            return;
+        }
+
+        try
+        {
+            await ReturnAsync(payment);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Could not return the payment for cancelled booking {BookingRef}", booking.BookingRef);
+            return;
+        }
+
+        payment.UpdatedAt = clock.UtcNow;
+        await payments.SaveChangesAsync();
     }
 
     /// <summary>Charges the no-show or late-cancellation fee to the saved card. A decline is recorded, not thrown.</summary>

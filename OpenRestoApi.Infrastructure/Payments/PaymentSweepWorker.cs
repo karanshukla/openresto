@@ -6,8 +6,8 @@ using OpenRestoApi.Core.Application.Settings;
 namespace OpenRestoApi.Infrastructure.Payments;
 
 /// <summary>
-/// Runs <see cref="BookingPaymentService.ExpireAbandonedAsync"/> every five minutes, the backstop
-/// for a Checkout whose expiry webhook never arrived. Idle when Stripe is not configured.
+/// Runs <see cref="BookingService.SweepAbandonedPaymentsAsync"/> every five minutes, the backstop
+/// for a Checkout whose webhook never arrived. Idle when Stripe is not configured.
 /// Same shape as <c>WaitlistSweepWorker</c>.
 /// </summary>
 [OnlyAccessibleBy("OpenRestoApi.Extensions.ServiceCollectionExtensions")]
@@ -49,7 +49,7 @@ internal sealed class PaymentSweepWorker(
         try
         {
             await using AsyncServiceScope scope = scopeFactory.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<BookingPaymentService>().ExpireAbandonedAsync();
+            await scope.ServiceProvider.GetRequiredService<BookingService>().SweepAbandonedPaymentsAsync();
         }
         catch (Exception ex)
         {
