@@ -421,6 +421,7 @@
       "invalid_table_for_restaurant": "Mesa no válida para este restaurante.",
       "lookup_email_required": "Se necesita un correo electrónico para buscar una reserva.",
       "lookup_not_found": "No se ha encontrado ninguna reserva con esa referencia y ese correo electrónico.",
+      "too_long": "Una reserva no puede durar más de {{maxHours}} horas en total.",
       "move_conflict": "Este cambio entraría en conflicto con una reserva existente.",
       "no_customer_email": "El correo electrónico del cliente no está disponible.",
       "no_show_before_start": "Una reserva solo se puede marcar como no presentada una vez que ha empezado su turno.",

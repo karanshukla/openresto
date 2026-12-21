@@ -13,6 +13,9 @@ public static class BookingDuration
     /// <summary>Sitting length assumed when a location carries no configured default.</summary>
     public const int FallbackMinutes = 60;
 
+    /// <summary>The longest a sitting may run; bookings spanning several days aren't supported.</summary>
+    public const int MaxMinutes = 24 * 60;
+
     /// <summary>The sitting lengths a location may choose, for its default and for each turn time.</summary>
     public static readonly IReadOnlySet<int> AllowedMinutes =
         new HashSet<int> { 30, 45, 60, 90, 120, 150, 180, 240, 300, 360, 420, 480 };
@@ -35,4 +38,9 @@ public static class BookingDuration
         => endTime.HasValue && endTime.Value > start
             ? endTime.Value
             : start.AddMinutes(defaultDurationMinutes ?? FallbackMinutes);
+
+    /// <seealso>AdminServiceTests.ExtendBookingAsync_AllowsATotalLengthAtTheMaximum</seealso>
+    /// <seealso>AdminServiceTests.ExtendBookingAsync_RefusesATotalLengthOverTheMaximum</seealso>
+    public static bool ExceedsMaximum(DateTime start, DateTime end)
+        => end - start > TimeSpan.FromMinutes(MaxMinutes);
 }

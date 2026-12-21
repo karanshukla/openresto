@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Changed
+
+- A booking can't be extended past 24 hours in total; `POST /api/admin/bookings/{id}/extend` returns 400 `booking.too_long`. Extending a whole location skips the bookings that would go over and extends the rest. ([#670](https://github.com/karanshukla/openresto/issues/670))
+
 ## [2.9.0] - 2026-12-21
 
 ### Added

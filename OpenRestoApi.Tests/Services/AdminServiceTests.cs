@@ -877,6 +877,34 @@ public partial class AdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ExtendBookingAsync_AllowsATotalLengthAtTheMaximum()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime date = DateTime.UtcNow;
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddMinutes(BookingDuration.MaxMinutes - 30), BookingRef = "B1" });
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(date.AddMinutes(BookingDuration.MaxMinutes), await svc.ExtendBookingAsync(1, 30));
+    }
+
+    [Fact]
+    public async Task ExtendBookingAsync_RefusesATotalLengthOverTheMaximum()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime date = DateTime.UtcNow;
+        DateTime end = date.AddMinutes(BookingDuration.MaxMinutes - 30);
+        _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = end, BookingRef = "B1" });
+        await _db.SaveChangesAsync();
+
+        BusinessRuleException ex = await Assert.ThrowsAsync<BusinessRuleException>(() => svc.ExtendBookingAsync(1, 31));
+
+        Assert.Equal(ErrorCodes.BookingTooLong, ex.Code);
+        Assert.Equal(end, (await _db.Bookings.SingleAsync()).EndTime);
+    }
+
+    [Fact]
     public async Task CreateBookingAsync_UsesDurationMinutesOverride_WhenProvided()
     {
         AdminService svc = CreateService();
@@ -1338,6 +1366,24 @@ public partial class AdminServiceTests : IDisposable
         Assert.NotNull(result);
         Assert.Single(result);
         Assert.Equal(nowUtc.AddMinutes(-90).AddMinutes(120).AddMinutes(15), result[0].EndTime);
+    }
+
+    [Fact]
+    public async Task ExtendAllActiveBookingsAsync_SkipsABookingThatWouldExceedTheMaximum()
+    {
+        AdminService svc = CreateService();
+        SeedBase(1);
+        DateTime start = DateTime.UtcNow.AddMinutes(-30);
+        DateTime longEnd = start.AddMinutes(BookingDuration.MaxMinutes - 59);
+        _db.Bookings.AddRange(
+            new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = longEnd, BookingRef = "LONG" },
+            new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = start.AddMinutes(BookingDuration.MaxMinutes - 60), BookingRef = "FITS" });
+        await _db.SaveChangesAsync();
+
+        List<BookingDetailDto>? result = await svc.ExtendAllActiveBookingsAsync(1, 60);
+
+        Assert.Equal("FITS", Assert.Single(result!).BookingRef);
+        Assert.Equal(longEnd, (await _db.Bookings.SingleAsync(b => b.Id == 1)).EndTime);
     }
 
     [Fact]
