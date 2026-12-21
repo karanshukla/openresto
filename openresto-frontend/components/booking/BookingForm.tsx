@@ -2,6 +2,7 @@ import { RestaurantDto } from "@/api/restaurants";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import Button from "../common/Button";
+import ConfirmModal from "../common/ConfirmModal";
 import { ThemedText } from "../themed-text";
 import { Platform, View, ActivityIndicator, useWindowDimensions } from "react-native";
 import { useTableHold } from "./useTableHold";
@@ -15,7 +16,6 @@ import { getNowInTimezone, formatCurrentTimeInTimezone, isViewerInTimezone } fro
 import { fmtDateString } from "@/utils/formatters";
 import { isValidEmail } from "@/utils/validation";
 import { groupDisplayName } from "@/utils/tableGroups";
-import { confirm } from "@/utils/confirm";
 import {
   bookingTimePickerBounds,
   getHoursForDate,
@@ -125,6 +125,7 @@ export default function BookingForm({
   const [submitting, setSubmitting] = useState(false);
   const [seatingOpen, setSeatingOpen] = useState(false);
   const [largePartyNoticeOpen, setLargePartyNoticeOpen] = useState(false);
+  const [oversizeWarning, setOversizeWarning] = useState<string | null>(null);
 
   const timezone = restaurant.timezone || "UTC";
 
@@ -301,15 +302,24 @@ export default function BookingForm({
 
     const selectedTable = allTables.find((tbl) => tbl.id === tableId);
     if (selectedTable && seats > selectedTable.seats) {
-      const confirmed = await confirm(
+      setOversizeWarning(
         t("booking.form.oversizeConfirm", {
           tableSeats: t("booking.form.seatsCount", { count: selectedTable.seats }),
           guests: t("booking.form.partySize", { count: seats }),
         })
       );
-      if (!confirmed) return;
+      return;
     }
+    await submitBooking();
+  };
 
+  const confirmOversize = async () => {
+    setOversizeWarning(null);
+    // The hold can run out while the question is on screen.
+    if (isValid) await submitBooking();
+  };
+
+  const submitBooking = async () => {
     setSubmitting(true);
     try {
       await onSubmit({
@@ -517,6 +527,15 @@ export default function BookingForm({
     />
   );
 
+  const oversizeModal = (
+    <ConfirmModal
+      visible={!!oversizeWarning}
+      message={oversizeWarning ?? ""}
+      onConfirm={confirmOversize}
+      onCancel={() => setOversizeWarning(null)}
+    />
+  );
+
   const largePartyBanner = partyNeedsContact && (
     <LargePartyNotice
       maxCapacity={largePartyMax}
@@ -582,6 +601,7 @@ export default function BookingForm({
     timezoneHint,
     largePartyBanner,
     largePartyModal,
+    oversizeModal,
     // Docked, these three are rendered by the sheet's footer instead. Leaving them here as
     // well would put a second Confirm in the scroll behind the first.
     holdBanner: docked ? null : holdBanner,

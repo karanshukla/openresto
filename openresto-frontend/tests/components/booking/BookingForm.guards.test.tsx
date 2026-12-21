@@ -11,15 +11,11 @@ import { screen, fireEvent, waitFor } from "@testing-library/react-native";
 import BookingForm from "@/components/booking/BookingForm";
 import { useTableHold } from "@/components/booking/useTableHold";
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
-import { confirm } from "@/utils/confirm";
 
-// The oversize prompt goes through the cross-platform helper (window.confirm on web,
-// Alert.alert on native), so the guard is exercised through it rather than through a
-// browser API the form no longer calls directly.
 // WalkInNotice links to the waitlist; the real router can't load under Jest.
 jest.mock("expo-router", () => ({ useRouter: () => ({ push: jest.fn() }) }));
 
-jest.mock("@/utils/confirm", () => ({ confirm: jest.fn() }));
+jest.mock("@/components/common/ConfirmModal", () => require("@/jest-mocks/ConfirmModal"));
 
 // Mock useTableHold
 jest.mock("@/components/booking/useTableHold");
@@ -92,7 +88,6 @@ describe("BookingForm", () => {
       resolvedSectionId: null,
       setHoldStatus: mockSetHoldStatus,
     });
-    (confirm as jest.Mock).mockResolvedValue(true);
   });
 
   /**
@@ -154,12 +149,47 @@ describe("BookingForm", () => {
     fireEvent.changeText(screen.getByPlaceholderText("your@email.com"), "test@test.com");
     fireEvent.press(screen.getByText("Confirm Booking"));
 
-    expect(confirm).toHaveBeenCalled();
-    await waitFor(() => expect(onSubmit).toHaveBeenCalled());
+    expect(screen.getByText(/only has 2 seats, but you are booking for 3 guests/)).toBeTruthy();
+    expect(onSubmit).not.toHaveBeenCalled();
+
+    fireEvent.press(screen.getByText("Confirm"));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
+  });
+
+  it("does not submit when the hold runs out while the capacity question is open", () => {
+    const onSubmit = jest.fn();
+    const restaurant = {
+      ...mockRestaurant,
+      sections: [
+        mockRestaurant.sections[0],
+        { id: 11, name: "Patio", tables: [{ id: 102, name: "P1", seats: 2, sectionId: 11 }] },
+      ],
+    };
+    renderWithProviders(<BookingForm restaurant={restaurant} onSubmit={onSubmit} />);
+    fireEvent.press(screen.getByText("Any section"));
+    fireEvent.press(screen.getByText("Patio"));
+    fireEvent.press(screen.getByText("Any table"));
+    fireEvent.press(screen.getByText("P1 (2 seats)"));
+    setSeats(3);
+    fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Test User");
+    fireEvent.changeText(screen.getByPlaceholderText("your@email.com"), "test@test.com");
+    fireEvent.press(screen.getByText("Confirm Booking"));
+
+    (useTableHold as jest.Mock).mockReturnValue({
+      holdStatus: "expired",
+      secondsLeft: 0,
+      holdId: null,
+      setHoldStatus: mockSetHoldStatus,
+    });
+    fireEvent.changeText(screen.getByPlaceholderText("Your full name"), "Test Guest");
+    fireEvent.press(screen.getByText("Confirm"));
+
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
+    expect(onSubmit).not.toHaveBeenCalled();
   });
 
   it("does not submit when the seats-exceed-capacity confirmation is declined", async () => {
-    (confirm as jest.Mock).mockResolvedValue(false);
     const onSubmit = jest.fn();
     const restaurant = {
       ...mockRestaurant,
@@ -181,7 +211,8 @@ describe("BookingForm", () => {
     fireEvent.changeText(screen.getByPlaceholderText("your@email.com"), "test@test.com");
     fireEvent.press(screen.getByText("Confirm Booking"));
 
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
