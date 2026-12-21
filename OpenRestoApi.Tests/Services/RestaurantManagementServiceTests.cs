@@ -573,7 +573,7 @@ public class RestaurantManagementServiceTests
     [InlineData(null, null, " ", ErrorCodes.RestaurantTimezoneRequired)]
     public async Task UpdateAsync_RejectsBlankOrInvalidTimesAndABlankTimezone(string? open, string? close, string? timezone, string code)
     {
-        using AppDbContext db = TestDbFactory.Create($"{nameof(UpdateAsync_RejectsBlankOrInvalidTimesAndABlankTimezone)}_{open}_{close}_{timezone}_{code}");
+        using AppDbContext db = TestDbFactory.Create(Guid.NewGuid().ToString());
         db.Restaurants.Add(new Restaurant { Id = 1, Name = "R", Timezone = "UTC" });
         await db.SaveChangesAsync();
 
