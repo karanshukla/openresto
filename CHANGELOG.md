@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Changed
+
+- Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))
+
 ### Fixed
 
 - Updating a location with a blank or invalid `openTime` or `closeTime`, or a blank `timezone`, returns 400. They used to be saved as sent. ([#657](https://github.com/karanshukla/openresto/issues/657))

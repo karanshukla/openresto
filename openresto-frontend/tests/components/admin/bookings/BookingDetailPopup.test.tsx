@@ -867,7 +867,7 @@ describe("BookingDetailPopup", () => {
     });
   });
 
-  it("skips save and calls confirm when seat count exceeds table capacity", async () => {
+  it("asks before saving over the table's capacity, and does not save when declined", async () => {
     const mockRestaurants = [
       {
         id: 1,
@@ -882,9 +882,6 @@ describe("BookingDetailPopup", () => {
       },
     ];
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(mockRestaurants);
-    // Mock global.confirm (Node env doesn't have window.confirm)
-    const originalConfirm = (global as Record<string, unknown>).confirm;
-    (global as Record<string, unknown>).confirm = jest.fn().mockReturnValue(false);
     render(<BookingDetailPopup {...baseProps} />);
     await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
     fireEvent.press(screen.getByText("Edit"));
@@ -893,11 +890,14 @@ describe("BookingDetailPopup", () => {
     await act(async () => {
       fireEvent.press(screen.getByText("Save Changes"));
     });
-    expect((global as Record<string, unknown>).confirm).toHaveBeenCalled();
-    (global as Record<string, unknown>).confirm = originalConfirm;
+    expect(screen.getByTestId("confirm-modal-Over-Capacity")).toBeTruthy();
+    fireEvent.press(screen.getByTestId("modal-cancel-btn"));
+    expect(screen.queryByTestId("confirm-modal-Over-Capacity")).toBeNull();
+    expect(adminApi.adminUpdateBookingFull).not.toHaveBeenCalled();
+    expect(screen.getByTestId("edit-booking-form")).toBeTruthy();
   });
 
-  it("proceeds with save when confirm returns true for over-capacity booking", async () => {
+  it("saves over the table's capacity once confirmed", async () => {
     (adminApi.adminUpdateBookingFull as jest.Mock).mockResolvedValue({ ...mockBooking });
     const mockRestaurants = [
       {
@@ -913,8 +913,6 @@ describe("BookingDetailPopup", () => {
       },
     ];
     (restaurantsApi.fetchRestaurants as jest.Mock).mockResolvedValue(mockRestaurants);
-    const originalConfirm = (global as Record<string, unknown>).confirm;
-    (global as Record<string, unknown>).confirm = jest.fn().mockReturnValue(true);
     render(<BookingDetailPopup {...baseProps} />);
     await waitFor(() => expect(screen.getByText("Edit")).toBeTruthy());
     fireEvent.press(screen.getByText("Edit"));
@@ -922,10 +920,12 @@ describe("BookingDetailPopup", () => {
     await act(async () => {
       fireEvent.press(screen.getByText("Save Changes"));
     });
-    await waitFor(() => {
-      expect(adminApi.adminUpdateBookingFull).toHaveBeenCalled();
+    expect(adminApi.adminUpdateBookingFull).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByTestId("confirm-btn"));
     });
-    (global as Record<string, unknown>).confirm = originalConfirm;
+    expect(adminApi.adminUpdateBookingFull).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("confirm-modal-Over-Capacity")).toBeNull();
   });
 
   it("shows 'Date and time are required' when editDate is cleared before saving", async () => {
