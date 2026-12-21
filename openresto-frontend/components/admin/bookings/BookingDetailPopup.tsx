@@ -457,6 +457,15 @@ export function BookingDetailPopup({
       </View>
 
       <ConfirmModal
+        visible={!!editForm.capacityWarning}
+        title={t("admin.bookings.newBookingModal.overCapacityTitle")}
+        message={editForm.capacityWarning ?? ""}
+        cancelLabel={t("admin.bookings.goBack")}
+        onConfirm={editForm.confirmOverCapacity}
+        onCancel={editForm.dismissCapacityWarning}
+      />
+
+      <ConfirmModal
         visible={showDeleteConfirm}
         title={t("admin.bookings.cancelBookingTitle")}
         message={t("admin.bookings.detail.cancelBookingConfirmMessage")}

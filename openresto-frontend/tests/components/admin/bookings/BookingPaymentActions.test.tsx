@@ -1,10 +1,9 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { BookingPaymentActions } from "@/components/admin/bookings/BookingPaymentActions";
 import type { BookingPaymentDto } from "@/api/bookings";
-import { confirm } from "@/utils/confirm";
 
-jest.mock("@/utils/confirm", () => ({ confirm: jest.fn() }));
+jest.mock("@/components/common/ConfirmModal", () => require("@/jest-mocks/ConfirmModal"));
 jest.mock("@/hooks/use-color-scheme", () => ({ useColorScheme: () => "light" }));
 
 const payment = (overrides: Partial<BookingPaymentDto> = {}): BookingPaymentDto => ({
@@ -43,36 +42,40 @@ describe("BookingPaymentActions", () => {
     expect(screen.queryByText("Waive fee")).toBeNull();
   });
 
-  it("charges only after staff confirm", async () => {
-    (confirm as jest.Mock).mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+  it("charges only after staff confirm", () => {
     const { onCharge } = renderActions(payment({ canCharge: true }));
 
-    fireEvent.press(screen.getByText(/Charge .*120/));
-    await waitFor(() => expect(confirm).toHaveBeenCalledTimes(1));
+    fireEvent.press(screen.getByText(/^Charge .*120/));
+    expect(screen.getByText(/to the guest's card\?/)).toBeTruthy();
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
     expect(onCharge).not.toHaveBeenCalled();
 
-    fireEvent.press(screen.getByText(/Charge .*120/));
-    await waitFor(() => expect(onCharge).toHaveBeenCalledTimes(1));
+    fireEvent.press(screen.getByText(/^Charge .*120/));
+    fireEvent.press(screen.getByText("Confirm"));
+    expect(onCharge).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
   });
 
-  it("waives a card hold and refunds a deposit after confirming", async () => {
-    (confirm as jest.Mock).mockResolvedValue(true);
+  it("waives a card hold and refunds a deposit after confirming", () => {
     const hold = renderActions(payment({ canRelease: true }));
     fireEvent.press(screen.getByText("Waive fee"));
-    await waitFor(() => expect(hold.onRelease).toHaveBeenCalled());
-    expect(confirm).toHaveBeenLastCalledWith("Waive the fee and release the card?");
+    expect(screen.getByText("Waive the fee and release the card?")).toBeTruthy();
+    fireEvent.press(screen.getByText("Confirm"));
+    expect(hold.onRelease).toHaveBeenCalledTimes(1);
 
     const deposit = renderActions(payment({ mode: "Deposit", state: "Paid", canRelease: true }));
     fireEvent.press(screen.getByText("Refund deposit"));
-    await waitFor(() => expect(deposit.onRelease).toHaveBeenCalled());
-    expect(confirm).toHaveBeenLastCalledWith(expect.stringMatching(/Refund the .*120.* deposit/));
+    expect(screen.getByText(/Refund the .*120.* deposit/)).toBeTruthy();
+    fireEvent.press(screen.getByText("Confirm"));
+    expect(deposit.onRelease).toHaveBeenCalledTimes(1);
   });
 
-  it("does nothing when staff back out of a release", async () => {
-    (confirm as jest.Mock).mockResolvedValue(false);
+  it("does nothing when staff back out of a release", () => {
     const { onRelease } = renderActions(payment({ canRelease: true }));
     fireEvent.press(screen.getByText("Waive fee"));
-    await waitFor(() => expect(confirm).toHaveBeenCalled());
+    fireEvent.press(screen.getByText("Cancel"));
+    expect(screen.queryByTestId("confirm-modal")).toBeNull();
     expect(onRelease).not.toHaveBeenCalled();
   });
 

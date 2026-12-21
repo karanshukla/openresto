@@ -27,6 +27,7 @@ export interface BookingFormParts {
   timezoneHint: ReactNode;
   largePartyBanner: ReactNode;
   largePartyModal: ReactNode;
+  oversizeModal: ReactNode;
   holdBanner: ReactNode;
   holdRequiredHint: ReactNode;
   /** The card hold or deposit this party owes, said before the guest confirms. */
@@ -167,6 +168,7 @@ export function BookingFormDrawerLayout({
         {parts.holdRequiredHint}
       </View>
       {parts.largePartyModal}
+      {parts.oversizeModal}
     </View>
   );
 }
@@ -240,6 +242,7 @@ export function BookingFormInlineLayout({
       {parts.confirmButton}
       {parts.holdRequiredHint}
       {parts.largePartyModal}
+      {parts.oversizeModal}
     </View>
   );
 }
