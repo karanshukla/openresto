@@ -123,6 +123,7 @@ Some admin actions require an interactive browser session and cannot be called w
 
 - **Guest endpoints do not require a key:** Browsing locations, checking availability, holding tables, and creating guest bookings are public. Passing an API key has no effect on them.
 - **Keys inherit the creator's account role:** The underlying user account is checked on every request. Demoting or deactivating that account narrows or disables its keys immediately.
+- **Keys cover every location:** Scopes limit what a key can do, not which location it can do it for. This includes keys issued to plugins: a plugin's **Location scope** only decides which events it receives.
 - **All calls are audited:** Changes appear in the admin activity trail under the key's name (which is why every key requires a name). Read the trail with `GET /api/admin/audit` (`audit:read`).
 
 ## Responses and errors
