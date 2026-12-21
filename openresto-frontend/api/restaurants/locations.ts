@@ -56,12 +56,32 @@ export async function fetchSocialLinks(): Promise<SocialLinkDto[]> {
   }
 }
 
+/**
+ * The server reads null as "unchanged", so a caller's null ("no cap", "no address") goes out as
+ * the field's clear flag, or `""` for the address.
+ *
+ * @see [restaurants.test.ts](../../tests/api/restaurants.test.ts) — pins that null clears and a
+ * field left out is not sent.
+ */
+function toUpdateBody(data: UpdateRestaurantRequest) {
+  return {
+    ...data,
+    ...(data.address === null && { address: "" }),
+    ...(data.maxTableOversizeSeats === null && { clearMaxTableOversizeSeats: true }),
+    ...(data.maxCoversPerSlot === null && { clearMaxCoversPerSlot: true }),
+    ...(data.maxBookingDaysAhead === null && { clearMaxBookingDaysAhead: true }),
+    ...(data.minBookingNoticeMinutes === null && { clearMinBookingNoticeMinutes: true }),
+    ...(data.minOnlinePartySize === null && { clearMinOnlinePartySize: true }),
+    ...(data.maxOnlinePartySize === null && { clearMaxOnlinePartySize: true }),
+  };
+}
+
 export async function updateRestaurant(
   id: number,
   data: UpdateRestaurantRequest
 ): Promise<RestaurantDto | null> {
   try {
-    const res = await put(`/restaurants/${id}`, data);
+    const res = await put(`/restaurants/${id}`, toUpdateBody(data));
     if (!res.ok) throw new Error("Failed to update restaurant");
     return await res.json();
   } catch (err) {

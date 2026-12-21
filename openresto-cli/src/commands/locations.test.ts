@@ -223,8 +223,8 @@ describe("locations pause", () => {
 
 describe("locations update", () => {
   /**
-   * The PUT assigns name, address, both caps and the four limits unconditionally, so a body
-   * missing one would clear it: the command fetches the record and sends those back as found.
+   * On servers up to 2.9.0 a body missing the address, a cap or a limit clears it, so the
+   * command fetches the record and sends those back as found.
    */
   test("merges the flags onto the fetched record and sends the current name, address and caps", async () => {
     const { fetch, calls } = readModifyWriteFetch();
@@ -263,7 +263,11 @@ describe("locations update", () => {
 
     await run(["locations", "update", "1", "--max-days-ahead", "none"]);
 
-    assert.deepEqual(calls[1].body, { ...CARRIED, maxBookingDaysAhead: null });
+    assert.deepEqual(calls[1].body, {
+      ...CARRIED,
+      maxBookingDaysAhead: null,
+      clearMaxBookingDaysAhead: true,
+    });
   });
 
   test("with no limit flag it fails before any request", async () => {

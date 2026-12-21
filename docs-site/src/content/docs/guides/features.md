@@ -95,7 +95,7 @@ The waitlist allows guests to queue for a table online whenever a location is op
 
 ## Cover pacing
 
-`maxCoversPerSlot` caps how many guests can **start** within a single booking slot (`null` disables the cap). Parties already seated from earlier slots do not count toward the current slot.
+`maxCoversPerSlot` caps how many guests can **start** within a single booking slot (no cap by default; remove one with `clearMaxCoversPerSlot: true`). Parties already seated from earlier slots do not count toward the current slot.
 
 - Slots that a party would exceed are hidden from availability. If concurrent guests book the remaining seats, the later request fails with `booking.pacing_full` (`409`), including the cap and remaining capacity.
 - Off-grid bookings count toward the slot they fall into (for example, `19:10` counts in `19:00`).
@@ -115,7 +115,7 @@ Four optional restaurant fields restrict online guest bookings. Each defaults to
 | `maxOnlinePartySize`      | `1–50` (≥ min) | Parties above maximum see no slots; form prompts guest to contact venue | `booking.party_above_online_max` (`max`)   |
 
 - Availability, holds, and booking creation all enforce these limits.
-- **API (`PUT /api/restaurants/{id}`):** All four fields are always written on update (`null` clears a limit, matching `maxCoversPerSlot`). Out-of-range values return `restaurant.booking_horizon_invalid`, `restaurant.booking_notice_invalid`, or `restaurant.online_party_size_invalid`.
+- **API (`PUT /api/restaurants/{id}`):** A field left out or `null` stays unchanged. To remove a limit, send its clear flag: `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize`. Out-of-range values return `restaurant.booking_horizon_invalid`, `restaurant.booking_notice_invalid`, or `restaurant.online_party_size_invalid`.
 - **CLI:** `openresto locations update <id> --max-days-ahead 30 --min-notice 120 --min-party 2 --max-party 8` (pass `none` to clear a limit; the command reads the location first so other settings stay unchanged).
 
 ## Pausing bookings

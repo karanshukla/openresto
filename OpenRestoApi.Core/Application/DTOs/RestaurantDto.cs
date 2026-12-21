@@ -9,7 +9,10 @@ namespace OpenRestoApi.Core.Application.DTOs;
 public class UpdateRestaurantRequest
 {
     public string Name { get; set; } = null!;
+
+    /// <summary>Empty string clears the field; null leaves it untouched.</summary>
     public string? Address { get; set; }
+
     public string? OpenTime { get; set; }
     public string? CloseTime { get; set; }
     public string? OpenDays { get; set; }
@@ -70,16 +73,22 @@ public class UpdateRestaurantRequest
 
     /// <summary>
     /// Max allowed <c>table.Seats - partySize</c> before a table is considered too large to
-    /// offer/book. Null clears the setting (unrestricted). Always assigned from the settings
-    /// form so "Off" can be re-saved; validated server-side as non-negative.
+    /// offer/book; validated server-side as non-negative. Null leaves it untouched;
+    /// <see cref="ClearMaxTableOversizeSeats"/> removes it.
     /// </summary>
     public int? MaxTableOversizeSeats { get; set; }
 
+    /// <summary>Removes the cap. Wins over <see cref="MaxTableOversizeSeats"/> when both are sent.</summary>
+    public bool ClearMaxTableOversizeSeats { get; set; }
+
     /// <summary>
-    /// Most guests whose online bookings may start in one slot. Null clears the cap. Always
-    /// assigned from the settings form, like <see cref="MaxTableOversizeSeats"/>; validated as 1 or more.
+    /// Most guests whose online bookings may start in one slot; validated as 1 or more. Null
+    /// leaves it untouched; <see cref="ClearMaxCoversPerSlot"/> removes it.
     /// </summary>
     public int? MaxCoversPerSlot { get; set; }
+
+    /// <summary>Removes the cap. Wins over <see cref="MaxCoversPerSlot"/> when both are sent.</summary>
+    public bool ClearMaxCoversPerSlot { get; set; }
 
     /// <summary>False lets guests choose only a section, never a table. Null leaves it untouched.</summary>
     public bool? GuestsChooseTable { get; set; }
@@ -105,26 +114,41 @@ public class UpdateRestaurantRequest
     public List<DateExceptionDto>? DateExceptions { get; set; }
 
     /// <summary>
-    /// How many days ahead guests may book online (0 is today only). Null clears the limit. Always
-    /// assigned from the settings form, like <see cref="MaxCoversPerSlot"/>; validated as 0–365.
+    /// How many days ahead guests may book online (0 is today only); validated as 0–365. Null
+    /// leaves it untouched; <see cref="ClearMaxBookingDaysAhead"/> removes it.
     /// </summary>
     public int? MaxBookingDaysAhead { get; set; }
 
+    /// <summary>Removes the limit. Wins over <see cref="MaxBookingDaysAhead"/> when both are sent.</summary>
+    public bool ClearMaxBookingDaysAhead { get; set; }
+
     /// <summary>
-    /// Least notice, in minutes, an online booking must give. Null clears it. Always assigned
-    /// from the settings form; validated as 1 minute to 7 days.
+    /// Least notice, in minutes, an online booking must give; validated as 1 minute to 7 days.
+    /// Null leaves it untouched; <see cref="ClearMinBookingNoticeMinutes"/> removes it.
     /// </summary>
     public int? MinBookingNoticeMinutes { get; set; }
 
-    /// <summary>Smallest party that may book online. Null clears it (1). Always assigned from the settings form.</summary>
-    public int? MinOnlinePartySize { get; set; }
+    /// <summary>Removes the limit. Wins over <see cref="MinBookingNoticeMinutes"/> when both are sent.</summary>
+    public bool ClearMinBookingNoticeMinutes { get; set; }
 
     /// <summary>
-    /// Largest party that may book online; bigger parties are asked to get in touch. Null clears
-    /// it. Always assigned from the settings form; validated as at least the minimum and at most
-    /// <see cref="BookingLimits.MaxSeats"/>.
+    /// Smallest party that may book online. Null leaves it untouched;
+    /// <see cref="ClearMinOnlinePartySize"/> removes it.
+    /// </summary>
+    public int? MinOnlinePartySize { get; set; }
+
+    /// <summary>Removes the limit. Wins over <see cref="MinOnlinePartySize"/> when both are sent.</summary>
+    public bool ClearMinOnlinePartySize { get; set; }
+
+    /// <summary>
+    /// Largest party that may book online; bigger parties are asked to get in touch. Validated
+    /// as at least the minimum and at most <see cref="BookingLimits.MaxSeats"/>. Null leaves it
+    /// untouched; <see cref="ClearMaxOnlinePartySize"/> removes it.
     /// </summary>
     public int? MaxOnlinePartySize { get; set; }
+
+    /// <summary>Removes the limit. Wins over <see cref="MaxOnlinePartySize"/> when both are sent.</summary>
+    public bool ClearMaxOnlinePartySize { get; set; }
 }
 
 /// <summary>

@@ -236,7 +236,13 @@ export function registerLocationsCommands(program: Command): void {
         const current = await fetchLocation(client, id);
         const result = await client.put<LocationRecord>(
           `/api/restaurants/${encodeURIComponent(id)}`,
-          { body: { ...carriedFields(current), ...limits } },
+          {
+            body: {
+              ...carriedFields(current),
+              ...limits,
+              ...clearFlagsFor(limits),
+            },
+          },
         );
         printResult(
           globals.json ? result : pickLimits(result),
@@ -460,9 +466,8 @@ async function fetchLocation(
 }
 
 /**
- * `PUT /api/restaurants/{id}` reads most fields as "null means unchanged", but assigns these
- * unconditionally, so a body that leaves one out clears it on the server. Every read-modify-write
- * in this file sends the fetched values back for exactly this set.
+ * Servers up to 2.9.0 clear these when `PUT /api/restaurants/{id}` leaves them out; later ones
+ * leave them alone. Sending the fetched values back keeps them on both.
  *
  * @see [locations.test.ts](./locations.test.ts) — pins that `update` and `dates` send the
  * fetched address and caps back untouched.
@@ -484,6 +489,21 @@ function pickLimits(record: OnlineLimits): Required<OnlineLimits> {
     minOnlinePartySize: record.minOnlinePartySize ?? null,
     maxOnlinePartySize: record.maxOnlinePartySize ?? null,
   };
+}
+
+const CLEAR_FLAGS: Record<keyof OnlineLimits, string> = {
+  maxBookingDaysAhead: "clearMaxBookingDaysAhead",
+  minBookingNoticeMinutes: "clearMinBookingNoticeMinutes",
+  minOnlinePartySize: "clearMinOnlinePartySize",
+  maxOnlinePartySize: "clearMaxOnlinePartySize",
+};
+
+/** The server reads a null limit as "unchanged", so clearing one takes its flag. */
+function clearFlagsFor(limits: OnlineLimits): Record<string, true> {
+  const cleared = (Object.keys(limits) as (keyof OnlineLimits)[]).filter(
+    (limit) => limits[limit] === null,
+  );
+  return Object.fromEntries(cleared.map((limit) => [CLEAR_FLAGS[limit], true]));
 }
 
 function limitsFrom(flags: LimitFlags): OnlineLimits {

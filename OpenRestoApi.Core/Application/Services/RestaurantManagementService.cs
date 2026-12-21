@@ -50,6 +50,15 @@ public class RestaurantManagementService(
         return parsed;
     }
 
+    /// <summary>
+    /// What an optional number becomes on update. Null is a real stored value ("no cap"), so a
+    /// request says it with the clear flag, and a field left out keeps what is stored.
+    /// </summary>
+    /// <seealso>RestaurantManagementServiceTests.UpdateAsync_KeepsEverySetting_WhenOnlyTheNameIsSent</seealso>
+    /// <seealso>RestaurantManagementServiceTests.UpdateAsync_ClearsTheCapsAndLimits_WhenFlagged</seealso>
+    private static int? Resolve(int? requested, bool clear, int? current)
+        => clear ? null : requested ?? current;
+
     private static string RequireTime(string value, string field)
         => OpeningHours.IsValidTime(value)
             ? value
@@ -158,7 +167,10 @@ public class RestaurantManagementService(
         RestaurantFields before = RestaurantFields.From(r);
 
         r.Name = req.Name;
-        r.Address = req.Address;
+        if (req.Address != null)
+        {
+            r.Address = string.IsNullOrWhiteSpace(req.Address) ? null : req.Address;
+        }
         if (req.Description != null)
         {
             r.Description = string.IsNullOrWhiteSpace(req.Description) ? null : req.Description.Trim();
@@ -270,22 +282,19 @@ public class RestaurantManagementService(
             r.BookingSlotIntervalMinutes = req.BookingSlotIntervalMinutes.Value;
         }
 
-        // Assigned unconditionally: null means "off", and the settings form always sends the
-        // field, so a conditional write would make selecting "Off" unable to clear a set cap.
         if (req.MaxTableOversizeSeats.HasValue && req.MaxTableOversizeSeats.Value < 0)
         {
             throw new ValidationException("MaxTableOversizeSeats must be zero or greater, or null to disable.") { Code = ErrorCodes.RestaurantOversizeCapInvalid };
         }
 
-        r.MaxTableOversizeSeats = req.MaxTableOversizeSeats;
+        r.MaxTableOversizeSeats = Resolve(req.MaxTableOversizeSeats, req.ClearMaxTableOversizeSeats, r.MaxTableOversizeSeats);
 
-        // Same unconditional write as the oversize cap: null is "no cap".
         if (req.MaxCoversPerSlot is < 1)
         {
             throw new ValidationException("MaxCoversPerSlot must be 1 or more, or null for no cap.") { Code = ErrorCodes.RestaurantMaxCoversInvalid };
         }
 
-        r.MaxCoversPerSlot = req.MaxCoversPerSlot;
+        r.MaxCoversPerSlot = Resolve(req.MaxCoversPerSlot, req.ClearMaxCoversPerSlot, r.MaxCoversPerSlot);
 
         if (req.GuestsChooseTable.HasValue)
         {
@@ -312,8 +321,12 @@ public class RestaurantManagementService(
             DateExceptionsHelper.Apply(r, req.DateExceptions, DateTime.UtcNow);
         }
 
-        // Assigned unconditionally like the caps above: the form always sends all four.
-        BookingLimitsHelper.Apply(r, req.MaxBookingDaysAhead, req.MinBookingNoticeMinutes, req.MinOnlinePartySize, req.MaxOnlinePartySize);
+        BookingLimitsHelper.Apply(
+            r,
+            Resolve(req.MaxBookingDaysAhead, req.ClearMaxBookingDaysAhead, r.MaxBookingDaysAhead),
+            Resolve(req.MinBookingNoticeMinutes, req.ClearMinBookingNoticeMinutes, r.MinBookingNoticeMinutes),
+            Resolve(req.MinOnlinePartySize, req.ClearMinOnlinePartySize, r.MinOnlinePartySize),
+            Resolve(req.MaxOnlinePartySize, req.ClearMaxOnlinePartySize, r.MaxOnlinePartySize));
 
         await _restaurantRepository.SaveChangesAsync();
 

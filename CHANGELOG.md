@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Changed
+
+- `PUT /api/restaurants/{id}` leaves a setting alone when the request omits it or sends `null`. The address, `maxTableOversizeSeats`, `maxCoversPerSlot` and the four online booking limits used to be cleared. **API clients that cleared one by sending `null`** now need `address: ""`, or `clearMaxTableOversizeSeats`, `clearMaxCoversPerSlot`, `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize` set to `true`. ([#657](https://github.com/karanshukla/openresto/issues/657))
+
 ### Fixed
 
 - Updating a location with a blank or invalid `openTime` or `closeTime`, or a blank `timezone`, returns 400. They used to be saved as sent. ([#657](https://github.com/karanshukla/openresto/issues/657))

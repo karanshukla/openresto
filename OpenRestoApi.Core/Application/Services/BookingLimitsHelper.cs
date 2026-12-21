@@ -70,9 +70,9 @@ public static class BookingLimitsHelper
     }
 
     /// <summary>
-    /// Stores the four limits from an update request. Each is assigned unconditionally, null
-    /// meaning off, the way the cover cap is: the settings form always sends them, so a
-    /// conditional write could never clear one.
+    /// Validates and stores the four limits together, null meaning off. An update resolves the
+    /// ones its request left out to their stored values first, so a new minimum is checked
+    /// against the stored maximum.
     /// </summary>
     /// <seealso>BookingLimitsHelperTests.Apply_AcceptsAHorizonOfZeroDays</seealso>
     /// <seealso>BookingLimitsHelperTests.Apply_RejectsANegativeHorizon</seealso>

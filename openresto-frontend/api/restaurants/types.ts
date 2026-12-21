@@ -172,6 +172,7 @@ export interface SocialLinkDto {
 
 export interface UpdateRestaurantRequest {
   name: string;
+  /** For the address, caps and limits, null clears and undefined leaves the stored value alone. */
   address?: string | null;
   openTime?: string;
   closeTime?: string;
@@ -192,7 +193,6 @@ export interface UpdateRestaurantRequest {
   walkInDays?: string;
   /** Replaces the stored list; `[]` clears it, undefined leaves it alone. */
   dateExceptions?: DateExceptionDto[];
-  /** The four limits are assigned unconditionally: null clears, like `maxCoversPerSlot`. */
   maxBookingDaysAhead?: number | null;
   minBookingNoticeMinutes?: number | null;
   minOnlinePartySize?: number | null;
