@@ -35,7 +35,7 @@ export function useBookingEditForm({
   const [restaurants, setRestaurants] = useState<RestaurantDto[] | null>(null);
   const [loadingRestaurants, setLoadingRestaurants] = useState(false);
   const [editSeats, setEditSeats] = useState("1");
-  const [editDurationMinutes, setEditDurationMinutes] = useState<number>(60);
+  const [pickedDurationMinutes, setPickedDurationMinutes] = useState<number | null>(null);
   const [editEmail, setEditEmail] = useState("");
   const [editCustomerName, setEditCustomerName] = useState("");
   const [editSpecialRequests, setEditSpecialRequests] = useState("");
@@ -58,9 +58,8 @@ export function useBookingEditForm({
   };
 
   const resetFromBooking = (b: BookingDetailDto, list: RestaurantDto[] = []) => {
-    const restaurant = list.find((r) => r.id === b.restaurantId);
     setEditSeats(String(b.seats));
-    setEditDurationMinutes(bookingDurationMinutes(b, restaurant));
+    setPickedDurationMinutes(null);
     setEditEmail(b.customerEmail ?? "");
     setEditCustomerName(b.customerName ?? "");
     setEditSpecialRequests(b.specialRequests ?? "");
@@ -168,7 +167,7 @@ export function useBookingEditForm({
         tableId: editTableId ?? undefined,
         date: slotDateTime.toUtcIso(),
         seats,
-        durationMinutes: editDurationMinutes,
+        durationMinutes: pickedDurationMinutes ?? undefined,
         customerEmail: editEmail.trim(),
         customerName: editCustomerName.trim(),
         specialRequests: editSpecialRequests.trim(),
@@ -199,6 +198,14 @@ export function useBookingEditForm({
     label: t("booking.form.partySize", { count: i + 1 }),
     value: i + 1,
   }));
+  const editDurationMinutes =
+    pickedDurationMinutes ??
+    (booking
+      ? bookingDurationMinutes(
+          booking,
+          restaurantList.find((r) => r.id === booking.restaurantId)
+        )
+      : 60);
   const durationOptions = DURATION_OPTIONS.some((o) => o.value === editDurationMinutes)
     ? DURATION_OPTIONS
     : [
@@ -213,7 +220,7 @@ export function useBookingEditForm({
     editSeats,
     setEditSeats,
     editDurationMinutes,
-    setEditDurationMinutes,
+    setEditDurationMinutes: setPickedDurationMinutes,
     editEmail,
     setEditEmail,
     editCustomerName,

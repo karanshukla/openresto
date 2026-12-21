@@ -1035,7 +1035,7 @@
         },
         "noRequests": "Keine",
         "timeRangeWithDuration": "{{range}} ({{mins}} Min.)",
-        "extendSection": "Reservierung verlängern",
+        "extendSection": "Buchung verlängern",
         "extendByMinutes": "+{{mins}} Min.",
         "extendByMinutesLabel": "Buchung um {{mins}} Minuten verlängern",
         "statusActions": {
