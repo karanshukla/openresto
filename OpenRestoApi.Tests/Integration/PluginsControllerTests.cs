@@ -43,6 +43,41 @@ public sealed class PluginsControllerTests(TestWebAppFactory factory) : IClassFi
     }
 
     [Fact]
+    public async Task DeletingALocation_RevokesTheKeysOfItsPlugins()
+    {
+        (int restaurantId, _, _) = await SeedVenueAsync("Closing Venue");
+        using HttpClient owner = factory.CreateAuthenticatedClient();
+        using HttpClient scoped = CreateApiKeyClient(await InstallPullPluginAsync(owner, "Closing Bridge", restaurantId));
+        using HttpClient global = CreateApiKeyClient(await InstallPullPluginAsync(owner, "Global Bridge", null));
+        Assert.Equal(HttpStatusCode.OK, (await scoped.GetAsync("/api/admin/bookings")).StatusCode);
+        using (IServiceScope scope = factory.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            (await db.Restaurants.FindAsync(restaurantId))!.IsArchived = true;
+            await db.SaveChangesAsync();
+        }
+
+        (await owner.DeleteAsync($"/api/admin/restaurants/{restaurantId}")).EnsureSuccessStatusCode();
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await scoped.GetAsync("/api/admin/bookings")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await global.GetAsync("/api/admin/bookings")).StatusCode);
+    }
+
+    private static async Task<string> InstallPullPluginAsync(HttpClient owner, string name, int? restaurantId)
+    {
+        using HttpResponseMessage res = await owner.PostAsJsonAsync("/api/admin/plugins", new InstallPluginRequest
+        {
+            Name = name,
+            Transport = "pull",
+            RestaurantId = restaurantId,
+            Events = [PluginEventTypes.BookingCreated],
+            Scopes = [new ApiKeyScopeDto { Resource = ApiKeyScopes.Bookings, Access = ApiKeyScopes.Read }],
+        });
+        res.EnsureSuccessStatusCode();
+        return (await res.Content.ReadFromJsonAsync<PluginCredentialsDto>(JsonOptions))!.ApiKey;
+    }
+
+    [Fact]
     public async Task PullPlugin_EndToEndLifecycle_ClaimsLeasesScrubsPiiAndAuditsAllActions()
     {
         (int restaurantId, int sectionId, int tableId) = await SeedVenueAsync("Plugin Test Venue");
