@@ -18,7 +18,7 @@ public class LastBookingHelperTests
 
         LastBookingHelper.Rejection rejection = LastBookingHelper.RejectionFor(restaurant, sitting);
 
-        Assert.Equal("The last booking for that day is at 20:15. Please choose an earlier time.", rejection.Message);
+        Assert.Equal("The last booking for that service is at 20:15. Please choose an earlier time.", rejection.Message);
         Assert.Equal(ErrorCodes.RestaurantPastLastBooking, rejection.Code);
         Assert.Equal("20:15", rejection.Args!["time"]);
     }
@@ -44,5 +44,19 @@ public class LastBookingHelperTests
         var restaurant = new Restaurant { Id = 1, Name = "T", Timezone = "UTC", OpenTime = "09:00", CloseTime = "22:00" };
 
         Assert.Equal("12:00", LastBookingHelper.RejectionFor(restaurant, new DateTime(2026, 1, 10, 12, 0, 0, DateTimeKind.Utc)).Args!["time"]);
+    }
+
+    [Fact]
+    public void RejectionFor_NamesTheCutoffOfThePeriodTheSittingFallsIn()
+    {
+        var restaurant = new Restaurant
+        {
+            Id = 1, Name = "T", Timezone = "UTC",
+            OpenHoursJson = """{"6":{"open":"12:00","close":"22:30","periods":[{"name":"Lunch","open":"12:00","close":"14:30","lastBooking":"14:00"},{"name":"Dinner","open":"17:30","close":"22:30","lastBooking":"22:00"}]}}""",
+        };
+        DateTime saturday = new(2026, 1, 10, 0, 0, 0, DateTimeKind.Utc);
+
+        Assert.Equal("14:00", LastBookingHelper.RejectionFor(restaurant, saturday.AddHours(14.25)).Args!["time"]);
+        Assert.Equal("22:00", LastBookingHelper.RejectionFor(restaurant, saturday.AddHours(22.25)).Args!["time"]);
     }
 }

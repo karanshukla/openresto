@@ -462,4 +462,129 @@ public class OpeningHoursHelperTests
         Assert.Equal(ErrorCodes.RestaurantLastBookingOutsideHours, ex.Code);
         Assert.Null(r.LastBookingTime);
     }
+
+    private static ServicePeriodDto Period(string name, string open, string close, string? lastBooking = null)
+        => new() { Name = name, Open = open, Close = close, LastBooking = lastBooking };
+
+    private static void SplitMonday(Restaurant r, params ServicePeriodDto[] periods)
+        => OpeningHoursHelper.ApplyOpenHours(r, [new DayHoursDto { Day = 1, Periods = [.. periods] }]);
+
+    [Fact]
+    public void ApplyOpenHours_StoresPeriodsInOrder_AndSpansThemWithTheDaysHours()
+    {
+        Restaurant r = MakeRestaurant();
+
+        SplitMonday(r, Period(" Dinner ", "17:30", "22:30", "22:00"), Period("Lunch", "12:00", "14:30"));
+
+        DayHoursDto monday = OpeningHoursHelper.ResolveWeek(r)[0];
+        Assert.Equal(["Lunch", "Dinner"], monday.Periods!.Select(p => p.Name));
+        Assert.Equal(("12:00", "22:30", "22:00"), (monday.Open, monday.Close, monday.LastBooking));
+    }
+
+    [Fact]
+    public void ApplyOpenHours_KeepsPeriods_WhenEveryDayHasTheSameOnes()
+    {
+        Restaurant r = MakeRestaurant();
+        List<DayHoursDto> week = Enumerable.Range(1, 7)
+            .Select(day => new DayHoursDto { Day = day, Periods = [Period("Lunch", "12:00", "14:30"), Period("Dinner", "17:30", "22:30")] })
+            .ToList();
+
+        OpeningHoursHelper.ApplyOpenHours(r, week);
+
+        Assert.All(OpeningHoursHelper.ResolveWeek(r), day => Assert.Equal(2, day.Periods!.Count));
+    }
+
+    [Fact]
+    public void ApplyOpenHours_KeepsThePeriodsOfADayTheRequestLeavesOut()
+    {
+        Restaurant r = MakeRestaurant();
+        SplitMonday(r, Period("Lunch", "12:00", "14:30"));
+
+        OpeningHoursHelper.ApplyOpenHours(r, [new DayHoursDto { Day = 2, Open = "10:00", Close = "20:00" }]);
+
+        Assert.Equal("Lunch", Assert.Single(OpeningHoursHelper.ResolveWeek(r)[0].Periods!).Name);
+    }
+
+    [Fact]
+    public void ApplyOpenHours_JoinsADayBackTogether_WhenSentWithoutPeriods()
+    {
+        Restaurant r = MakeRestaurant();
+        SplitMonday(r, Period("Lunch", "12:00", "14:30"));
+
+        OpeningHoursHelper.ApplyOpenHours(r, [new DayHoursDto { Day = 1, Open = "09:00", Close = "22:00" }]);
+
+        Assert.Null(OpeningHoursHelper.ResolveWeek(r)[0].Periods);
+        Assert.Null(r.OpenHoursJson);
+    }
+
+    [Fact]
+    public void ApplyOpenHours_AcceptsPeriodsThatTouch()
+    {
+        Restaurant r = MakeRestaurant();
+
+        SplitMonday(r, Period("Lunch", "12:00", "17:00"), Period("Dinner", "17:00", "00:30"));
+
+        Assert.Equal(2, OpeningHoursHelper.ResolveWeek(r)[0].Periods!.Count);
+    }
+
+    [Theory]
+    [InlineData("12:00", "17:15", "17:00", "22:00")]
+    [InlineData("12:00", "02:00", "17:00", "22:00")]
+    [InlineData("12:00", "12:00", "17:00", "22:00")]
+    [InlineData("12:00", "14:00", "17:00", "12:00")]
+    public void ApplyOpenHours_RejectsPeriodsThatOverlap(string lunchOpen, string lunchClose, string dinnerOpen, string dinnerClose)
+    {
+        var ex = Assert.Throws<ValidationException>(
+            () => SplitMonday(MakeRestaurant(), Period("Lunch", lunchOpen, lunchClose), Period("Dinner", dinnerOpen, dinnerClose)));
+        Assert.Equal(ErrorCodes.RestaurantPeriodsOverlap, ex.Code);
+    }
+
+    [Theory]
+    [InlineData("", ErrorCodes.RestaurantPeriodNameInvalid)]
+    [InlineData("  ", ErrorCodes.RestaurantPeriodNameInvalid)]
+    [InlineData("A name that is one over thirty.", ErrorCodes.RestaurantPeriodNameInvalid)]
+    [InlineData("dinner", ErrorCodes.RestaurantPeriodNameDuplicate)]
+    public void ApplyOpenHours_RejectsAPeriodNameThatIsBlankTooLongOrRepeated(string name, string code)
+    {
+        var ex = Assert.Throws<ValidationException>(
+            () => SplitMonday(MakeRestaurant(), Period(name, "12:00", "14:00"), Period("Dinner", "17:00", "22:00")));
+        Assert.Equal(code, ex.Code);
+    }
+
+    [Fact]
+    public void ApplyOpenHours_RejectsAPeriodWithAnInvalidTime()
+    {
+        var ex = Assert.Throws<ValidationException>(() => SplitMonday(MakeRestaurant(), Period("Lunch", "noon", "14:00")));
+        Assert.Equal(ErrorCodes.RestaurantOpenHoursTimeInvalid, ex.Code);
+    }
+
+    [Fact]
+    public void ApplyOpenHours_RejectsALastBookingInTheGapAfterItsPeriod()
+    {
+        var ex = Assert.Throws<ValidationException>(
+            () => SplitMonday(MakeRestaurant(), Period("Lunch", "12:00", "14:00", "15:00"), Period("Dinner", "17:00", "22:00")));
+        Assert.Equal(ErrorCodes.RestaurantLastBookingOutsideHours, ex.Code);
+    }
+
+    [Theory]
+    [InlineData(OpeningHoursHelper.MaxPeriodsPerDay, false)]
+    [InlineData(OpeningHoursHelper.MaxPeriodsPerDay + 1, true)]
+    public void ApplyOpenHours_LimitsHowManyPeriodsADayHas(int count, bool refused)
+    {
+        ServicePeriodDto[] periods = Enumerable.Range(1, count)
+            .Select(i => Period($"P{i}", $"{i + 8:D2}:00", $"{i + 8:D2}:30"))
+            .ToArray();
+
+        Exception? ex = Record.Exception(() => SplitMonday(MakeRestaurant(), periods));
+
+        Assert.Equal(refused ? ErrorCodes.RestaurantTooManyPeriods : null, (ex as ValidationException)?.Code);
+    }
+
+    [Fact]
+    public void GetPeriodsForDay_DropsAPeriodWithAMalformedTime()
+    {
+        Restaurant r = MakeRestaurant("""{"1":{"open":"12:00","close":"22:00","periods":[{"name":"Lunch","open":"nope","close":"14:00"},{"name":"Dinner","open":"17:00","close":"22:00"}]}}""");
+
+        Assert.Equal("Dinner", Assert.Single(OpeningHours.GetPeriodsForDay(r, 1)).Name);
+    }
 }

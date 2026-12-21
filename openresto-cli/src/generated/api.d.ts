@@ -5404,6 +5404,13 @@ export interface components {
              *     Null means bookings run up to string DayHoursDto.Close; guests still see the real closing time.
              */
             lastBooking?: null | string;
+            /**
+             * @description The day's named service periods, such as lunch and dinner, for a location that closes in
+             *     between. They replace string DayHoursDto.Open, string DayHoursDto.Close and string? DayHoursDto.LastBooking
+             *     when sent, and those three then read back as the first opening, the last closing and the
+             *     last period's cutoff. Null or empty means the day is served straight through.
+             */
+            periods?: null | components["schemas"]["ServicePeriodDto"][];
         };
         EmailSettingsRequest: {
             host?: string;
@@ -5838,6 +5845,16 @@ export interface components {
         SendBookingEmailRequest: {
             subject?: string;
             body?: string;
+        };
+        /** @description One named stretch of a day the location serves. */
+        ServicePeriodDto: {
+            /** @description What staff and guests see, up to 30 characters and unique within the day. */
+            name?: string;
+            open?: string;
+            /** @description Only the day's last period may close after midnight. */
+            close?: string;
+            /** @description Latest start (HH:mm) for a new online booking in this period. Null means up to string ServicePeriodDto.Close. */
+            lastBooking?: null | string;
         };
         SetBookingStatusRequest: {
             /** @description Booked, Arrived, Seated, Finished or NoShow, case-insensitive. */

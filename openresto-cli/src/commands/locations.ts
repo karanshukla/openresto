@@ -23,6 +23,8 @@ const CONFLICT_COLUMNS = [
 
 const DATE_EXCEPTION_COLUMNS = ["date", "type", "open", "close", "lastBooking"];
 
+const HOURS_COLUMNS = ["day", "period", "open", "close", "lastBooking"];
+
 interface PauseResponse {
   message: string;
   bookingsPausedUntil: string;
@@ -34,6 +36,21 @@ interface DateExceptionRecord {
   open?: string | null;
   close?: string | null;
   lastBooking?: string | null;
+}
+
+interface PeriodRecord {
+  name: string;
+  open: string;
+  close: string;
+  lastBooking?: string | null;
+}
+
+interface DayHoursRecord {
+  day: number;
+  open: string;
+  close: string;
+  lastBooking?: string | null;
+  periods?: PeriodRecord[] | null;
 }
 
 interface OnlineLimits {
@@ -49,6 +66,15 @@ interface LocationRecord extends OnlineLimits {
   maxTableOversizeSeats?: number | null;
   maxCoversPerSlot?: number | null;
   dateExceptions?: DateExceptionRecord[] | null;
+  openHours?: DayHoursRecord[] | null;
+}
+
+interface HoursFlags {
+  days: string;
+  open?: string;
+  close?: string;
+  lastBooking?: string;
+  period: string[];
 }
 
 interface LimitFlags {
@@ -242,6 +268,58 @@ export function registerLocationsCommands(program: Command): void {
           globals.json ? result : pickLimits(result),
           Boolean(globals.json),
         );
+      }),
+    );
+
+  const hours = locations
+    .command("hours")
+    .description("Weekly opening hours, with any lunch and dinner periods");
+
+  hours
+    .command("list <id>")
+    .description(
+      "The hours each weekday runs, one row per period (1 = Monday). Whether the day is open at " +
+        "all is openDays on the location.",
+    )
+    .action(
+      handle(async (id: string, _options: unknown, command: Command) => {
+        const { client } = clientFor(command);
+        printHours(
+          await fetchLocation(client, id),
+          Boolean(getGlobalOptions(command).json),
+        );
+      }),
+    );
+
+  hours
+    .command("set <id>")
+    .description(
+      "Set the hours of some weekdays, leaving the others as they are. Give either --open and " +
+        "--close, or one --period for each service of a day that closes in between.",
+    )
+    .requiredOption("--days <list>", "Weekdays, 1 = Monday, e.g. 2,3,4,5")
+    .option("--open <HH:mm>", "Opening time")
+    .option("--close <HH:mm>", "Closing time")
+    .option(
+      "--last-booking <HH:mm>",
+      "Latest booking start (default: up to close)",
+    )
+    .option(
+      "--period <name=open-close[@lastBooking]>",
+      'A named period, e.g. "Dinner=17:30-22:30@22:00" (repeatable)',
+      (value: string, given: string[]) => [...given, value],
+      [] as string[],
+    )
+    .action(
+      handle(async (id: string, options: HoursFlags, command: Command) => {
+        const openHours = openHoursFrom(options);
+        const { client } = clientFor(command);
+        const current = await fetchLocation(client, id);
+        const result = await client.put<LocationRecord>(
+          `/api/restaurants/${encodeURIComponent(id)}`,
+          { body: { ...carriedFields(current), openHours } },
+        );
+        printHours(result, Boolean(getGlobalOptions(command).json));
       }),
     );
 
@@ -517,6 +595,76 @@ function parseLimit(flag: string, raw: string): number | null {
     throw new Error(`${flag} must be a whole number, or "none" to clear it.`);
   }
   return Number(raw);
+}
+
+function printHours(record: LocationRecord, json: boolean): void {
+  const week = record.openHours ?? [];
+  if (json) {
+    printResult(week, true);
+    return;
+  }
+  const rows = week.flatMap((day) =>
+    (day.periods?.length ? day.periods : [{ ...day, name: "" }]).map((p) => ({
+      day: day.day,
+      period: p.name,
+      open: p.open,
+      close: p.close,
+      lastBooking: p.lastBooking ?? "",
+    })),
+  );
+  printResult(rows, false, HOURS_COLUMNS);
+}
+
+function openHoursFrom(flags: HoursFlags): Partial<DayHoursRecord>[] {
+  const days = parseDays(flags.days);
+  const open = parseTimeFlag("--open", flags.open);
+  const close = parseTimeFlag("--close", flags.close);
+  const lastBooking = parseTimeFlag("--last-booking", flags.lastBooking);
+
+  if (flags.period.length > 0) {
+    if (open || close || lastBooking) {
+      throw new Error(
+        "Give either --period, or --open, --close and --last-booking.",
+      );
+    }
+    const periods = flags.period.map(parsePeriod);
+    return days.map((day) => ({ day, periods }));
+  }
+  if (!open || !close) {
+    throw new Error("Give both --open and --close, or at least one --period.");
+  }
+  return days.map((day) => ({
+    day,
+    open,
+    close,
+    ...(lastBooking ? { lastBooking } : {}),
+  }));
+}
+
+function parseDays(raw: string): number[] {
+  const days = raw.split(",").map((d) => d.trim());
+  if (!days.every((d) => /^[1-7]$/.test(d))) {
+    throw new Error("--days must list weekdays from 1 (Monday) to 7 (Sunday).");
+  }
+  return [...new Set(days.map(Number))];
+}
+
+function parsePeriod(raw: string): PeriodRecord {
+  const match = /^(.+)=([\d:]+)-([\d:]+)(?:@([\d:]+))?$/.exec(raw.trim());
+  const open = parseTimeFlag("--period", match?.[2]);
+  const close = parseTimeFlag("--period", match?.[3]);
+  const lastBooking = parseTimeFlag("--period", match?.[4]);
+  if (!match || !open || !close) {
+    throw new Error(
+      '--period must look like "Lunch=12:00-14:30" or "Lunch=12:00-14:30@14:00".',
+    );
+  }
+  return {
+    name: match[1].trim(),
+    open,
+    close,
+    ...(lastBooking ? { lastBooking } : {}),
+  };
 }
 
 function dateExceptionFrom(options: {

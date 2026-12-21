@@ -15,6 +15,18 @@ When the API rejects a request, the JSON response includes a machine-readable `c
 
 Each day of the week has its own open and close times. Services that close past midnight belong to the day they opened (for example, Saturday `18:00–02:00` slots belong to Saturday).
 
+### Service periods
+
+A day can be split into named periods, such as Lunch `12:00–14:30` and Dinner `17:30–22:30`, for a venue that closes in between. Guests are only offered times inside a period, and slots are grouped under the names you choose. A day without periods is served straight through.
+
+- Each period has its own open, close and last booking time. The booking grid starts again at each opening.
+- Up to 6 periods a day. Names are up to 30 characters and unique within the day. Periods can touch but not overlap, and only the last one can run past midnight.
+- Online bookings, holds and the waitlist are refused in the gaps. Existing bookings that end up in a gap show as schedule conflicts, and staff can still book there.
+- A `specialHours` date exception replaces that day's periods with its own single window.
+- **API fields:** `periods` on each `openHours` entry (`name`, `open`, `close`, `lastBooking`). When you send periods, that entry's `open`, `close` and `lastBooking` are ignored; they read back as the first opening, the last closing and the last period's cutoff. An entry sent without `periods` has none, so include them when you send a day back. Availability slots carry the period name in `category`.
+- **Error codes:** `restaurant.period_name_invalid`, `restaurant.period_name_duplicate`, `restaurant.periods_overlap`, `restaurant.too_many_periods`.
+- **CLI:** `openresto locations hours set 1 --days 2,3,4,5 --period "Lunch=12:00-14:30@14:00" --period "Dinner=17:30-22:30@22:00"`, and `openresto locations hours list 1`.
+
 ### Last booking time
 
 A venue open until `22:00` can stop taking table bookings at `20:15`. Guests still see the full opening hours, while available slots stop at the cutoff (the cutoff time itself is the last start time offered).

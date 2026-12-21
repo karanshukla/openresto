@@ -5636,6 +5636,16 @@
               "string"
             ],
             "description": "Latest start (HH:mm) for a new online booking that day, inside the day\u0027s own window.\nNull means bookings run up to string DayHoursDto.Close; guests still see the real closing time."
+          },
+          "periods": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ServicePeriodDto"
+            },
+            "description": "The day\u0027s named service periods, such as lunch and dinner, for a location that closes in\nbetween. They replace string DayHoursDto.Open, string DayHoursDto.Close and string? DayHoursDto.LastBooking\nwhen sent, and those three then read back as the first opening, the last closing and the\nlast period\u0027s cutoff. Null or empty means the day is served straight through."
           }
         }
       },
@@ -7017,6 +7027,30 @@
             "type": "string"
           }
         }
+      },
+      "ServicePeriodDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What staff and guests see, up to 30 characters and unique within the day."
+          },
+          "open": {
+            "type": "string"
+          },
+          "close": {
+            "type": "string",
+            "description": "Only the day\u0027s last period may close after midnight."
+          },
+          "lastBooking": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Latest start (HH:mm) for a new online booking in this period. Null means up to string ServicePeriodDto.Close."
+          }
+        },
+        "description": "One named stretch of a day the location serves."
       },
       "SetBookingStatusRequest": {
         "type": "object",

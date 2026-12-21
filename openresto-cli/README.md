@@ -167,18 +167,20 @@ openresto availability check --location 1 --date 2026-09-01 --seats 4
 
 ### `locations`
 
-Subcommands: `list` (includes archived locations), `get`, `create`, `update` (online booking limits), `pause`, `unpause`, `extend`, `conflicts`, `dates list|add|remove`, `archive`, `restore`, `delete`.
+Subcommands: `list` (includes archived locations), `get`, `create`, `update` (online booking limits), `pause`, `unpause`, `extend`, `conflicts`, `hours list|set`, `dates list|add|remove`, `archive`, `restore`, `delete`.
 
 ```bash
 openresto locations pause 1 --minutes 60
 openresto locations pause 1 --rest-of-today    # until today's service ends
 openresto locations extend 1 --minutes 30      # extend every active booking
 openresto locations update 1 --max-party 8     # also --max-days-ahead, --min-notice, --min-party
+openresto locations hours set 1 --days 2,3,4,5 --period "Lunch=12:00-14:30@14:00" --period "Dinner=17:30-22:30"
 openresto locations dates add 1 --date 2026-12-25 --type closed
 openresto locations dates add 1 --date 2026-12-31 --type special-hours --open 18:00 --close 01:00 --last-booking 23:00
 ```
 
 - **`update`** modifies only the four online booking limits (`none` clears a limit).
+- **`hours set`** replaces the hours of the weekdays you name and leaves the rest. A day takes either `--open` and `--close`, or one `--period` per service.
 - **`dates`** manages exceptions to the weekly schedule (`closed`, `special-hours`, `walk-in-only`; running `add` on an existing date replaces it). Both `update` and `dates` read the location first and submit the updated record so all other settings remain intact.
 - **`conflicts`** lists existing bookings that no longer fit after a schedule change (narrowed hours, dropped open days, or closed dates). Schedule edits do not alter existing bookings, so use this command to find affected guests.
 - **`delete`** requires the location to be archived first (enforced server-side by `RestaurantManagementService`; the CLI prompts you to run `locations archive` first) and displays a delete preview with section, table, and booking counts before asking for confirmation.

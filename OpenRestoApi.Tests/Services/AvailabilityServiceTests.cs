@@ -1226,6 +1226,23 @@ public class AvailabilityServiceTests
     }
 
     [Fact]
+    public async Task GetAvailabilityAsync_OffersOnlyTimesInsideThePeriods()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(GetAvailabilityAsync_OffersOnlyTimesInsideThePeriods));
+        TestSeed.RestaurantWithHours(db, open: "11:00", close: "22:00");
+        // 2026-10-10 is a Saturday.
+        db.Restaurants.First().OpenHoursJson = """{"6":{"open":"12:00","close":"19:00","periods":[{"name":"Brunch","open":"12:00","close":"14:00","lastBooking":"13:00"},{"name":"Supper","open":"17:45","close":"19:00"}]}}""";
+        db.SaveChanges();
+
+        AvailabilityResponseDto result = await NewAvailabilityService(db)
+            .GetAvailabilityAsync(1, new DateTime(2026, 10, 10, 0, 0, 0, DateTimeKind.Utc), 2);
+
+        Assert.Equal(
+            [("12:00", "Brunch"), ("12:30", "Brunch"), ("13:00", "Brunch"), ("17:45", "Supper"), ("18:15", "Supper"), ("18:45", "Supper")],
+            result.Slots.Select(s => (s.Time, s.Category)));
+    }
+
+    [Fact]
     public async Task GetAvailabilityAsync_OffersAnOffGridLastBookingTime_ThroughTheSlotBeforeIt()
     {
         using AppDbContext db = TestDbFactory.Create(nameof(GetAvailabilityAsync_OffersAnOffGridLastBookingTime_ThroughTheSlotBeforeIt));

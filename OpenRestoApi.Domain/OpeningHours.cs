@@ -27,6 +27,32 @@ public static class OpeningHours
         [JsonPropertyName("lastBooking")]
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string? LastBooking { get; set; }
+
+        /// <summary>
+        /// The day's service periods in order, or null for a day served straight through. When
+        /// set, <see cref="Open"/>, <see cref="Close"/> and <see cref="LastBooking"/> are the
+        /// first opening, the last closing and the last period's cutoff.
+        /// </summary>
+        [JsonPropertyName("periods")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public List<Period>? Periods { get; set; }
+    }
+
+    /// <summary>One named service of a day, such as lunch, with its own hours and cutoff.</summary>
+    public class Period
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = string.Empty;
+
+        [JsonPropertyName("open")]
+        public string Open { get; set; } = string.Empty;
+
+        [JsonPropertyName("close")]
+        public string Close { get; set; } = string.Empty;
+
+        [JsonPropertyName("lastBooking")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? LastBooking { get; set; }
     }
 
     private static readonly JsonSerializerOptions _jsonOptions = new()
@@ -68,6 +94,25 @@ public static class OpeningHours
         }
 
         return IsValidTime(restaurant.LastBookingTime) ? restaurant.LastBookingTime : null;
+    }
+
+    /// <summary>
+    /// The named periods <paramref name="isoDay"/> is split into, or an empty list for a day
+    /// served straight through. A period whose times do not parse is dropped, the way
+    /// <see cref="GetHoursForDay"/> ignores a malformed day.
+    /// </summary>
+    /// <seealso>OpeningHoursHelperTests.GetPeriodsForDay_DropsAPeriodWithAMalformedTime</seealso>
+    public static List<Period> GetPeriodsForDay(Restaurant restaurant, int isoDay)
+    {
+        Dictionary<int, DayHours>? overrides = Parse(restaurant.OpenHoursJson);
+        if (overrides == null || !overrides.TryGetValue(isoDay, out DayHours? hours) || hours.Periods == null)
+        {
+            return [];
+        }
+
+        return hours.Periods
+            .Where(p => p != null && IsValidTime(p.Open) && IsValidTime(p.Close))
+            .ToList();
     }
 
     public static Dictionary<int, DayHours>? Parse(string? json)

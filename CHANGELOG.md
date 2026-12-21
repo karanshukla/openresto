@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Added
+
+- A day can be split into named service periods, such as Lunch and Dinner, each with its own open, close and last booking time. Guests are only offered times inside them. Set them with `periods` on `openHours` in the API or `openresto locations hours set`. Locations without periods work as before. ([#667](https://github.com/karanshukla/openresto/issues/667), [#518](https://github.com/karanshukla/openresto/issues/518))
+
 ### Changed
 
 - Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))

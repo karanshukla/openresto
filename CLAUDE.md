@@ -102,6 +102,9 @@ create, the waitlist or `ScheduleConflictHelper`: staff can always record what h
   `Timezone` only at display or availability time. `OpenDays` is comma-separated ISO days (1 = Monday).
 - **Hours**: `OpenHoursJson` overrides `OpenTime`/`CloseTime` per day (`OpeningHours.GetHoursForDay`);
   `OpenDays` stays the open/closed toggle. A week of identical days collapses back to the plain fields.
+- **Service periods**: a day's `periods` in `OpenHoursJson` split it into named services with gaps. `Open` and
+  `Close` then span all of them, so ask `LocalPeriodsFor` or `IsServingAt` whether a moment is served, never
+  the span. Setting any period keeps the week in the JSON, even when all seven days match.
 - **Schedules are asked of a date**: `ServiceWindowHelper.ScheduleFor(restaurant, localDate)` resolves
   date exceptions (`DateExceptionsJson`: closed, special hours, walk-in-only) over the weekly hours. The
   `…OnWeekday` variants exist for the weekly editor only.

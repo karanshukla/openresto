@@ -289,6 +289,106 @@ describe("locations update", () => {
   });
 });
 
+describe("locations hours", () => {
+  const LUNCH = {
+    name: "Lunch",
+    open: "12:00",
+    close: "14:30",
+    lastBooking: "14:00",
+  };
+  const DINNER = { name: "Dinner", open: "17:30", close: "22:30" };
+
+  test("list prints one row per period, and one for a day without any", async () => {
+    const { fetch } = fakeFetch(() => ({
+      status: 200,
+      body: {
+        name: "T",
+        openHours: [
+          { day: 1, open: "09:00", close: "22:00" },
+          { day: 2, open: "12:00", close: "22:30", periods: [LUNCH, DINNER] },
+        ],
+      },
+    }));
+    globalThis.fetch = fetch;
+
+    const out = (await run(["locations", "hours", "list", "1"])).join("\n");
+
+    assert.match(out, /1\s+09:00\s+22:00/);
+    assert.match(out, /2\s+Lunch\s+12:00\s+14:30\s+14:00/);
+    assert.match(out, /2\s+Dinner\s+17:30\s+22:30/);
+  });
+
+  test("set sends the periods for the named days only", async () => {
+    const { fetch, calls } = readModifyWriteFetch();
+    globalThis.fetch = fetch;
+
+    await run([
+      "locations",
+      "hours",
+      "set",
+      "1",
+      "--days",
+      "2,3",
+      "--period",
+      "Lunch=12:00-14:30@14:00",
+      "--period",
+      "Dinner=17:30-22:30",
+    ]);
+
+    assert.equal(calls[1].method, "PUT");
+    assert.deepEqual(calls[1].body, {
+      ...CARRIED,
+      openHours: [
+        { day: 2, periods: [LUNCH, DINNER] },
+        { day: 3, periods: [LUNCH, DINNER] },
+      ],
+    });
+  });
+
+  test("set with --open and --close sends a day without periods", async () => {
+    const { fetch, calls } = readModifyWriteFetch();
+    globalThis.fetch = fetch;
+
+    await run([
+      "locations",
+      "hours",
+      "set",
+      "1",
+      "--days",
+      "7",
+      "--open",
+      "10:00",
+      "--close",
+      "16:00",
+    ]);
+
+    assert.deepEqual(calls[1].body, {
+      ...CARRIED,
+      openHours: [{ day: 7, open: "10:00", close: "16:00" }],
+    });
+  });
+
+  for (const [why, flags] of [
+    ["a day past Sunday", ["--days", "8", "--period", "Lunch=12:00-14:00"]],
+    ["a period without times", ["--days", "1", "--period", "Lunch"]],
+    ["no hours at all", ["--days", "1"]],
+    [
+      "periods mixed with --open",
+      ["--days", "1", "--open", "09:00", "--period", "Lunch=12:00-14:00"],
+    ],
+  ] as [string, string[]][]) {
+    test(`set refuses ${why} before any request`, async () => {
+      const { fetch, calls } = readModifyWriteFetch();
+      globalThis.fetch = fetch;
+
+      await run(["locations", "hours", "set", "1", ...flags]);
+
+      assert.equal(takeExitCode(), 1);
+      assert.equal(calls.length, 0);
+    });
+  }
+});
+
 describe("locations dates", () => {
   test("list prints the location's date exceptions as a table", async () => {
     const { fetch, calls } = readModifyWriteFetch();
