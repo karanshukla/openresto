@@ -27,6 +27,7 @@ public partial class BookingServiceTests
     private sealed class FakeGateway : IPaymentGateway
     {
         public bool FailCheckout { get; set; }
+        public bool FailLookup { get; set; }
         public CompletedCheckout? Completed { get; set; } = new("pm_card", null);
         public PaymentWebhookEvent NextEvent { get; set; } = new(PaymentWebhookKind.CheckoutCompleted, SessionId);
         public ChargeResult Charge { get; set; } = new(true, "pi_fee", null);
@@ -41,7 +42,7 @@ public partial class BookingServiceTests
                 : Task.FromResult(new CheckoutSession(SessionId, "https://checkout.stripe.test/" + SessionId, "cus_1"));
 
         public Task<CompletedCheckout?> GetCompletedCheckoutAsync(string checkoutSessionId, CancellationToken ct = default)
-            => Task.FromResult(Completed);
+            => FailLookup ? throw new HttpRequestException("Stripe is down") : Task.FromResult(Completed);
 
         public Task ExpireCheckoutAsync(string checkoutSessionId, CancellationToken ct = default)
         {
@@ -277,17 +278,98 @@ public partial class BookingServiceTests
         using AppDbContext db = TestDbFactory.Create(nameof(ExpireAbandonedAsync_DeletesOnlyBookingsPastTheWindow));
         SeedCardHoldPolicy(db);
         var clock = new FakeClock(DateTime.UtcNow);
-        var gateway = new FakeGateway();
+        var gateway = new FakeGateway { Completed = null };
         BookingPaymentService payments = CreatePayments(db, gateway, clock: clock);
         await CreateServiceWithPayments(db, payments).CreateBookingAsync(GuestBooking());
 
         clock.Advance(BookingPaymentService.AbandonedAfter - TimeSpan.FromMinutes(1));
-        Assert.Equal(0, await payments.ExpireAbandonedAsync());
+        await payments.ExpireAbandonedAsync();
+        Assert.Single(db.Bookings);
 
         clock.Advance(TimeSpan.FromMinutes(2));
-        Assert.Equal(1, await payments.ExpireAbandonedAsync());
+        Assert.Empty(await payments.ExpireAbandonedAsync());
         Assert.Empty(db.Bookings);
         Assert.Equal([SessionId], gateway.Expired);
+    }
+
+    [Fact]
+    public async Task SweepAbandonedPaymentsAsync_ConfirmsAPaidBooking_WhoseWebhookNeverCame()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SweepAbandonedPaymentsAsync_ConfirmsAPaidBooking_WhoseWebhookNeverCame));
+        SeedCardHoldPolicy(db, GuestPaymentMode.Deposit);
+        var clock = new FakeClock(DateTime.UtcNow);
+        var gateway = new FakeGateway { Completed = new(null, "pi_deposit") };
+        var confirmation = new Mock<IBookingConfirmationService>();
+        BookingService svc = CreateServiceWithPayments(db, CreatePayments(db, gateway, clock: clock), confirmation.Object);
+        await svc.CreateBookingAsync(GuestBooking());
+        clock.Advance(BookingPaymentService.AbandonedAfter + TimeSpan.FromMinutes(1));
+
+        await svc.SweepAbandonedPaymentsAsync();
+        await svc.SweepAbandonedPaymentsAsync();
+
+        Assert.Equal(BookingPaymentState.Paid, (await db.Bookings.SingleAsync()).Payment!.State);
+        confirmation.Verify(c => c.SendConfirmationAsync(It.IsAny<Booking>(), It.IsAny<Restaurant>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExpireAbandonedAsync_KeepsTheBooking_WhenStripeCannotBeReached()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(ExpireAbandonedAsync_KeepsTheBooking_WhenStripeCannotBeReached));
+        SeedCardHoldPolicy(db);
+        var clock = new FakeClock(DateTime.UtcNow);
+        BookingPaymentService payments = CreatePayments(db, new FakeGateway { FailLookup = true }, clock: clock);
+        await CreateServiceWithPayments(db, payments).CreateBookingAsync(GuestBooking());
+        clock.Advance(BookingPaymentService.AbandonedAfter + TimeSpan.FromMinutes(1));
+
+        await payments.ExpireAbandonedAsync();
+
+        Assert.Equal(BookingPaymentState.Pending, (await db.Bookings.SingleAsync()).Payment!.State);
+    }
+
+    [Fact]
+    public async Task SettleCancellationAsync_RefundsADeposit_PaidBeforeItsWebhookCame()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SettleCancellationAsync_RefundsADeposit_PaidBeforeItsWebhookCame));
+        SeedCardHoldPolicy(db, GuestPaymentMode.Deposit);
+        SeedSecuredBooking(db, GuestPaymentMode.Deposit, BookingPaymentState.Pending, DateTime.UtcNow.AddHours(9));
+        var gateway = new FakeGateway { Completed = new(null, "pi_deposit") };
+
+        await CreateServiceWithPayments(db, CreatePayments(db, gateway)).CancelBookingAsync("PAY-1", "guest@example.com");
+
+        Assert.Equal(["pi_deposit"], gateway.Refunded);
+        Assert.Equal(BookingPaymentState.Refunded, (await db.Bookings.SingleAsync()).Payment!.State);
+    }
+
+    [Fact]
+    public async Task SettleCancellationAsync_ReleasesAnUnpaidCheckout_KeepingTheCancelledBooking()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SettleCancellationAsync_ReleasesAnUnpaidCheckout_KeepingTheCancelledBooking));
+        SeedCardHoldPolicy(db, GuestPaymentMode.Deposit);
+        SeedSecuredBooking(db, GuestPaymentMode.Deposit, BookingPaymentState.Pending, DateTime.UtcNow.AddHours(9));
+
+        await CreateServiceWithPayments(db, CreatePayments(db, new FakeGateway { Completed = null }))
+            .CancelBookingAsync("PAY-1", "guest@example.com");
+
+        Booking booking = await db.Bookings.SingleAsync();
+        Assert.True(booking.IsCancelled);
+        Assert.Equal(BookingPaymentState.Released, booking.Payment!.State);
+    }
+
+    [Fact]
+    public async Task SettleCancellationAsync_LeavesThePaymentToTheSweep_WhenStripeCannotBeReached()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(SettleCancellationAsync_LeavesThePaymentToTheSweep_WhenStripeCannotBeReached));
+        SeedCardHoldPolicy(db, GuestPaymentMode.Deposit);
+        SeedSecuredBooking(db, GuestPaymentMode.Deposit, BookingPaymentState.Pending, DateTime.UtcNow.AddHours(9));
+        var gateway = new FakeGateway { FailLookup = true, Completed = new(null, "pi_deposit") };
+        BookingPaymentService payments = CreatePayments(db, gateway);
+
+        await CreateServiceWithPayments(db, payments).CancelBookingAsync("PAY-1", "guest@example.com");
+        gateway.FailLookup = false;
+        Assert.Empty(await payments.ExpireAbandonedAsync());
+
+        Assert.Equal(["pi_deposit"], gateway.Refunded);
+        Assert.Equal(BookingPaymentState.Refunded, (await db.Bookings.SingleAsync()).Payment!.State);
     }
 
     [Fact]

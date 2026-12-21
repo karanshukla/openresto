@@ -17,7 +17,7 @@ internal sealed class BookingPaymentRepository(AppDbContext db) : IBookingPaymen
         => WithDetails().FirstOrDefaultAsync(b => b.Id == bookingId);
 
     public Task<List<Booking>> GetAbandonedAsync(DateTime startedBeforeUtc)
-        => db.Bookings
+        => WithDetails()
             .Where(b => b.Payment!.State == BookingPaymentState.Pending && b.Payment.CreatedAt < startedBeforeUtc)
             .ToListAsync();
 

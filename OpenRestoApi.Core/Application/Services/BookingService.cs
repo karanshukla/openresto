@@ -301,7 +301,6 @@ public class BookingService(
         }
     }
 
-    /// <summary>Best-effort side effects: neither the push nor the email may fail the booking.</summary>
     /// <summary>
     /// Confirms a booking whose guest just finished paying: the confirmation email, admin push
     /// and plugin events a booking without payment sends at once.
@@ -322,6 +321,22 @@ public class BookingService(
         return true;
     }
 
+    /// <summary>Settles checkouts whose webhook never came, announcing the bookings that turn out to be paid.</summary>
+    /// <seealso>BookingServiceTests.SweepAbandonedPaymentsAsync_ConfirmsAPaidBooking_WhoseWebhookNeverCame</seealso>
+    public virtual async Task SweepAbandonedPaymentsAsync()
+    {
+        if (_payments is null)
+        {
+            return;
+        }
+
+        foreach (Booking confirmed in await _payments.ExpireAbandonedAsync())
+        {
+            await AnnounceBookingAsync(confirmed, confirmed.Restaurant);
+        }
+    }
+
+    /// <summary>Best-effort side effects: neither the push nor the email may fail the booking.</summary>
     private async Task AnnounceBookingAsync(Booking booking, Restaurant restaurant)
     {
         if (_notificationQueue != null)
