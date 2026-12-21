@@ -565,6 +565,29 @@ public class RestaurantManagementServiceTests
         Assert.Equal("GMT", result.Timezone);
     }
 
+    [Theory]
+    [InlineData("", null, null, ErrorCodes.RestaurantOpenHoursTimeInvalid)]
+    [InlineData("25:00", null, null, ErrorCodes.RestaurantOpenHoursTimeInvalid)]
+    [InlineData(null, "", null, ErrorCodes.RestaurantOpenHoursTimeInvalid)]
+    [InlineData(null, null, "", ErrorCodes.RestaurantTimezoneRequired)]
+    [InlineData(null, null, " ", ErrorCodes.RestaurantTimezoneRequired)]
+    public async Task UpdateAsync_RejectsBlankOrInvalidTimesAndABlankTimezone(string? open, string? close, string? timezone, string code)
+    {
+        using AppDbContext db = TestDbFactory.Create(Guid.NewGuid().ToString());
+        db.Restaurants.Add(new Restaurant { Id = 1, Name = "R", Timezone = "UTC" });
+        await db.SaveChangesAsync();
+
+        ValidationException ex = await Assert.ThrowsAsync<ValidationException>(() => CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest
+        {
+            Name = "R",
+            OpenTime = open,
+            CloseTime = close,
+            Timezone = timezone
+        }));
+
+        Assert.Equal(code, ex.Code);
+    }
+
     // ── Description blurb (#184) ──────────────────────────────────────────────
 
     [Fact]

@@ -91,6 +91,7 @@ public static class ErrorCodes
     public const string RestaurantPaymentPolicyInvalid = "restaurant.payment_policy_invalid";
     public const string RestaurantNoSections = "restaurant.no_sections";
     public const string RestaurantNameRequired = "restaurant.name_required";
+    public const string RestaurantTimezoneRequired = "restaurant.timezone_required";
     public const string RestaurantArchiveBeforeDelete = "restaurant.archive_before_delete";
     public const string RestaurantClosedAtTime = "restaurant.closed_at_time";
     public const string RestaurantPastLastBooking = "restaurant.past_last_booking";
