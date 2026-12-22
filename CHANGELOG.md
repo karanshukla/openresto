@@ -12,6 +12,7 @@ How each feature behaves, its API fields and its error codes are in
 
 ### Changed
 
+- A booking can't be extended past 24 hours in total; `POST /api/admin/bookings/{id}/extend` returns 400 `booking.too_long`. Extending a whole location skips the bookings that would go over and extends the rest. ([#670](https://github.com/karanshukla/openresto/issues/670))
 - Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))
 
 ### Fixed

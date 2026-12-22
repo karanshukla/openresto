@@ -157,7 +157,7 @@ public class AdminControllerTests(TestWebAppFactory factory) : IClassFixture<Tes
 
     [Theory]
     [InlineData(1, 1301)]
-    [InlineData(BookingLimits.MaxExtensionMinutes, 1302)]
+    [InlineData(90, 1302)]
     public async Task ExtendBooking_AcceptsMinutesInsideTheRange(int minutes, int daysAhead)
     {
         HttpClient client = _factory.CreateAuthenticatedClient();

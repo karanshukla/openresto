@@ -425,8 +425,18 @@ public class AdminService(
         DateTime from = BookingDuration.ResolveEnd(
             booking.Date, booking.EndTime, restaurant?.DefaultBookingDurationMinutes);
 
+        DateTime newEnd = from.AddMinutes(minutes);
+        if (BookingDuration.ExceedsMaximum(booking.Date, newEnd))
+        {
+            throw new BusinessRuleException($"A booking can't be longer than {BookingDuration.MaxMinutes / 60} hours in total.")
+            {
+                Code = ErrorCodes.BookingTooLong,
+                Args = new Dictionary<string, object> { ["maxHours"] = BookingDuration.MaxMinutes / 60 }
+            };
+        }
+
         DateTime? previousEnd = booking.EndTime;
-        booking.EndTime = from.AddMinutes(minutes);
+        booking.EndTime = newEnd;
         await _bookingRepository.UpdateAsync(booking);
 
         await _pluginEvents.PublishBookingUpdatedAsync(booking, restaurant);
@@ -886,6 +896,12 @@ public class AdminService(
         return true;
     }
 
+    /// <summary>
+    /// Extends every booking in progress and returns the ones it extended. A booking the extension
+    /// would take over <see cref="BookingDuration.MaxMinutes"/> is left as it is, so one long
+    /// booking can't stop the rest of the floor from being extended.
+    /// </summary>
+    /// <seealso>AdminServiceTests.ExtendAllActiveBookingsAsync_SkipsABookingThatWouldExceedTheMaximum</seealso>
     public virtual async Task<List<BookingDetailDto>?> ExtendAllActiveBookingsAsync(int restaurantId, int extensionMinutes)
     {
         Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(restaurantId);
@@ -898,10 +914,18 @@ public class AdminService(
 
         List<Booking> activeBookings = await _bookingRepository.GetInProgressForRestaurantAsync(restaurantId, nowUtc, restaurant.DefaultBookingDurationMinutes);
 
-        foreach (Booking? booking in activeBookings)
+        var extendedBookings = new List<Booking>();
+        foreach (Booking booking in activeBookings)
         {
             DateTime currentEndTime = booking.EndTime ?? booking.Date.AddMinutes(restaurant.DefaultBookingDurationMinutes);
-            booking.EndTime = currentEndTime.AddMinutes(extensionMinutes);
+            DateTime newEnd = currentEndTime.AddMinutes(extensionMinutes);
+            if (BookingDuration.ExceedsMaximum(booking.Date, newEnd))
+            {
+                continue;
+            }
+
+            booking.EndTime = newEnd;
+            extendedBookings.Add(booking);
         }
 
         // Single SaveChanges flushes every mutated EndTime — same DB round-trip count as the
@@ -909,8 +933,8 @@ public class AdminService(
         await _bookingRepository.SaveChangesAsync();
 
         DescribeRestaurant(AuditActions.RestaurantExtendBookings, restaurant,
-            $"Extended {activeBookings.Count} in-progress bookings at {restaurant.Name} by {extensionMinutes} minutes");
-        return activeBookings.Select(ToDetailDto).ToList();
+            $"Extended {extendedBookings.Count} in-progress bookings at {restaurant.Name} by {extensionMinutes} minutes");
+        return extendedBookings.Select(ToDetailDto).ToList();
     }
 
     public virtual async Task<RestaurantDto> CreateRestaurantAsync(string name, string? address)

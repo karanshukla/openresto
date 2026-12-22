@@ -781,14 +781,18 @@ describe("BookingDetailPopup", () => {
     });
   });
 
-  it("handles extend when result is null (no-op)", async () => {
-    (adminApi.adminExtendBooking as jest.Mock).mockResolvedValue(null);
+  it.each([
+    [new Error("A booking can't be longer than 24 hours in total."), /longer than 24 hours/],
+    ["not an Error", "Failed to update booking."],
+  ])("shows why an extension was refused (%#)", async (rejection, shown) => {
+    (adminApi.adminExtendBooking as jest.Mock).mockRejectedValue(rejection);
     render(<BookingDetailPopup {...baseProps} />);
     await waitFor(() => expect(screen.getByTestId("extend-btn")).toBeTruthy());
     await act(async () => {
       fireEvent.press(screen.getByTestId("extend-btn"));
     });
-    expect(adminApi.adminExtendBooking).toHaveBeenCalledWith(1, 30);
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(baseProps.onMutated).not.toHaveBeenCalled();
   });
 
   it("calls sendBookingEmail when send email button is pressed with content", async () => {

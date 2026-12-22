@@ -30,6 +30,7 @@ public static class ErrorCodes
     public const string BookingPartySizeOutOfRange = "booking.party_size_out_of_range";
     public const string BookingAlreadyPast = "booking.already_past";
     public const string BookingAlreadyActive = "booking.already_active";
+    public const string BookingTooLong = "booking.too_long";
     public const string BookingMoveConflict = "booking.move_conflict";
     public const string BookingTableNotInSection = "booking.table_not_in_section";
     public const string BookingInvalidTableForRestaurant = "booking.invalid_table_for_restaurant";

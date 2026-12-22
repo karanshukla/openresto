@@ -1,3 +1,5 @@
+using OpenRestoApi.Core.Domain;
+
 namespace OpenRestoApi.Core.Application.Utilities;
 
 /// <summary>
@@ -34,5 +36,5 @@ public static class BookingLimits
     /// </summary>
     /// <seealso>AdminControllerTests.ExtendBooking_AcceptsMinutesInsideTheRange</seealso>
     /// <seealso>AdminControllerTests.ExtendBooking_RejectsMinutesOutsideTheRange</seealso>
-    public const int MaxExtensionMinutes = 24 * 60;
+    public const int MaxExtensionMinutes = BookingDuration.MaxMinutes;
 }

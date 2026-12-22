@@ -421,6 +421,7 @@
       "invalid_table_for_restaurant": "Ungültiger Tisch für dieses Restaurant.",
       "lookup_email_required": "Für die Suche nach einer Buchung ist eine E-Mail-Adresse erforderlich.",
       "lookup_not_found": "Keine Buchung zu dieser Referenz und E-Mail-Adresse gefunden.",
+      "too_long": "Eine Buchung darf insgesamt nicht länger als {{maxHours}} Stunden dauern.",
       "move_conflict": "Diese Änderung würde mit einer bestehenden Buchung kollidieren.",
       "no_customer_email": "Die E-Mail-Adresse des Gastes ist nicht verfügbar.",
       "no_show_before_start": "Eine Buchung kann erst als nicht erschienen markiert werden, wenn ihre Zeit begonnen hat.",

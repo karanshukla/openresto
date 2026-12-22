@@ -421,6 +421,7 @@
       "invalid_table_for_restaurant": "Invalid table for this restaurant.",
       "lookup_email_required": "Email is required to look up a booking.",
       "lookup_not_found": "No booking found matching that reference and email.",
+      "too_long": "A booking can't be longer than {{maxHours}} hours in total.",
       "move_conflict": "This update would cause a conflict with an existing booking.",
       "no_customer_email": "Customer email is not available.",
       "no_show_before_start": "A booking can only be marked as a no-show once its sitting has started.",

@@ -421,6 +421,7 @@
       "invalid_table_for_restaurant": "Ongeldige tafel voor dit restaurant.",
       "lookup_email_required": "Een e-mailadres is verplicht om een reservering op te zoeken.",
       "lookup_not_found": "Geen reservering gevonden met deze referentie en dit e-mailadres.",
+      "too_long": "Een reservering mag in totaal niet langer dan {{maxHours}} uur duren.",
       "move_conflict": "Deze wijziging conflicteert met een bestaande reservering.",
       "no_customer_email": "Het e-mailadres van de gast is niet beschikbaar.",
       "no_show_before_start": "Een reservering kan pas na de begintijd als no-show worden gemarkeerd.",
