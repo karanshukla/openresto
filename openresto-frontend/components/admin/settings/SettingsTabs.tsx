@@ -4,6 +4,8 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { useAppTheme } from "@/hooks/use-app-theme";
+import { segmentedControl } from "@/components/admin/segmentedControl.styles";
+import { theme } from "@/theme/theme";
 import { styles } from "./SettingsTabs.styles";
 
 export interface SettingsTab<T extends string> {
@@ -35,7 +37,7 @@ export function SettingsTabBar<T extends string>({
     <View
       role="tablist"
       accessibilityLabel={label}
-      style={[styles.bar, { borderBottomColor: colors.border }]}
+      style={[segmentedControl.group, { borderColor: colors.border, backgroundColor: colors.card }]}
     >
       {tabs.map((tab) => {
         const selected = tab.id === active;
@@ -52,14 +54,19 @@ export function SettingsTabBar<T extends string>({
             }
             onPress={() => onSelect(tab.id)}
             testID={`${testIDPrefix}-tab-${tab.id}`}
-            style={[styles.tab, selected && { borderBottomColor: primaryColor }]}
+            style={[segmentedControl.segment, selected && { backgroundColor: primaryColor }]}
           >
             <Icon
               name={hasProblem ? "alert-circle-outline" : tab.icon}
-              size="md"
-              color={hasProblem ? colors.warning : selected ? primaryColor : colors.muted}
+              size={15}
+              color={selected ? theme.colors.white : hasProblem ? colors.warning : colors.muted}
             />
-            <ThemedText style={[styles.label, { color: selected ? colors.text : colors.muted }]}>
+            <ThemedText
+              style={[
+                segmentedControl.label,
+                { color: selected ? theme.colors.white : colors.muted },
+              ]}
+            >
               {tab.label}
             </ThemedText>
           </Pressable>

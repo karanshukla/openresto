@@ -402,18 +402,18 @@ export default function AdminBookingsScreen() {
           primaryColor={PRIMARY}
           onSelectRestaurant={handleSelectRestaurant}
           onSelectViewMode={(key) => (usesGrid(key) ? switchToGridMode(key) : setViewMode(key))}
-        />
-      )}
-
-      {effectiveViewMode === "list" && !searchQuery && (
-        <BookingStatusTabs
-          value={statusFilter}
-          onChange={setStatusFilter}
-          borderColor={borderColor}
-          cardBg={cardBg}
-          mutedColor={mutedColor}
-          primaryColor={PRIMARY}
-        />
+        >
+          {effectiveViewMode === "list" && (
+            <BookingStatusTabs
+              value={statusFilter}
+              onChange={setStatusFilter}
+              borderColor={borderColor}
+              cardBg={cardBg}
+              mutedColor={mutedColor}
+              primaryColor={PRIMARY}
+            />
+          )}
+        </BookingsToolbar>
       )}
 
       {loading && effectiveViewMode === "list" ? (

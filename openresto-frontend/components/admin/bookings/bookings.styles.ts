@@ -34,10 +34,8 @@ export const styles = StyleSheet.create({
   chipText: { ...theme.typography.label },
   chipTextActive: { color: "#fff", fontWeight: "600", fontSize: 13 },
   /**
-   * The screen's filter chrome, stacked rather than one wrapping row. A single row put the
-   * location chips, a flexible spacer and the toggles together, so where the toggles landed
-   * depended on how many chips fit beside them — and on which mode was showing, since the status
-   * tabs only exist in list view. Giving each its own row fixes the toggles in place.
+   * Location chips get a row of their own, so how many there are never moves the view switch. On
+   * the row below, the switch comes first and the list's status filter after it, for the same reason.
    */
   filterBar: { gap: theme.spacing.sm },
   locationChips: {
@@ -46,29 +44,12 @@ export const styles = StyleSheet.create({
     flexWrap: "wrap",
     gap: theme.spacing.sm,
   },
-  /** Sits above the list it filters, so it does not stretch to the screen's width. */
-  statusTabs: { alignSelf: "flex-start" },
   viewControls: {
     flexDirection: "row",
     alignItems: "center",
     flexWrap: "wrap",
-    gap: theme.spacing.sm,
+    gap: theme.spacing.md,
   },
-  modeToggle: {
-    flexDirection: "row",
-    borderWidth: 1,
-    borderRadius: theme.borderRadius.lg,
-    overflow: "hidden",
-  },
-  modeBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: theme.spacing.xs,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: theme.borderRadius.md,
-  },
-  modeBtnText: { ...theme.typography.label },
   spinner: { marginTop: 40 },
   emptyState: { alignItems: "center", paddingVertical: 60, gap: theme.spacing.md },
   emptyStateAction: { marginTop: theme.spacing.sm },

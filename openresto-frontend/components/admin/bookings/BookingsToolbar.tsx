@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/common/Icon";
 import type { RestaurantDto } from "@/api/restaurants";
+import { segmentedControl } from "@/components/admin/segmentedControl.styles";
 import { styles } from "./bookings.styles";
 
 export type BookingsViewMode = "timetable" | "service" | "list";
@@ -24,6 +26,7 @@ export function BookingsToolbar({
   primaryColor,
   onSelectRestaurant,
   onSelectViewMode,
+  children,
 }: {
   restaurants: RestaurantDto[];
   selectedRestaurantId: number | null;
@@ -35,6 +38,8 @@ export function BookingsToolbar({
   primaryColor: string;
   onSelectRestaurant: (id: number) => void;
   onSelectViewMode: (mode: BookingsViewMode) => void;
+  /** The current view's own filter, on the row after the view switch. */
+  children?: ReactNode;
 }) {
   const { t } = useTranslation();
 
@@ -70,12 +75,15 @@ export function BookingsToolbar({
       )}
 
       <View style={styles.viewControls}>
-        <View style={[styles.modeToggle, { borderColor, backgroundColor: cardBg }]}>
+        <View style={[segmentedControl.group, { borderColor, backgroundColor: cardBg }]}>
           {VIEW_MODES.map(({ key, icon }) => (
             <Pressable
               key={key}
               testID={`view-toggle-${key}`}
-              style={[styles.modeBtn, viewMode === key && { backgroundColor: primaryColor }]}
+              style={[
+                segmentedControl.segment,
+                viewMode === key && { backgroundColor: primaryColor },
+              ]}
               onPress={() => onSelectViewMode(key)}
               accessibilityRole="radio"
               accessibilityLabel={t(`admin.bookings.viewToggle.${key}Label`)}
@@ -84,7 +92,10 @@ export function BookingsToolbar({
               <Icon name={icon} size={15} color={viewMode === key ? "#fff" : mutedColor} />
               {isWide && (
                 <ThemedText
-                  style={[styles.modeBtnText, { color: viewMode === key ? "#fff" : mutedColor }]}
+                  style={[
+                    segmentedControl.label,
+                    { color: viewMode === key ? "#fff" : mutedColor },
+                  ]}
                 >
                   {t(`admin.bookings.viewToggle.${key}`)}
                 </ThemedText>
@@ -92,6 +103,7 @@ export function BookingsToolbar({
             </Pressable>
           ))}
         </View>
+        {children}
       </View>
     </View>
   );
