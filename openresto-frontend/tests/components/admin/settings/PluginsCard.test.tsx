@@ -151,12 +151,12 @@ describe("PluginsCard", () => {
     renderWithProviders(<PluginsCard borderColor="#ddd" mutedColor="#666" cardBg="#fff" />);
 
     await waitFor(() => expect(screen.getByText("No plugins installed yet.")).toBeTruthy());
-    fireEvent.press(screen.getByText("Install plugin"));
+    fireEvent.press(screen.getByText("Add custom plugin"));
     fireEvent.changeText(
       screen.getByPlaceholderText("e.g. Kitchen Bridge or POS Webhook"),
       "Kitchen Bridge"
     );
-    fireEvent.press(screen.getByText("Install"));
+    fireEvent.press(screen.getByLabelText("Install"));
 
     await waitFor(() => expect(screen.getByTestId("plugin-api-key-value")).toBeTruthy());
     expect(screen.getByText("orst_1_secretvalue")).toBeTruthy();

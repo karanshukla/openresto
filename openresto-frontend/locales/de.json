@@ -2173,7 +2173,13 @@
       },
       "brandRoute": {
         "title": "Marke",
-        "subtitle": "Wie die Website aussieht und was sie über Sie sagt."
+        "subtitle": "Wie die Website aussieht und was sie über Sie sagt.",
+        "tabs": {
+          "label": "Markeneinstellungen",
+          "look": "Aussehen",
+          "content": "Seiteninhalte",
+          "contact": "Kontakt"
+        }
       },
       "emailRoute": {
         "title": "E-Mail & Push",
@@ -2185,7 +2191,12 @@
       },
       "apiKeysRoute": {
         "title": "API & Plugins",
-        "subtitle": "API-Schlüssel für externe Dienste sowie Pull-Agenten und signierte Webhooks."
+        "subtitle": "Verbinden Sie andere Software mit Ihren Buchungen.",
+        "tabs": {
+          "label": "Integrationen",
+          "keys": "API-Schlüssel",
+          "plugins": "Plugins"
+        }
       },
       "nativeApp": {
         "route": {
@@ -2347,11 +2358,11 @@
         "addAction": "Hinzufügen"
       },
       "plugins": {
-        "title": "Installierte Plugins",
-        "subtitle": "Pull-Agenten mit Lease (für lokale Bridges) und signierte ausgehende Webhooks. Standardmäßig deaktiviert.",
+        "title": "Plugins",
+        "subtitle": "Verbinden Sie einen Drucker, Ihr Kassensystem oder einen anderen Dienst. Ein neues Plugin bleibt aus, bis Sie es aktivieren.",
         "empty": "Noch keine Plugins installiert.",
         "loadFailed": "Plugins konnten nicht geladen werden.",
-        "addButton": "Plugin installieren",
+        "addButton": "Eigenes Plugin hinzufügen",
         "nameLabel": "Name",
         "namePlaceholder": "z. B. Küchen-Bridge oder Kassen-Webhook",
         "nameRequired": "Ein Plugin-Name ist erforderlich.",
@@ -2402,10 +2413,10 @@
           "setupStepsLabel": "Einrichtungsschritte"
         },
         "catalogTitle": "Integrierte Plugins",
-        "catalogSubtitle": "Offizielle Integrationen mit einem Klick installierbar oder jedes externe openresto-plugin.json-Manifest importieren.",
+        "catalogSubtitle": "Offizielle Integrationen, bereit zur Installation.",
         "builtInBadge": "Integriert",
         "installedCountBadge": "{{count}} installiert",
-        "catalogInstallButton": "Aus Katalog installieren",
+        "catalogInstallButton": "Installieren",
         "installedTitle": "Installierte Plugins",
         "configureButton": "Konfigurieren",
         "exportManifestButton": "Manifest exportieren",
@@ -2428,7 +2439,8 @@
         "configModal": {
           "title": "Konfigurieren · {{name}}",
           "saveButton": "Speichern"
-        }
+        },
+        "catalogInstallLabel": "{{name}} installieren"
       },
       "paymentPolicy": {
         "title": "Kartensicherung oder Anzahlung",

@@ -2173,7 +2173,13 @@
       },
       "brandRoute": {
         "title": "Huisstijl",
-        "subtitle": "Hoe de website eruitziet en wat deze over je restaurant vertelt."
+        "subtitle": "Hoe de website eruitziet en wat deze over je restaurant vertelt.",
+        "tabs": {
+          "label": "Huisstijlinstellingen",
+          "look": "Uiterlijk",
+          "content": "Pagina-inhoud",
+          "contact": "Contact"
+        }
       },
       "emailRoute": {
         "title": "E-mail & pushmeldingen",
@@ -2185,7 +2191,12 @@
       },
       "apiKeysRoute": {
         "title": "API en plugins",
-        "subtitle": "API-sleutels voor externe diensten, plus pull-agents en ondertekende webhooks."
+        "subtitle": "Koppel andere software aan je reserveringen.",
+        "tabs": {
+          "label": "Integraties",
+          "keys": "API-sleutels",
+          "plugins": "Plugins"
+        }
       },
       "nativeApp": {
         "route": {
@@ -2347,11 +2358,11 @@
         "addAction": "Toevoegen"
       },
       "plugins": {
-        "title": "Geïnstalleerde plugins",
-        "subtitle": "Pull-agents met lease (voor lokale bridges) en ondertekende uitgaande webhooks. Standaard uitgeschakeld.",
+        "title": "Plugins",
+        "subtitle": "Koppel een printer, je kassasysteem of een andere dienst. Een nieuwe plugin blijft uit tot je hem inschakelt.",
         "empty": "Nog geen plugins geïnstalleerd.",
         "loadFailed": "Kon plugins niet laden.",
-        "addButton": "Plugin installeren",
+        "addButton": "Eigen plugin toevoegen",
         "nameLabel": "Naam",
         "namePlaceholder": "bijv. Keuken-bridge of Kassa-webhook",
         "nameRequired": "Plugin-naam is verplicht.",
@@ -2402,10 +2413,10 @@
           "setupStepsLabel": "Installatiestappen"
         },
         "catalogTitle": "Ingebouwde plugins",
-        "catalogSubtitle": "Officiële integraties klaar om met één klik te installeren, of importeer een extern openresto-plugin.json-manifest.",
+        "catalogSubtitle": "Officiële integraties, klaar om te installeren.",
         "builtInBadge": "Ingebouwd",
         "installedCountBadge": "{{count}} geïnstalleerd",
-        "catalogInstallButton": "Installeren uit catalogus",
+        "catalogInstallButton": "Installeren",
         "installedTitle": "Geïnstalleerde plugins",
         "configureButton": "Configureren",
         "exportManifestButton": "Manifest exporteren",
@@ -2428,7 +2439,8 @@
         "configModal": {
           "title": "Configureren · {{name}}",
           "saveButton": "Opslaan"
-        }
+        },
+        "catalogInstallLabel": "{{name}} installeren"
       },
       "paymentPolicy": {
         "title": "Kaartgarantie of aanbetaling",

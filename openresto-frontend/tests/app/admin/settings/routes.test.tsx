@@ -2,7 +2,7 @@
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
 import React from "react";
-import { screen, waitFor } from "@testing-library/react-native";
+import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import AdminSettingsIndex from "@/app/admin/settings/index";
 import BrandSettingsScreen from "@/app/admin/settings/brand";
 import EmailSettingsScreen from "@/app/admin/settings/email";
@@ -15,6 +15,7 @@ import EmbedSettingsScreen from "@/app/admin/settings/embed";
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
 
 const mockRedirect = jest.fn();
+const mockSearchParams = jest.fn();
 jest.mock("expo-router", () => {
   const Screen = () => null;
   Screen.displayName = "Screen";
@@ -24,8 +25,10 @@ jest.mock("expo-router", () => {
     return <Text>{`redirect:${props.href}`}</Text>;
   };
   Redirect.displayName = "Redirect";
-  return { Stack: { Screen }, Redirect };
+  return { Stack: { Screen }, Redirect, useLocalSearchParams: () => mockSearchParams() };
 });
+
+const HIDDEN = { includeHiddenElements: true };
 
 const stub = (name: string) => {
   const Stub = () => {
@@ -131,6 +134,8 @@ const asRole = (role: string) =>
 describe("admin settings routes", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    localStorage.clear();
+    mockSearchParams.mockReturnValue({});
     asRole("Owner");
   });
 
@@ -145,11 +150,34 @@ describe("admin settings routes", () => {
       expect(screen.getByText("Brand")).toBeTruthy();
       expect(screen.getByText("BrandSettingsCard")).toBeTruthy();
       expect(screen.getByText("HeaderImageCard")).toBeTruthy();
-      expect(screen.getByText("ContactSettingsCard")).toBeTruthy();
-      expect(screen.getByText("HighlightsCard")).toBeTruthy();
-      expect(screen.getByText("FooterSettingsCard")).toBeTruthy();
+      expect(screen.getByText("ContactSettingsCard", HIDDEN)).toBeTruthy();
+      expect(screen.getByText("HighlightsCard", HIDDEN)).toBeTruthy();
+      expect(screen.getByText("FooterSettingsCard", HIDDEN)).toBeTruthy();
       expect(screen.getByText("BrandPreview")).toBeTruthy();
     });
+  });
+
+  it("shows one group of brand cards at a time and keeps the rest mounted", () => {
+    renderWithProviders(<BrandSettingsScreen />);
+    expect(screen.getByTestId("brand-panel-look", HIDDEN)).not.toHaveStyle({ display: "none" });
+    expect(screen.getByTestId("brand-panel-contact", HIDDEN)).toHaveStyle({ display: "none" });
+
+    fireEvent.press(screen.getByTestId("brand-tab-contact"));
+
+    expect(screen.getByTestId("brand-panel-look", HIDDEN)).toHaveStyle({ display: "none" });
+    expect(screen.getByTestId("brand-panel-contact", HIDDEN)).not.toHaveStyle({ display: "none" });
+    expect(screen.getByText("BrandSettingsCard", HIDDEN)).toBeTruthy();
+  });
+
+  it("opens the plugins tab when the link asks for it", async () => {
+    mockSearchParams.mockReturnValue({ tab: "plugins" });
+    renderWithProviders(<ApiKeysSettingsScreen />, { withAuth: true });
+    await waitFor(() =>
+      expect(screen.getByTestId("integrations-panel-plugins", HIDDEN)).not.toHaveStyle({
+        display: "none",
+      })
+    );
+    expect(screen.getByTestId("integrations-panel-keys", HIDDEN)).toHaveStyle({ display: "none" });
   });
 
   it("renders the notification cards", async () => {
@@ -189,7 +217,7 @@ describe("admin settings routes", () => {
       expect(screen.getByText("API & Plugins")).toBeTruthy();
       expect(screen.getByText("ApiKeysCard")).toBeTruthy();
       expect(screen.getByText("ApiKeyUsageCard")).toBeTruthy();
-      expect(screen.getByText("PluginsCard")).toBeTruthy();
+      expect(screen.getByText("PluginsCard", HIDDEN)).toBeTruthy();
     });
   });
 
@@ -252,8 +280,8 @@ describe("admin settings routes", () => {
     expect(screen.queryByText("PluginsCard")).toBeNull();
   });
 
-  it("redirects the legacy /admin/settings/plugins route to API & Plugins", () => {
+  it("redirects the legacy /admin/settings/plugins route to the plugins tab", () => {
     renderWithProviders(<PluginsSettingsScreen />);
-    expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/api-keys");
+    expect(mockRedirect).toHaveBeenCalledWith("/admin/settings/api-keys?tab=plugins");
   });
 });

@@ -79,6 +79,9 @@ export function PluginCatalogSection({
                   variant="primary"
                   size="sm"
                   onPress={() => onSelectInstall(item)}
+                  accessibilityLabel={t("admin.settings.plugins.catalogInstallLabel", {
+                    name: item.manifest.name,
+                  })}
                   testID={`catalog-install-${item.manifest.id}`}
                 >
                   {t("admin.settings.plugins.catalogInstallButton")}

@@ -18,11 +18,14 @@ export function useSettingsPalette() {
 export function SettingsPage({
   title,
   subtitle,
+  tabs,
   aside,
   children,
 }: {
   title: string;
   subtitle: string;
+  /** A tab bar for a page whose cards are split into tabs; spans the cards and the aside. */
+  tabs?: ReactNode;
   /**
    * A companion panel (today: the brand preview) shown beside the cards on a wide viewport and
    * above them on anything narrower — a settings form the admin can't reach is worse than a
@@ -45,6 +48,8 @@ export function SettingsPage({
           <ThemedText style={[styles.pageSub, { color: colors.muted }]}>{subtitle}</ThemedText>
         </View>
       </View>
+
+      {tabs}
 
       {isSplit ? (
         <View style={styles.split}>
