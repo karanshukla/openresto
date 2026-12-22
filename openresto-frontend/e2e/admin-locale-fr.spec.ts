@@ -59,7 +59,8 @@ test.describe("Admin locale (French)", () => {
     // prove the key translated.
     await expect(page.getByText("Réservations du jour", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Réservations temporaires actives", { exact: true })).toBeVisible();
-    await expect(page.getByText("Statut de l'établissement", { exact: true })).toBeVisible();
+    await expect(page.getByText("Service en cours", { exact: true })).toBeVisible();
+    await expect(page.getByText("5 prochains jours", { exact: true })).toBeVisible();
     await expect(page.getByText("Couverts du jour", { exact: true })).toBeVisible();
     await expect(page.getByText("Réservations par jour")).toBeVisible();
     await expect(page.getByText("7 derniers jours", { exact: true })).toBeVisible();
