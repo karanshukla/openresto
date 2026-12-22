@@ -14,9 +14,8 @@ const PASTA_PLACE_ID = 1;
  * A pause closes the sittings inside its window, not the whole book: a slot the window
  * covers offers no times, a slot beyond it stays bookable, and unpausing restores both.
  *
- * We pause/unpause via direct API calls (authenticated via storageState) and verify
- * the customer-facing UI effect.  The pause modal UI itself is covered by the fact
- * that admin-extend also uses the same RestaurantActionModal.
+ * The guest-facing specs pause and unpause via direct API calls (authenticated via
+ * storageState); the last one drives the Overview's own buttons.
  */
 test.describe("Admin pause bookings", () => {
   test.describe.configure({ mode: "serial" });
@@ -98,18 +97,16 @@ test.describe("Admin pause bookings", () => {
     expect(hasAvailable).toBeTruthy();
   });
 
-  /**
-   * Smoke-test that the dashboard "Pause Bookings" quick-action does open
-   * the RestaurantActionModal (same component used by "Extend Bookings" which
-   * is fully exercised in admin-extend.spec.ts).
-   */
-  test("dashboard Pause Bookings action opens the modal", async ({ page }) => {
+  test("Overview pauses a location in one press and undoes it", async ({ page }) => {
     await gotoAdminDashboard(page);
-    await page.getByText("Pause Bookings", { exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Pause bookings" })).toBeVisible({
+    const controls = page.getByTestId(`service-controls-${PASTA_PLACE_ID}`);
+
+    await controls.getByRole("button", { name: /^Pause bookings at .+ for 1 hour$/ }).click();
+    await expect(controls.getByText(/^Paused until /)).toBeVisible({ timeout: 10_000 });
+
+    await page.getByTestId("undo-bar-undo").click();
+    await expect(controls.getByText("Pause new bookings", { exact: true })).toBeVisible({
       timeout: 10_000,
     });
-    // Close it without doing anything
-    await page.keyboard.press("Escape");
   });
 });

@@ -31,6 +31,7 @@ public static class AuditActions
     public const string RestaurantPause = "restaurant.pause";
     public const string RestaurantUnpause = "restaurant.unpause";
     public const string RestaurantExtendBookings = "restaurant.extend_bookings";
+    public const string RestaurantUndoExtendBookings = "restaurant.undo_extend_bookings";
     public const string RestaurantReorderSections = "restaurant.reorder_sections";
 
     public const string SectionCreate = "section.create";

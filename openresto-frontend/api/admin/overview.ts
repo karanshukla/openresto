@@ -1,5 +1,6 @@
 import { get } from "../client";
 import type { BookingDetailDto, BookingStatus } from "./bookings";
+import type { AdminRestaurantSummary } from "./restaurants";
 
 export interface AdminOverviewDto {
   totalRestaurants: number;
@@ -7,7 +8,8 @@ export interface AdminOverviewDto {
   todayBookings: number;
   totalSeats: number;
   activeHoldsCount?: number;
-  pausedRestaurantsCount?: number;
+  /** Every active location, with its pause and bookings in progress. */
+  locations?: AdminRestaurantSummary[];
   /** Bookings marked as no-shows today, each location's day in its own timezone. */
   todayNoShowsCount?: number;
   scheduleConflictsCount?: number;
@@ -44,7 +46,7 @@ export interface BookingSummaryDto {
 export interface AdminDashboardStats {
   todayCount: number;
   activeHoldsCount: number;
-  pausedCount: number;
+  locations: AdminRestaurantSummary[];
   noShowCount: number;
   scheduleConflictsCount: number;
   scheduleConflictLocationIds: number[];
@@ -83,7 +85,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats | nu
     return {
       todayCount: overview.todayBookings,
       activeHoldsCount: overview.activeHoldsCount ?? 0,
-      pausedCount: overview.pausedRestaurantsCount ?? 0,
+      locations: overview.locations ?? [],
       noShowCount: overview.todayNoShowsCount ?? 0,
       scheduleConflictsCount: overview.scheduleConflictsCount ?? 0,
       scheduleConflictLocationIds: overview.scheduleConflictLocationIds ?? [],

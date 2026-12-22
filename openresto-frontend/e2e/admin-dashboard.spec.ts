@@ -4,7 +4,7 @@ import { gotoAdminDashboard } from "./helpers";
 interface OverviewDto {
   todayBookings: number;
   activeHoldsCount: number;
-  pausedRestaurantsCount: number;
+  locations: { id: number }[];
   todayBookingsList: { seats: number; isCancelled: boolean; status: string }[];
   occupancyData: number[];
 }
@@ -14,7 +14,7 @@ interface OverviewDto {
  * spec exercises its render path, so a refactor that breaks stats fetching,
  * the metric cards, or the quick-action navigation would slip through.
  *
- *   1. The four metric cards render with values that match /api/admin/overview.
+ *   1. The three metric cards render with values that match /api/admin/overview.
  *   2. The 7-day bookings chart is present, ending on Today.
  *   3. "New Booking" and "View all" navigate to the bookings screen.
  *
@@ -34,7 +34,6 @@ test.describe("Admin dashboard", { tag: "@smoke" }, () => {
     // further down — .first() targets the metric card.
     await expect(page.getByText("Today's Bookings", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Active Holds", { exact: true })).toBeVisible();
-    await expect(page.getByText("Restaurant Status", { exact: true })).toBeVisible();
     await expect(page.getByText("Guests Today", { exact: true })).toBeVisible();
 
     // The Today's Bookings and Active Holds card values render as the raw
@@ -49,9 +48,7 @@ test.describe("Admin dashboard", { tag: "@smoke" }, () => {
       page.getByText(guestsToday.toLocaleString("en"), { exact: true }).first()
     ).toBeVisible();
 
-    // Restaurant Status reads "Active" when no restaurant is paused, "Paused" otherwise.
-    const expectedStatus = overview.pausedRestaurantsCount > 0 ? "Paused" : "Active";
-    await expect(page.getByText(expectedStatus, { exact: true })).toBeVisible();
+    await expect(page.getByTestId(/^service-controls-\d+$/)).toHaveCount(overview.locations.length);
   });
 
   test("the bookings chart covers the week ending today", async ({ page }) => {

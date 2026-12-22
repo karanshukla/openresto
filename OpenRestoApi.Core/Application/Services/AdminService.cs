@@ -131,6 +131,7 @@ public class AdminService(
             TotalSeats = totalSeats,
             ActiveHoldsCount = _holdService.GetActiveHoldsCount(),
             PausedRestaurantsCount = pausedRestaurantsCount,
+            Locations = (await _restaurantRepository.GetAllWithActiveBookingsCountAsync(nowUtc)).Where(r => !r.IsArchived).ToList(),
             TodayNoShowsCount = todayNoShowsCount,
             ScheduleConflictsCount = scheduleConflictsCount,
             ScheduleConflictLocationIds = scheduleConflictLocationIds,
@@ -411,7 +412,8 @@ public class AdminService(
         return ToDetailDto(booking);
     }
 
-    public virtual async Task<DateTime?> ExtendBookingAsync(int id, int minutes)
+    /// <seealso>AdminServiceTests.ExtendBookingAsync_NamesTheNextBookingItRunsInto</seealso>
+    public virtual async Task<ExtendBookingResponse?> ExtendBookingAsync(int id, int minutes)
     {
         Booking? booking = await _bookingRepository.FindByIdAsync(id);
         if (booking == null)
@@ -444,7 +446,38 @@ public class AdminService(
         _audit.RecordChange("endTime", previousEnd, booking.EndTime);
         DescribeBooking(AuditActions.BookingExtend, booking,
             $"Extended booking {booking.BookingRef} by {minutes} minutes");
-        return booking.EndTime;
+
+        Booking? sitting = await _bookingRepository.GetByIdAsync(id);
+        List<SittingOverrunDto> overruns = sitting == null ? [] : await OverrunsAsync(sitting.RestaurantId, [sitting]);
+        return new ExtendBookingResponse { EndTime = newEnd, NextBookingAt = overruns.FirstOrDefault()?.NextBookingAt };
+    }
+
+    /// <summary>
+    /// The <paramref name="sittings"/> that run into a party still to come on the same table. One
+    /// already due is left out: it is on the floor now, and staff can see it.
+    /// </summary>
+    private async Task<List<SittingOverrunDto>> OverrunsAsync(int restaurantId, List<Booking> sittings)
+    {
+        if (sittings.Count == 0)
+        {
+            return [];
+        }
+
+        List<Booking> upcoming = await _bookingRepository.GetForRestaurantInUtcRangeAsync(
+            restaurantId, DateTime.UtcNow, sittings.Max(b => b.EndTime!.Value));
+
+        return sittings
+            .Select(sitting => (Sitting: sitting, Next: SittingOverrun.NextOn(sitting, upcoming)))
+            .Where(x => x.Next != null)
+            .OrderBy(x => x.Next!.Date)
+            .Select(x => new SittingOverrunDto
+            {
+                BookingId = x.Sitting.Id,
+                TableName = ToDetailDto(x.Sitting).TableName,
+                NextBookingId = x.Next!.Id,
+                NextBookingAt = x.Next.Date,
+            })
+            .ToList();
     }
 
     public virtual async Task<bool> CancelBookingAsync(int id)
@@ -897,12 +930,15 @@ public class AdminService(
     }
 
     /// <summary>
-    /// Extends every booking in progress and returns the ones it extended. A booking the extension
-    /// would take over <see cref="BookingDuration.MaxMinutes"/> is left as it is, so one long
-    /// booking can't stop the rest of the floor from being extended.
+    /// Extends every booking in progress and returns the ones it extended, with those that now run
+    /// into the next party on their table. A booking the extension would take over
+    /// <see cref="BookingDuration.MaxMinutes"/> is left as it is and counted, so one long booking
+    /// can't stop the rest of the floor from being extended.
     /// </summary>
+    /// <seealso>AdminServiceTests.ExtendAllActiveBookingsAsync_NamesTheTablesThatRunIntoTheirNextBooking</seealso>
+    /// <seealso>AdminServiceTests.ExtendAllActiveBookingsAsync_TellsPluginsAboutEveryExtendedBooking</seealso>
     /// <seealso>AdminServiceTests.ExtendAllActiveBookingsAsync_SkipsABookingThatWouldExceedTheMaximum</seealso>
-    public virtual async Task<List<BookingDetailDto>?> ExtendAllActiveBookingsAsync(int restaurantId, int extensionMinutes)
+    public virtual async Task<ExtendRestaurantResponse?> ExtendAllActiveBookingsAsync(int restaurantId, int extensionMinutes)
     {
         Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(restaurantId);
         if (restaurant == null)
@@ -932,9 +968,68 @@ public class AdminService(
         // original implementation. The entities are already tracked on the shared DI-scoped DbContext.
         await _bookingRepository.SaveChangesAsync();
 
+        await PublishUpdatedAsync(extendedBookings, restaurant);
+
         DescribeRestaurant(AuditActions.RestaurantExtendBookings, restaurant,
             $"Extended {extendedBookings.Count} in-progress bookings at {restaurant.Name} by {extensionMinutes} minutes");
-        return extendedBookings.Select(ToDetailDto).ToList();
+        return new ExtendRestaurantResponse
+        {
+            Message = "Bookings extended successfully.",
+            ExtendedBookings = extendedBookings.Select(ToDetailDto).ToList(),
+            Overruns = await OverrunsAsync(restaurantId, extendedBookings),
+            SkippedCount = activeBookings.Count - extendedBookings.Count,
+        };
+    }
+
+    /// <summary>
+    /// Takes back one <see cref="ExtendAllActiveBookingsAsync"/>. Only a booking still ending
+    /// exactly where that extension left it is shortened, so a sitting finished, cancelled or
+    /// edited since keeps its newer end. Null when the restaurant does not exist.
+    /// </summary>
+    /// <seealso>AdminServiceTests.UndoExtendAsync_RestoresTheEndsTheExtensionMoved</seealso>
+    /// <seealso>AdminServiceTests.UndoExtendAsync_LeavesABookingChangedSince</seealso>
+    /// <seealso>AdminServiceTests.UndoExtendAsync_LeavesAnotherLocationsBooking</seealso>
+    /// <seealso>AdminServiceTests.UndoExtendAsync_NeverEndsASittingBeforeItStarts</seealso>
+    public virtual async Task<int?> UndoExtendAsync(int restaurantId, UndoExtendRestaurantRequest req)
+    {
+        Restaurant? restaurant = await _restaurantRepository.FindByIdAsync(restaurantId);
+        if (restaurant == null)
+        {
+            return null;
+        }
+
+        var restored = new List<Booking>();
+        foreach (ExtendedSittingDto extended in req.Bookings.DistinctBy(b => b.Id))
+        {
+            Booking? booking = await _bookingRepository.FindByIdAsync(extended.Id);
+            if (booking == null
+                || booking.RestaurantId != restaurantId
+                || booking.IsCancelled
+                || booking.Status.HasEnded()
+                || booking.EndTime != extended.EndTime.ToUniversalTime()
+                || booking.EndTime.Value.AddMinutes(-req.Minutes) <= booking.Date)
+            {
+                continue;
+            }
+
+            booking.EndTime = booking.EndTime.Value.AddMinutes(-req.Minutes);
+            restored.Add(booking);
+        }
+
+        await _bookingRepository.SaveChangesAsync();
+        await PublishUpdatedAsync(restored, restaurant);
+
+        DescribeRestaurant(AuditActions.RestaurantUndoExtendBookings, restaurant,
+            $"Took back a {req.Minutes} minute extension of {restored.Count} bookings at {restaurant.Name}");
+        return restored.Count;
+    }
+
+    private async Task PublishUpdatedAsync(IEnumerable<Booking> bookings, Restaurant restaurant)
+    {
+        foreach (Booking booking in bookings)
+        {
+            await _pluginEvents.PublishBookingUpdatedAsync(booking, restaurant);
+        }
     }
 
     public virtual async Task<RestaurantDto> CreateRestaurantAsync(string name, string? address)

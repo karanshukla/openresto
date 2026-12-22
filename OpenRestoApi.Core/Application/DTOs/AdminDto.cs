@@ -23,6 +23,9 @@ public class AdminOverviewDto
     public int ActiveHoldsCount { get; set; }
     public int PausedRestaurantsCount { get; set; }
 
+    /// <summary>Every active location with its pause and sittings in progress, for the service controls.</summary>
+    public List<LookupDto> Locations { get; set; } = [];
+
     /// <summary>Bookings marked as no-shows today, each location's day in its own timezone.</summary>
     public int TodayNoShowsCount { get; set; }
 
@@ -137,6 +140,14 @@ public class ExtendBookingRequest
     public int Minutes { get; set; }
 }
 
+public class ExtendBookingResponse
+{
+    public DateTime EndTime { get; set; }
+
+    /// <summary>Start of the next booking on the same table when the sitting now runs into it, else null.</summary>
+    public DateTime? NextBookingAt { get; set; }
+}
+
 // ── Send email to booking guest ──────────────────────────────────────────────
 
 public class SendBookingEmailRequest
@@ -229,6 +240,7 @@ public class LookupDto
 {
     public int Id { get; set; }
     public string Name { get; set; } = null!;
+    public string Timezone { get; set; } = "UTC";
     public DateTime? BookingsPausedUntil { get; set; }
     public int ActiveBookingsCount { get; set; }
     /// <summary>Non-cancelled bookings that have not started yet — what archiving takes off the public site.</summary>

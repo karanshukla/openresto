@@ -69,8 +69,7 @@ test.describe("Admin extend bookings", () => {
   test("extending bookings updates end times and shows confirmation list", async ({ page }) => {
     await gotoAdminDashboard(page); // auth cookie already in storageState
 
-    // ── Extend all active bookings via API (the modal UI itself is a smoke-tested
-    //    React component; we focus here on verifying the extend operation works) ──
+    // ── Extend all active bookings via API ──
     const extendRes = await page.request.post(`/api/admin/restaurants/${RESTAURANT_ID}/extend`, {
       data: { minutes: 60 },
     });
@@ -91,12 +90,26 @@ test.describe("Admin extend bookings", () => {
         expect(end - start).toBeGreaterThanOrEqual(119 * 60 * 1000);
       }
     }
+  });
 
-    // ── Smoke-test: the dashboard "Extend Bookings" button opens a modal ───────
-    await page.getByText("Extend Bookings", { exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Extend bookings" })).toBeVisible({
-      timeout: 10_000,
-    });
-    await page.keyboard.press("Escape");
+  test("Overview extends a location in one press and undoes it", async ({ page }) => {
+    test.skip(!createdBookingId, "no booking of ours is in progress");
+    const endTime = async () => {
+      const res = await page.request.get(`/api/admin/bookings/${createdBookingId}`);
+      return (await res.json()).endTime as string;
+    };
+    await gotoAdminDashboard(page);
+    const before = await endTime();
+
+    await page
+      .getByTestId(`service-controls-${RESTAURANT_ID}`)
+      .getByRole("button", { name: /^Extend bookings in progress at .+ by 30 minutes$/ })
+      .click();
+    await expect(page.getByTestId("undo-bar-undo")).toBeVisible({ timeout: 10_000 });
+    expect(new Date(await endTime()).getTime() - new Date(before).getTime()).toBe(30 * 60 * 1000);
+
+    await page.getByTestId("undo-bar-undo").click();
+    await expect(page.getByText("Undone", { exact: true })).toBeVisible({ timeout: 10_000 });
+    expect(await endTime()).toBe(before);
   });
 });

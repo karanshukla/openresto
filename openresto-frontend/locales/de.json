@@ -876,7 +876,8 @@
         "pluginDeliveryUncertain": "Plugin-Zustellung unsicher",
         "pluginDeliveryFailed": "Plugin-Zustellung fehlgeschlagen",
         "pluginDeliveryExpired": "Plugin-Zustellungen abgelaufen",
-        "pluginAutoPaused": "Plugin automatisch pausiert"
+        "pluginAutoPaused": "Plugin automatisch pausiert",
+        "restaurantUndoExtendBookings": "Buchungsverlängerung rückgängig gemacht"
       },
       "days": {
         "today": "Heute",
@@ -1095,7 +1096,8 @@
           "confirmCharge": "{{amount}} der Karte des Gastes belasten?",
           "confirmRefund": "Anzahlung von {{amount}} erstatten?",
           "confirmWaive": "Gebühr erlassen und Karte freigeben?"
-        }
+        },
+        "extendOverrun": "Überschneidet sich jetzt mit der Buchung um {{time}} an diesem Tisch."
       },
       "newBookingModal": {
         "closeFormLabel": "Formular für neue Buchung schließen",
@@ -1107,43 +1109,6 @@
         "overCapacityMessage": "Dieser Tisch bietet nur Platz für {{tableSeats}}, Sie buchen jedoch für {{guests}}. Trotzdem fortfahren?",
         "bookAnyway": "Trotzdem buchen",
         "createError": "Die Buchung konnte nicht erstellt werden."
-      },
-      "restaurantAction": {
-        "title": {
-          "extended": "Buchungen verlängert",
-          "pause": "Buchungen pausieren",
-          "extend": "Buchungen verlängern"
-        },
-        "a11y": {
-          "extended": "Buchungen verlängert",
-          "pause": "Buchungen pausieren",
-          "extend": "Buchungen verlängern"
-        },
-        "pauseSubtitle": "Beim Pausieren werden neue Buchungen für die nächste Servicestunde abgelehnt. Spätere Zeiten bleiben buchbar.",
-        "extendSubtitle": "Wählen Sie ein Restaurant, um alle aktiven Buchungen um 1 Stunde zu verlängern.",
-        "extendedSubtitle_one": "Die folgende Buchung wurde um 1 Stunde verlängert:",
-        "extendedSubtitle_other": "Die folgenden {{count}} Buchungen wurden um 1 Stunde verlängert:",
-        "loadingRestaurants": "Restaurants werden geladen",
-        "noRestaurants": "Keine Restaurants gefunden.",
-        "pausedBadge": "PAUSIERT",
-        "resumeLabel": "Buchungen für {{name}} fortsetzen",
-        "pauseLabel": "Buchungen für {{name}} pausieren",
-        "pausedUntil": "Buchungen bis {{time}} sind pausiert",
-        "willPauseUntil": "Pausiert Buchungen bis {{time}}",
-        "activeBookingsCount_one": "{{count}} aktive Buchung",
-        "activeBookingsCount_other": "{{count}} aktive Buchungen",
-        "extendedFallback": "Verlängert",
-        "noActiveToExtend": "Keine aktiven Buchungen zum Verlängern für {{name}} gefunden.",
-        "resumedSuccess": "Buchungen für {{name}} wurden fortgesetzt.",
-        "pausedSuccess": "Buchungen für {{name}} bis {{time}} sind pausiert. Spätere Zeiten bleiben offen.",
-        "doneAction": "Fertig",
-        "durationLabel": "Pausieren für",
-        "durationHour": "1 Stunde",
-        "durationRestOfToday": "Rest des Tages",
-        "pauseSubtitleRestOfToday": "Beim Pausieren werden neue Buchungen abgewiesen, bis der heutige Service schließt. Morgen bleibt buchbar.",
-        "willPauseRestOfToday": "Pausiert Buchungen, bis der heutige Service schließt",
-        "noServiceLeft": "{{name}} hat heute keinen Service mehr, der pausiert werden könnte.",
-        "pauseFailed": "Buchungen für {{name}} konnten nicht pausiert werden. Bitte erneut versuchen."
       },
       "lookup": {
         "placeholder": "Name, E-Mail oder Referenz…",
@@ -1157,7 +1122,6 @@
       "nativeTitle": "Admin-Dashboard",
       "title": "Dashboard",
       "welcomeSubtitle": "Willkommen zurück. Das passiert heute.",
-      "successTitle": "Erfolg",
       "metrics": {
         "todayBookings": {
           "label": "Heutige Buchungen",
@@ -1173,14 +1137,6 @@
         "activeHolds": {
           "label": "Aktive Reservierungen",
           "sub": "Derzeit vorgemerkte Tische"
-        },
-        "restaurantStatus": {
-          "label": "Restaurantstatus",
-          "active": "Aktiv",
-          "paused": "Pausiert",
-          "subActive": "Alle Standorte nehmen Buchungen an",
-          "subPaused_one": "{{count}} Standort ist derzeit pausiert",
-          "subPaused_other": "{{count}} Standorte sind derzeit pausiert"
         }
       },
       "chart": {
@@ -1234,26 +1190,6 @@
       "empty": {
         "title": "Noch keine Standorte",
         "subtitle": "Fügen Sie Ihren ersten Standort hinzu, um Buchungen entgegenzunehmen."
-      },
-      "pauseButton": {
-        "resumeLabel": "Buchungen für {{name}} fortsetzen",
-        "pauseLabel": "Die nächste Stunde Buchungen bei {{name}} pausieren",
-        "pauseFor60": "60 Min. pausieren",
-        "pauseRestOfToday": "Für den Rest des Tages pausieren",
-        "pauseRestOfTodayLabel": "Buchungen bei {{name}} für den Rest des Tages pausieren",
-        "noServiceLeft": "Heute ist kein Service mehr übrig, der pausiert werden könnte.",
-        "pauseFailed": "Buchungen konnten nicht pausiert werden. Bitte erneut versuchen.",
-        "resume": "Jetzt fortsetzen"
-      },
-      "extendButton": {
-        "a11yLabel": "Alle aktiven Buchungen bei {{name}} um eine Stunde verlängern",
-        "extending": "Wird verlängert…",
-        "noActiveToExtend": "Keine aktiven Buchungen zum Verlängern",
-        "noActive": "Keine aktiven Buchungen",
-        "extend_one": "{{count}} aktive Buchung um 60 Min. verlängern",
-        "extend_other": "{{count}} aktive Buchungen um 60 Min. verlängern",
-        "extended_one": "{{count}} aktive Buchung um 60 Min. verlängert",
-        "extended_other": "{{count}} aktive Buchungen um 60 Min. verlängert"
       },
       "addForm": {
         "namePlaceholder": "Name des Standorts (z. B. Innenstadt, Westseite)",
@@ -1337,11 +1273,6 @@
         "tables": "Tische",
         "needsAttentionLabel": "{{tab}}, bitte prüfen",
         "blockedElsewhere": "Tab „{{tab}}“: {{reason}}"
-      },
-      "serviceBar": {
-        "title": "Neue Buchungen",
-        "notPaused": "Nicht pausiert",
-        "pausedUntil": "Pausiert bis {{time}}"
       }
     },
     "login": {
@@ -2632,6 +2563,55 @@
       "removeTitle": "Gruppe entfernen",
       "removeConfirm": "{{name}} von der Warteliste entfernen?",
       "loadFailed": "Die Warteliste konnte nicht geladen werden."
+    },
+    "service": {
+      "cardTitle": "Laufender Service",
+      "noneInProgress": "Keine laufenden Buchungen",
+      "inProgress_one": "{{count}} laufende Buchung",
+      "inProgress_other": "{{count}} laufende Buchungen",
+      "pause": {
+        "title": "Neue Buchungen pausieren",
+        "until": "Pausiert bis {{time}}",
+        "hour": "1 Stunde",
+        "hourLabel": "Buchungen bei {{name}} für 1 Stunde pausieren",
+        "restOfToday": "Rest des Tages",
+        "restOfTodayLabel": "Buchungen bei {{name}} für den Rest des Tages pausieren",
+        "addHour": "+1 Stunde",
+        "addHourLabel": "Buchungen bei {{name}} 1 Stunde länger pausieren",
+        "resume": "Fortsetzen",
+        "resumeLabel": "Buchungen bei {{name}} fortsetzen",
+        "short": "Pausieren"
+      },
+      "extend": {
+        "title": "Laufende Buchungen verlängern",
+        "halfHour": "+30 Min.",
+        "halfHourLabel": "Laufende Buchungen bei {{name}} um 30 Minuten verlängern",
+        "hour": "+1 Stunde",
+        "hourLabel": "Laufende Buchungen bei {{name}} um 1 Stunde verlängern",
+        "short": "Verlängern"
+      },
+      "done": {
+        "paused": "{{name}}: Buchungen pausiert bis {{time}}",
+        "resumed": "{{name}}: nimmt wieder Buchungen an",
+        "nothingToExtend": "{{name}}: keine Buchung verlängert",
+        "partlyUndone": "Für {{restored}} von {{total}} Buchungen rückgängig gemacht. Die übrigen wurden seitdem geändert.",
+        "extended_one": "{{name}}: {{count}} Buchung um {{minutes}} Min. verlängert",
+        "extended_other": "{{name}}: {{count}} Buchungen um {{minutes}} Min. verlängert"
+      },
+      "error": {
+        "pause": "Buchungen konnten nicht pausiert werden. Bitte erneut versuchen.",
+        "noServiceLeft": "Heute ist kein Service mehr übrig, der pausiert werden könnte.",
+        "resume": "Buchungen konnten nicht fortgesetzt werden. Bitte erneut versuchen.",
+        "extend": "Buchungen konnten nicht verlängert werden. Bitte erneut versuchen.",
+        "undo": "Konnte nicht rückgängig gemacht werden. Bitte erneut versuchen."
+      },
+      "outcome": {
+        "overruns": "Überschneidet sich jetzt mit der nächsten Buchung: {{tables}}",
+        "table": "{{table}} ({{time}})",
+        "unnamedTable": "Tisch ohne Namen",
+        "skipped_one": "{{count}} Buchung ist am 24-Stunden-Limit und wurde nicht verlängert.",
+        "skipped_other": "{{count}} Buchungen sind am 24-Stunden-Limit und wurden nicht verlängert."
+      }
     }
   }
 }

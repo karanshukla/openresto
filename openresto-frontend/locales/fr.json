@@ -876,7 +876,8 @@
         "pluginDeliveryUncertain": "Livraison du plugin incertaine",
         "pluginDeliveryFailed": "Échec de livraison du plugin",
         "pluginDeliveryExpired": "Livraisons du plugin expirées",
-        "pluginAutoPaused": "Plugin mis en pause automatiquement"
+        "pluginAutoPaused": "Plugin mis en pause automatiquement",
+        "restaurantUndoExtendBookings": "Prolongation de réservations annulée"
       },
       "days": {
         "today": "Aujourd'hui",
@@ -1095,7 +1096,8 @@
           "confirmCharge": "Débiter {{amount}} sur la carte du client ?",
           "confirmRefund": "Rembourser l'acompte de {{amount}} ?",
           "confirmWaive": "Annuler les frais et libérer la carte ?"
-        }
+        },
+        "extendOverrun": "Empiète maintenant sur la réservation de {{time}} à cette table."
       },
       "newBookingModal": {
         "closeFormLabel": "Fermer le formulaire de nouvelle réservation",
@@ -1107,43 +1109,6 @@
         "overCapacityMessage": "Cette table ne compte que {{tableSeats}} places, mais vous réservez pour {{guests}}. Continuer quand même ?",
         "bookAnyway": "Réserver quand même",
         "createError": "Échec de la création de la réservation."
-      },
-      "restaurantAction": {
-        "title": {
-          "extended": "Réservations prolongées",
-          "pause": "Suspendre les réservations",
-          "extend": "Prolonger les réservations"
-        },
-        "a11y": {
-          "extended": "Réservations prolongées",
-          "pause": "Suspendre les réservations",
-          "extend": "Prolonger les réservations"
-        },
-        "pauseSubtitle": "La suspension refuse les nouvelles réservations pour la prochaine heure de service. Les créneaux suivants restent réservables.",
-        "extendSubtitle": "Sélectionnez un établissement pour prolonger toutes les réservations actives d'une heure.",
-        "extendedSubtitle_one": "La réservation suivante a été prolongée d'une heure :",
-        "extendedSubtitle_other": "Les {{count}} réservations suivantes ont été prolongées d'une heure :",
-        "loadingRestaurants": "Chargement des établissements",
-        "noRestaurants": "Aucun établissement trouvé.",
-        "pausedBadge": "SUSPENDU",
-        "resumeLabel": "Reprendre les réservations de {{name}}",
-        "pauseLabel": "Suspendre les réservations de {{name}}",
-        "pausedUntil": "Les réservations jusqu'à {{time}} sont suspendues",
-        "willPauseUntil": "Suspendra les réservations jusqu'à {{time}}",
-        "activeBookingsCount_one": "{{count}} réservation active",
-        "activeBookingsCount_other": "{{count}} réservations actives",
-        "extendedFallback": "Prolongée",
-        "noActiveToExtend": "Aucune réservation active à prolonger pour {{name}}.",
-        "resumedSuccess": "Les réservations de {{name}} ont été reprises.",
-        "pausedSuccess": "Les réservations de {{name}} jusqu'à {{time}} sont suspendues. Les créneaux suivants restent ouverts.",
-        "doneAction": "Terminé",
-        "durationLabel": "Suspendre pendant",
-        "durationHour": "1 heure",
-        "durationRestOfToday": "Le reste de la journée",
-        "pauseSubtitleRestOfToday": "La suspension refuse les nouvelles réservations jusqu'à la fermeture du service d'aujourd'hui. Demain reste réservable.",
-        "willPauseRestOfToday": "Suspendra les réservations jusqu'à la fermeture du service d'aujourd'hui",
-        "noServiceLeft": "{{name}} n'a plus de service à suspendre aujourd'hui.",
-        "pauseFailed": "Impossible de suspendre les réservations de {{name}}. Veuillez réessayer."
       },
       "lookup": {
         "placeholder": "Nom, e-mail ou référence…",
@@ -1157,7 +1122,6 @@
       "nativeTitle": "Tableau de bord admin",
       "title": "Tableau de bord",
       "welcomeSubtitle": "Bon retour. Voici ce qui se passe aujourd'hui.",
-      "successTitle": "Succès",
       "metrics": {
         "todayBookings": {
           "label": "Réservations du jour",
@@ -1173,14 +1137,6 @@
         "activeHolds": {
           "label": "Réservations temporaires actives",
           "sub": "Tables actuellement retenues"
-        },
-        "restaurantStatus": {
-          "label": "Statut de l'établissement",
-          "active": "Actif",
-          "paused": "Suspendu",
-          "subActive": "Tous les établissements acceptent les réservations",
-          "subPaused_one": "{{count}} établissement est actuellement suspendu",
-          "subPaused_other": "{{count}} établissements sont actuellement suspendus"
         }
       },
       "chart": {
@@ -1234,26 +1190,6 @@
       "empty": {
         "title": "Aucun établissement pour le moment",
         "subtitle": "Ajoutez votre premier établissement pour commencer à accepter des réservations."
-      },
-      "pauseButton": {
-        "resumeLabel": "Reprendre les réservations de {{name}}",
-        "pauseLabel": "Suspendre la prochaine heure de réservations à {{name}}",
-        "pauseFor60": "Suspendre 60 min",
-        "pauseRestOfToday": "Suspendre pour le reste de la journée",
-        "pauseRestOfTodayLabel": "Suspendre les réservations à {{name}} pour le reste de la journée",
-        "noServiceLeft": "Plus aucun service à suspendre aujourd'hui.",
-        "pauseFailed": "Impossible de suspendre les réservations. Veuillez réessayer.",
-        "resume": "Reprendre maintenant"
-      },
-      "extendButton": {
-        "a11yLabel": "Prolonger toutes les réservations actives de {{name}} d'une heure",
-        "extending": "Prolongation…",
-        "noActiveToExtend": "Aucune réservation active à prolonger",
-        "noActive": "Aucune réservation active",
-        "extend_one": "Prolonger {{count}} réservation active de 60 min",
-        "extend_other": "Prolonger {{count}} réservations actives de 60 min",
-        "extended_one": "{{count}} réservation active prolongée de 60 min",
-        "extended_other": "{{count}} réservations actives prolongées de 60 min"
       },
       "addForm": {
         "namePlaceholder": "Nom de l'établissement (p. ex. Centre-ville, Rive ouest)",
@@ -1337,11 +1273,6 @@
         "tables": "Tables",
         "needsAttentionLabel": "{{tab}}, à corriger",
         "blockedElsewhere": "Onglet {{tab}} : {{reason}}"
-      },
-      "serviceBar": {
-        "title": "Nouvelles réservations",
-        "notPaused": "Non suspendues",
-        "pausedUntil": "Suspendues jusqu'à {{time}}"
       }
     },
     "login": {
@@ -2632,6 +2563,55 @@
       "removeTitle": "Retirer le groupe",
       "removeConfirm": "Retirer {{name}} de la liste d'attente ?",
       "loadFailed": "Impossible de charger la liste d'attente."
+    },
+    "service": {
+      "cardTitle": "Service en cours",
+      "noneInProgress": "Aucune réservation en cours",
+      "inProgress_one": "{{count}} réservation en cours",
+      "inProgress_other": "{{count}} réservations en cours",
+      "pause": {
+        "title": "Suspendre les nouvelles réservations",
+        "until": "Suspendues jusqu'à {{time}}",
+        "hour": "1 heure",
+        "hourLabel": "Suspendre les réservations à {{name}} pendant 1 heure",
+        "restOfToday": "Reste de la journée",
+        "restOfTodayLabel": "Suspendre les réservations à {{name}} pour le reste de la journée",
+        "addHour": "+1 heure",
+        "addHourLabel": "Suspendre les réservations à {{name}} 1 heure de plus",
+        "resume": "Reprendre",
+        "resumeLabel": "Reprendre les réservations à {{name}}",
+        "short": "Suspendre"
+      },
+      "extend": {
+        "title": "Prolonger les réservations en cours",
+        "halfHour": "+30 min",
+        "halfHourLabel": "Prolonger de 30 minutes les réservations en cours à {{name}}",
+        "hour": "+1 heure",
+        "hourLabel": "Prolonger d'1 heure les réservations en cours à {{name}}",
+        "short": "Prolonger"
+      },
+      "done": {
+        "paused": "{{name}} : réservations suspendues jusqu'à {{time}}",
+        "resumed": "{{name}} : réservations de nouveau ouvertes",
+        "nothingToExtend": "{{name}} : aucune réservation prolongée",
+        "partlyUndone": "Annulé pour {{restored}} réservations sur {{total}}. Les autres ont changé depuis.",
+        "extended_one": "{{name}} : {{count}} réservation prolongée de {{minutes}} min",
+        "extended_other": "{{name}} : {{count}} réservations prolongées de {{minutes}} min"
+      },
+      "error": {
+        "pause": "Impossible de suspendre les réservations. Veuillez réessayer.",
+        "noServiceLeft": "Plus aucun service à suspendre aujourd'hui.",
+        "resume": "Impossible de reprendre les réservations. Veuillez réessayer.",
+        "extend": "Impossible de prolonger les réservations. Veuillez réessayer.",
+        "undo": "Impossible d'annuler. Veuillez réessayer."
+      },
+      "outcome": {
+        "overruns": "Empiète maintenant sur la réservation suivante : {{tables}}",
+        "table": "{{table}} ({{time}})",
+        "unnamedTable": "Table sans nom",
+        "skipped_one": "{{count}} réservation a atteint la limite de 24 heures et n'a pas été prolongée.",
+        "skipped_other": "{{count}} réservations ont atteint la limite de 24 heures et n'ont pas été prolongées."
+      }
     }
   }
 }

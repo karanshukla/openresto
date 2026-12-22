@@ -36,6 +36,10 @@ export interface Tonight {
   /** The server's clock when it derived the states. */
   now: string;
   bookedSoonMinutes: number;
+  /** When a running pause on online bookings lifts. */
+  bookingsPausedUntil?: string | null;
+  /** Bookings under way, the ones extending the location lengthens. */
+  activeBookingsCount?: number;
   sections: FloorSection[];
   groups: FloorUnit[];
   bookings: BookingDetailDto[];

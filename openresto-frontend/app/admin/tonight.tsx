@@ -19,6 +19,7 @@ import { WaitlistCard } from "@/components/admin/tonight/WaitlistCard";
 import { SeatOptions } from "@/components/admin/tonight/SeatOptions";
 import { FloorTile } from "@/components/admin/tonight/FloorTile";
 import { ArrivalRow } from "@/components/admin/tonight/ArrivalRow";
+import { ServiceControls, type ServiceNotice } from "@/components/admin/service/ServiceControls";
 import { UndoBar } from "@/components/admin/tonight/UndoBar";
 import { TonightHeader } from "@/components/admin/tonight/TonightHeader";
 import { TonightPickBanner } from "@/components/admin/tonight/TonightPickBanner";
@@ -55,7 +56,6 @@ export const TONIGHT_POLL_MS = 15_000;
 type Pane = "floor" | "arrivals" | "waitlist";
 type Layout = "three" | "two" | "one";
 type Picked = SeatingSource & { name: string };
-type Done = { message: string; undo?: { bookingId: number; status: BookingStatus } };
 
 function layoutFor(width: number): Layout {
   if (width >= THREE_COLUMN_MIN_WIDTH) return "three";
@@ -93,7 +93,7 @@ export default function TonightScreen() {
   const [picked, setPicked] = useState<Picked | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [done, setDone] = useState<Done | null>(null);
+  const [done, setDone] = useState<ServiceNotice | null>(null);
   const [removeTarget, setRemoveTarget] = useState<WaitlistEntry | null>(null);
 
   useEffect(() => {
@@ -188,11 +188,18 @@ export default function TonightScreen() {
     }
   };
 
+  const restoreStatus = (bookingId: number, status: BookingStatus) =>
+    run(async () => {
+      await adminSetBookingStatus(bookingId, status);
+      setDone({ message: t("admin.tonight.done.undone") });
+    });
+
   const applyStatus = async (booking: BookingDetailDto, status: BookingStatus, table?: string) => {
     const updated = await adminSetBookingStatus(booking.id, status);
+    const { undoStatus } = updated;
     setDone({
       message: doneMessage(status, booking, table ?? booking.tableName),
-      undo: updated.undoStatus ? { bookingId: booking.id, status: updated.undoStatus } : undefined,
+      undo: undoStatus ? () => void restoreStatus(booking.id, undoStatus) : undefined,
     });
   };
 
@@ -220,15 +227,8 @@ export default function TonightScreen() {
     });
   };
 
-  const undo = () => {
-    const target = done?.undo;
-    /* istanbul ignore next -- Undo only renders with a move to take back */
-    if (!target) return;
-    return run(async () => {
-      await adminSetBookingStatus(target.bookingId, target.status);
-      setDone({ message: t("admin.tonight.done.undone") });
-    });
-  };
+  const setPausedUntil = (bookingsPausedUntil: string | undefined) =>
+    setData((prev) => prev && { ...prev, bookingsPausedUntil });
 
   const actOnEntry = (entry: WaitlistEntry, action: "notify" | "seat" | "remove") =>
     run(async () => {
@@ -504,6 +504,24 @@ export default function TonightScreen() {
         hasData={!!data}
         counts={counts}
         waitingCount={entries.length}
+        controls={
+          data && (
+            <ServiceControls
+              key={data.restaurantId}
+              layout="bar"
+              location={{
+                id: data.restaurantId,
+                name: data.restaurantName,
+                timezone: data.timezone,
+                bookingsPausedUntil: data.bookingsPausedUntil ?? undefined,
+                activeBookingsCount: data.activeBookingsCount,
+              }}
+              onPausedUntilChange={setPausedUntil}
+              onExtended={refresh}
+              onNotice={setDone}
+            />
+          )
+        }
         error={error}
         isDark={isDark}
         primaryColor={primaryColor}
@@ -545,13 +563,7 @@ export default function TonightScreen() {
         </View>
       )}
 
-      {done && (
-        <UndoBar
-          message={done.message}
-          onUndo={done.undo ? undo : undefined}
-          onDismiss={dismissDone}
-        />
-      )}
+      {done && <UndoBar message={done.message} onUndo={done.undo} onDismiss={dismissDone} />}
 
       <ConfirmModal
         visible={!!removeTarget}

@@ -117,11 +117,14 @@ export async function adminCreateBooking(
   return await res.json();
 }
 
-/** Throws with the server's reason when the extension is refused. */
+/**
+ * Throws with the server's reason when the extension is refused. `nextBookingAt` is set when the
+ * booking now runs into the next one on its table.
+ */
 export async function adminExtendBooking(
   id: number,
   minutes: number
-): Promise<{ endTime: string }> {
+): Promise<{ endTime: string; nextBookingAt?: string | null }> {
   const res = await post(`/admin/bookings/${id}/extend`, { minutes });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));

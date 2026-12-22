@@ -76,18 +76,65 @@ export async function unpauseRestaurantBookings(id: number): Promise<boolean> {
   }
 }
 
-export async function extendRestaurantBookings(
-  id: number,
-  minutes: number
-): Promise<{ ok: boolean; extendedBookings: BookingDetailDto[] }> {
+/** An extended booking that now runs into the next one on its table. */
+export interface BookingOverrun {
+  bookingId: number;
+  tableName: string | null;
+  nextBookingId: number;
+  nextBookingAt: string;
+}
+
+export interface ExtendResult {
+  ok: boolean;
+  extendedBookings: BookingDetailDto[];
+  overruns: BookingOverrun[];
+  /** Bookings left alone because they would have gone over the maximum length. */
+  skippedCount: number;
+}
+
+const EXTEND_FAILED: ExtendResult = {
+  ok: false,
+  extendedBookings: [],
+  overruns: [],
+  skippedCount: 0,
+};
+
+/** Extends every booking in progress at a location. */
+export async function extendRestaurantBookings(id: number, minutes: number): Promise<ExtendResult> {
   try {
     const res = await post(`/admin/restaurants/${id}/extend`, { minutes });
-    if (!res.ok) return { ok: false, extendedBookings: [] };
+    if (!res.ok) return EXTEND_FAILED;
     const data = await res.json();
-    return { ok: true, extendedBookings: data.extendedBookings || [] };
+    return {
+      ok: true,
+      extendedBookings: data.extendedBookings ?? [],
+      overruns: data.overruns ?? [],
+      skippedCount: data.skippedCount ?? 0,
+    };
   } catch (err) {
     console.error("extendRestaurantBookings error:", err);
-    return { ok: false, extendedBookings: [] };
+    return EXTEND_FAILED;
+  }
+}
+
+/**
+ * Takes back one {@link extendRestaurantBookings}. The server leaves alone any booking changed
+ * since, so the count restored can be lower than the count sent. Null when the request failed.
+ */
+export async function undoExtendRestaurantBookings(
+  id: number,
+  minutes: number,
+  extended: Pick<BookingDetailDto, "id" | "endTime">[]
+): Promise<number | null> {
+  try {
+    const res = await post(`/admin/restaurants/${id}/extend/undo`, {
+      minutes,
+      bookings: extended.map((b) => ({ id: b.id, endTime: b.endTime })),
+    });
+    return res.ok ? (await res.json()).restoredCount : null;
+  } catch (err) {
+    console.error("undoExtendRestaurantBookings error:", err);
+    return null;
   }
 }
 
@@ -112,6 +159,7 @@ export async function adminGetTables(restaurantId: number): Promise<SectionWithT
 export interface AdminRestaurantSummary {
   id: number;
   name: string;
+  timezone?: string;
   bookingsPausedUntil?: string;
   activeBookingsCount?: number;
   upcomingBookingsCount?: number;

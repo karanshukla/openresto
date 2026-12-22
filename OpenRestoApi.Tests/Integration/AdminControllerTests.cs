@@ -909,6 +909,28 @@ public class AdminControllerTests(TestWebAppFactory factory) : IClassFixture<Tes
         JsonElement body = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("Bookings extended successfully.", body.GetProperty("message").GetString());
         Assert.True(body.GetProperty("extendedBookings").GetArrayLength() >= 1);
+
+        var bookings = body.GetProperty("extendedBookings").EnumerateArray()
+            .Select(b => new { id = b.GetProperty("id").GetInt32(), endTime = b.GetProperty("endTime").GetString() })
+            .ToList();
+        HttpResponseMessage undo = await client.PostAsJsonAsync($"/api/admin/restaurants/{r}/extend/undo", new { minutes = 60, bookings });
+
+        Assert.Equal(HttpStatusCode.OK, undo.StatusCode);
+        JsonElement undone = await undo.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(bookings.Count, undone.GetProperty("restoredCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task UndoExtendRestaurantBookings_RefusesAnUnknownLocationOrAnEmptyList()
+    {
+        HttpClient client = _factory.CreateAuthenticatedClient();
+        var one = new[] { new { id = 1, endTime = DateTime.UtcNow } };
+
+        HttpResponseMessage unknown = await client.PostAsJsonAsync("/api/admin/restaurants/9999/extend/undo", new { minutes = 60, bookings = one });
+        HttpResponseMessage empty = await client.PostAsJsonAsync($"/api/admin/restaurants/{GetSeededIds().restaurantId}/extend/undo", new { minutes = 60, bookings = Array.Empty<object>() });
+
+        Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, empty.StatusCode);
     }
 
     [Fact]

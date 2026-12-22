@@ -55,6 +55,7 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     ...theme.shadows.sm,
   },
+  serviceCard: { paddingHorizontal: theme.spacing.lg, paddingVertical: theme.spacing.md },
   editableValue: { ...theme.typography.bodyBold, flex: 1, fontSize: 16 },
   addForm: { gap: theme.spacing.sm, paddingTop: theme.spacing.sm },
   sectionBlock: {

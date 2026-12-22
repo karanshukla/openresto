@@ -63,6 +63,13 @@ describe("ExtendBookingActions", () => {
     expect(baseProps.onExtend).not.toHaveBeenCalled();
   });
 
+  it("says when the booking now runs into the next one", () => {
+    const { rerender } = render(<ExtendBookingActions {...baseProps} />);
+    expect(screen.queryByTestId("extend-overrun")).toBeNull();
+    rerender(<ExtendBookingActions {...baseProps} nextBookingTime="8:00 PM" />);
+    expect(screen.getByText("Now runs into the 8:00 PM booking on this table.")).toBeTruthy();
+  });
+
   it("falls back to COLORS.primary when brand primaryColor is empty", () => {
     mockUseBrand.mockReturnValueOnce({ primaryColor: "", appName: "Open Resto" });
     render(<ExtendBookingActions {...baseProps} />);

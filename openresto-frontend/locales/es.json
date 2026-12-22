@@ -876,7 +876,8 @@
         "pluginDeliveryUncertain": "Entrega del plugin incierta",
         "pluginDeliveryFailed": "Entrega del plugin fallida",
         "pluginDeliveryExpired": "Entregas del plugin caducadas",
-        "pluginAutoPaused": "Plugin pausado automáticamente"
+        "pluginAutoPaused": "Plugin pausado automáticamente",
+        "restaurantUndoExtendBookings": "Ampliación de reservas deshecha"
       },
       "days": {
         "today": "Hoy",
@@ -1095,7 +1096,8 @@
           "confirmCharge": "¿Cobrar {{amount}} a la tarjeta del cliente?",
           "confirmRefund": "¿Reembolsar el depósito de {{amount}}?",
           "confirmWaive": "¿Anular el cargo y liberar la tarjeta?"
-        }
+        },
+        "extendOverrun": "Ahora coincide con la reserva de las {{time}} en esta mesa."
       },
       "newBookingModal": {
         "closeFormLabel": "Cerrar el formulario de nueva reserva",
@@ -1107,43 +1109,6 @@
         "overCapacityMessage": "Esta mesa solo tiene capacidad para {{tableSeats}}, pero estás reservando para {{guests}}. ¿Continuar de todos modos?",
         "bookAnyway": "Reservar de todos modos",
         "createError": "No se pudo crear la reserva."
-      },
-      "restaurantAction": {
-        "title": {
-          "extended": "Reservas ampliadas",
-          "pause": "Pausar reservas",
-          "extend": "Ampliar reservas"
-        },
-        "a11y": {
-          "extended": "Reservas ampliadas",
-          "pause": "Pausar reservas",
-          "extend": "Ampliar reservas"
-        },
-        "pauseSubtitle": "Pausar rechaza nuevas reservas durante la próxima hora de servicio. Los horarios posteriores siguen disponibles.",
-        "extendSubtitle": "Selecciona un restaurante para ampliar todas las reservas activas una hora.",
-        "extendedSubtitle_one": "Se ha ampliado la siguiente reserva una hora:",
-        "extendedSubtitle_other": "Se han ampliado las siguientes {{count}} reservas una hora:",
-        "loadingRestaurants": "Cargando restaurantes",
-        "noRestaurants": "No se encontraron restaurantes.",
-        "pausedBadge": "PAUSADO",
-        "resumeLabel": "Reanudar reservas de {{name}}",
-        "pauseLabel": "Pausar reservas de {{name}}",
-        "pausedUntil": "Las reservas hasta las {{time}} están pausadas",
-        "willPauseUntil": "Pausará las reservas hasta las {{time}}",
-        "activeBookingsCount_one": "{{count}} reserva activa",
-        "activeBookingsCount_other": "{{count}} reservas activas",
-        "extendedFallback": "Ampliada",
-        "noActiveToExtend": "No se encontraron reservas activas para ampliar de {{name}}.",
-        "resumedSuccess": "Se han reanudado las reservas de {{name}}.",
-        "pausedSuccess": "Las reservas de {{name}} hasta las {{time}} están pausadas. Los horarios posteriores siguen abiertos.",
-        "doneAction": "Listo",
-        "durationLabel": "Pausar durante",
-        "durationHour": "1 hora",
-        "durationRestOfToday": "El resto del día",
-        "pauseSubtitleRestOfToday": "La pausa rechaza las nuevas reservas hasta que cierre el servicio de hoy. Mañana sigue disponible.",
-        "willPauseRestOfToday": "Pausará las reservas hasta que cierre el servicio de hoy",
-        "noServiceLeft": "A {{name}} no le queda servicio que pausar hoy.",
-        "pauseFailed": "No se pudieron pausar las reservas de {{name}}. Inténtalo de nuevo."
       },
       "lookup": {
         "placeholder": "Nombre, correo o referencia…",
@@ -1157,7 +1122,6 @@
       "nativeTitle": "Panel de administración",
       "title": "Panel",
       "welcomeSubtitle": "Bienvenido de nuevo. Esto es lo que pasa hoy.",
-      "successTitle": "Éxito",
       "metrics": {
         "todayBookings": {
           "label": "Reservas de hoy",
@@ -1173,14 +1137,6 @@
         "activeHolds": {
           "label": "Retenciones activas",
           "sub": "Mesas retenidas actualmente"
-        },
-        "restaurantStatus": {
-          "label": "Estado del restaurante",
-          "active": "Activo",
-          "paused": "Pausado",
-          "subActive": "Todos los locales aceptan reservas",
-          "subPaused_one": "{{count}} local está pausado actualmente",
-          "subPaused_other": "{{count}} locales están pausados actualmente"
         }
       },
       "chart": {
@@ -1234,26 +1190,6 @@
       "empty": {
         "title": "Todavía no hay locales",
         "subtitle": "Agrega tu primer local para empezar a aceptar reservas."
-      },
-      "pauseButton": {
-        "resumeLabel": "Reanudar reservas de {{name}}",
-        "pauseLabel": "Pausar la próxima hora de reservas en {{name}}",
-        "pauseFor60": "Pausar 60 min",
-        "pauseRestOfToday": "Pausar el resto del día",
-        "pauseRestOfTodayLabel": "Pausar las reservas en {{name}} durante el resto del día",
-        "noServiceLeft": "Hoy ya no queda servicio que pausar.",
-        "pauseFailed": "No se pudieron pausar las reservas. Inténtalo de nuevo.",
-        "resume": "Reanudar ahora"
-      },
-      "extendButton": {
-        "a11yLabel": "Ampliar todas las reservas activas de {{name}} una hora",
-        "extending": "Ampliando…",
-        "noActiveToExtend": "No hay reservas activas para ampliar",
-        "noActive": "No hay reservas activas",
-        "extend_one": "Ampliar {{count}} reserva activa 60 min",
-        "extend_other": "Ampliar {{count}} reservas activas 60 min",
-        "extended_one": "{{count}} reserva activa ampliada +60 min",
-        "extended_other": "{{count}} reservas activas ampliadas +60 min"
       },
       "addForm": {
         "namePlaceholder": "Nombre del local (p. ej. Centro, Zona oeste)",
@@ -1337,11 +1273,6 @@
         "tables": "Mesas",
         "needsAttentionLabel": "{{tab}}, requiere atención",
         "blockedElsewhere": "Pestaña {{tab}}: {{reason}}"
-      },
-      "serviceBar": {
-        "title": "Nuevas reservas",
-        "notPaused": "Sin pausar",
-        "pausedUntil": "En pausa hasta las {{time}}"
       }
     },
     "login": {
@@ -2632,6 +2563,55 @@
       "removeTitle": "Quitar grupo",
       "removeConfirm": "¿Quitar a {{name}} de la lista de espera?",
       "loadFailed": "No se pudo cargar la lista de espera."
+    },
+    "service": {
+      "cardTitle": "Servicio en curso",
+      "noneInProgress": "No hay reservas en curso",
+      "inProgress_one": "{{count}} reserva en curso",
+      "inProgress_other": "{{count}} reservas en curso",
+      "pause": {
+        "title": "Pausar nuevas reservas",
+        "until": "En pausa hasta las {{time}}",
+        "hour": "1 hora",
+        "hourLabel": "Pausar las reservas en {{name}} durante 1 hora",
+        "restOfToday": "Resto del día",
+        "restOfTodayLabel": "Pausar las reservas en {{name}} durante el resto del día",
+        "addHour": "+1 hora",
+        "addHourLabel": "Pausar las reservas en {{name}} 1 hora más",
+        "resume": "Reanudar",
+        "resumeLabel": "Reanudar las reservas en {{name}}",
+        "short": "Pausar"
+      },
+      "extend": {
+        "title": "Ampliar reservas en curso",
+        "halfHour": "+30 min",
+        "halfHourLabel": "Ampliar 30 minutos las reservas en curso en {{name}}",
+        "hour": "+1 hora",
+        "hourLabel": "Ampliar 1 hora las reservas en curso en {{name}}",
+        "short": "Ampliar"
+      },
+      "done": {
+        "paused": "{{name}}: reservas en pausa hasta las {{time}}",
+        "resumed": "{{name}}: vuelve a aceptar reservas",
+        "nothingToExtend": "{{name}}: no se amplió ninguna reserva",
+        "partlyUndone": "Deshecho en {{restored}} de {{total}} reservas. Las demás han cambiado desde entonces.",
+        "extended_one": "{{name}}: {{count}} reserva ampliada {{minutes}} min",
+        "extended_other": "{{name}}: {{count}} reservas ampliadas {{minutes}} min"
+      },
+      "error": {
+        "pause": "No se pudieron pausar las reservas. Inténtalo de nuevo.",
+        "noServiceLeft": "Hoy ya no queda servicio que pausar.",
+        "resume": "No se pudieron reanudar las reservas. Inténtalo de nuevo.",
+        "extend": "No se pudieron ampliar las reservas. Inténtalo de nuevo.",
+        "undo": "No se pudo deshacer. Inténtalo de nuevo."
+      },
+      "outcome": {
+        "overruns": "Ahora coincide con la siguiente reserva: {{tables}}",
+        "table": "{{table}} ({{time}})",
+        "unnamedTable": "Mesa sin nombre",
+        "skipped_one": "{{count}} reserva está en el límite de 24 horas y no se amplió.",
+        "skipped_other": "{{count}} reservas están en el límite de 24 horas y no se ampliaron."
+      }
     }
   }
 }

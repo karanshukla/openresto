@@ -4,29 +4,15 @@
 import React from "react";
 import { screen, waitFor, fireEvent } from "@testing-library/react-native";
 import AdminDashboardScreen from "@/app/admin/dashboard";
-import { getAdminDashboardStats, AdminDashboardStats } from "@/api/admin";
+import {
+  getAdminDashboardStats,
+  AdminDashboardStats,
+  extendRestaurantBookings,
+  pauseRestaurantBookings,
+} from "@/api/admin";
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
 
 jest.mock("@/api/admin");
-jest.mock("@/components/admin/bookings/RestaurantActionModal", () => {
-  const { View, Pressable, Text } = require("react-native");
-  return {
-    __esModule: true,
-    default: ({ visible, onClose, onSuccess }: any) => {
-      if (!visible) return null;
-      return (
-        <View testID="action-modal">
-          <Pressable testID="action-modal-close" onPress={onClose}>
-            <Text>Close Action Modal</Text>
-          </Pressable>
-          <Pressable testID="action-modal-success" onPress={() => onSuccess("Action succeeded")}>
-            <Text>Action Done</Text>
-          </Pressable>
-        </View>
-      );
-    },
-  };
-});
 jest.mock("@/components/admin/bookings/BookingDetailPopup", () => {
   const { View, Pressable, Text } = require("react-native");
   return {
@@ -45,23 +31,6 @@ jest.mock("@/components/admin/bookings/BookingDetailPopup", () => {
     },
   };
 });
-jest.mock("@/components/common/AlertModal", () => {
-  const { View, Pressable, Text } = require("react-native");
-  return {
-    __esModule: true,
-    default: ({ visible, onClose, message }: any) => {
-      if (!visible) return null;
-      return (
-        <View testID="alert-modal">
-          <Text>{message}</Text>
-          <Pressable testID="alert-modal-close" onPress={onClose}>
-            <Text>Close Alert</Text>
-          </Pressable>
-        </View>
-      );
-    },
-  };
-});
 const mockPush = jest.fn();
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
@@ -71,7 +40,10 @@ jest.mock("expo-router", () => ({
 const mockStats: AdminDashboardStats = {
   todayCount: 5,
   activeHoldsCount: 3,
-  pausedCount: 1,
+  locations: [
+    { id: 1, name: "Resto A", timezone: "UTC", activeBookingsCount: 2 },
+    { id: 2, name: "Resto B", timezone: "UTC", activeBookingsCount: 0 },
+  ],
   noShowCount: 0,
   scheduleConflictsCount: 0,
   scheduleConflictLocationIds: [],
@@ -114,9 +86,6 @@ describe("AdminDashboardScreen", () => {
     // "5" appears both as the Today's Bookings metric and as an occupancy count label,
     // so assert presence (not uniqueness) here.
     expect(screen.getAllByText("5").length).toBeGreaterThan(0);
-    // i18next's plural rule correctly resolves the singular form for a pausedCount of 1
-    // ("1 venue", not "1 venues") — see admin.dashboard.metrics.restaurantStatus.subPaused_one.
-    expect(screen.getByText("1 venue is currently paused")).toBeTruthy();
     expect(screen.getByText("100")).toBeTruthy();
     expect(screen.getByText("4 still to come")).toBeTruthy();
   });
@@ -265,26 +234,6 @@ describe("AdminDashboardScreen", () => {
     });
   });
 
-  it("does not crash or navigate on Pause Bookings press", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("Pause Bookings"));
-
-    fireEvent.press(screen.getByText("Pause Bookings"));
-
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
-  it("does not crash or navigate on Extend Bookings press", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("Extend Bookings"));
-
-    fireEvent.press(screen.getByText("Extend Bookings"));
-
-    expect(mockPush).not.toHaveBeenCalled();
-  });
-
   it("does not crash when pressing a booking item", async () => {
     const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
     await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
@@ -299,38 +248,6 @@ describe("AdminDashboardScreen", () => {
     const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
 
     await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-  });
-
-  it("calls RestaurantActionModal onClose callback (line 239)", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("Pause Bookings"));
-    fireEvent.press(screen.getByText("Pause Bookings"));
-    await waitFor(() => expect(screen.getByTestId("action-modal")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("action-modal-close"));
-    await waitFor(() => expect(screen.queryByTestId("action-modal")).toBeNull());
-  });
-
-  it("calls RestaurantActionModal onSuccess callback (lines 241-242)", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("Pause Bookings"));
-    fireEvent.press(screen.getByText("Pause Bookings"));
-    await waitFor(() => expect(screen.getByTestId("action-modal")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("action-modal-success"));
-    await waitFor(() => expect(screen.getByTestId("alert-modal")).toBeTruthy());
-    expect(screen.getByText("Action succeeded")).toBeTruthy();
-  });
-
-  it("calls AlertModal onClose callback (line 250)", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    fireEvent.press(screen.getByText("Pause Bookings"));
-    await waitFor(() => expect(screen.getByTestId("action-modal")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("action-modal-success"));
-    await waitFor(() => expect(screen.getByTestId("alert-modal")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("alert-modal-close"));
-    await waitFor(() => expect(screen.queryByTestId("alert-modal")).toBeNull());
   });
 
   it("calls BookingDetailPopup onClose callback (line 255)", async () => {
@@ -356,16 +273,42 @@ describe("AdminDashboardScreen", () => {
     await waitFor(() => expect(getAdminDashboardStats).toHaveBeenCalledTimes(2));
   });
 
-  it("re-fetches dashboard stats when the restaurant action modal closes", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("Pause Bookings"));
-    expect(getAdminDashboardStats).toHaveBeenCalledTimes(1);
+  describe("service controls", () => {
+    const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
-    fireEvent.press(screen.getByText("Pause Bookings"));
-    await waitFor(() => expect(screen.getByTestId("action-modal")).toBeTruthy());
-    fireEvent.press(screen.getByTestId("action-modal-close"));
+    beforeEach(() => {
+      (pauseRestaurantBookings as jest.Mock).mockResolvedValue({
+        ok: true,
+        bookingsPausedUntil: until,
+      });
+      (extendRestaurantBookings as jest.Mock).mockResolvedValue({
+        ok: true,
+        extendedBookings: [{ id: 1, endTime: until }],
+        overruns: [],
+        skippedCount: 0,
+      });
+    });
 
-    await waitFor(() => expect(getAdminDashboardStats).toHaveBeenCalledTimes(2));
+    it("pauses only the location whose button was pressed, without opening anything", async () => {
+      renderWithProviders(<AdminDashboardScreen />);
+      fireEvent.press(await screen.findByLabelText("Pause bookings at Resto B for 1 hour"));
+
+      expect(await screen.findByLabelText("Resume bookings at Resto B")).toBeTruthy();
+      expect(screen.getByLabelText("Pause bookings at Resto A for 1 hour")).toBeTruthy();
+      expect(pauseRestaurantBookings).toHaveBeenCalledWith(2, 60);
+
+      fireEvent.press(screen.getByTestId("undo-bar-dismiss"));
+      expect(screen.queryByTestId("undo-bar")).toBeNull();
+    });
+
+    it("re-reads the bookings after extending them", async () => {
+      renderWithProviders(<AdminDashboardScreen />);
+      fireEvent.press(
+        await screen.findByLabelText("Extend bookings in progress at Resto A by 1 hour")
+      );
+
+      expect(await screen.findByTestId("undo-bar-undo")).toBeTruthy();
+      expect(getAdminDashboardStats).toHaveBeenCalledTimes(2);
+    });
   });
 });

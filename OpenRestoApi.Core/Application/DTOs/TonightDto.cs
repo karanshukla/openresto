@@ -15,6 +15,12 @@ public class TonightDto
     /// <summary>How far ahead a booking marks a table booked soon.</summary>
     public int BookedSoonMinutes { get; set; }
 
+    /// <summary>When a pause on online bookings lifts, or null when none is running.</summary>
+    public DateTime? BookingsPausedUntil { get; set; }
+
+    /// <summary>Sittings under way now: the ones extending the location would lengthen.</summary>
+    public int ActiveBookingsCount { get; set; }
+
     public List<FloorSectionDto> Sections { get; set; } = [];
 
     /// <summary>Combinable groups, apart from the sections because a group can span them.</summary>

@@ -19,7 +19,6 @@ export const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     marginBottom: theme.spacing.xxl,
   },
-  headerActions: { flexShrink: 1 },
   pageSub: { ...theme.typography.body, marginTop: theme.spacing.xs },
   spinner: { marginTop: 100 },
   metricsGrid: {

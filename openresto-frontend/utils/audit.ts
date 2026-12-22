@@ -79,6 +79,7 @@ const ACTION_LABEL_KEYS: Record<string, TranslationKey> = {
   "restaurant.pause": "admin.activity.actions.restaurantPause",
   "restaurant.unpause": "admin.activity.actions.restaurantUnpause",
   "restaurant.extend_bookings": "admin.activity.actions.restaurantExtendBookings",
+  "restaurant.undo_extend_bookings": "admin.activity.actions.restaurantUndoExtendBookings",
   "restaurant.reorder_sections": "admin.activity.actions.restaurantReorderSections",
 
   "section.create": "admin.activity.actions.sectionCreate",

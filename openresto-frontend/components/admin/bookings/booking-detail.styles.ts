@@ -57,6 +57,7 @@ export const bookingDetailStyles = StyleSheet.create({
 
   extendBtns: { flexDirection: "row", gap: theme.spacing.sm },
   extendBtn: { flex: 1 },
+  extendOverrun: { ...theme.typography.caption, marginTop: theme.spacing.sm },
 
   emailTo: { fontSize: 13, marginBottom: 4 },
   emailActions: {

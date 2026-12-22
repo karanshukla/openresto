@@ -122,6 +122,26 @@ public class TonightServiceTests
     }
 
     [Fact]
+    public async Task GetAsync_CountsTheSittingsUnderWay()
+    {
+        Seed(1, -30, tableId: 1);
+        Seed(2, -60, tableId: 2, length: 60);
+        Seed(3, 5, tableId: 3);
+
+        Assert.Equal(1, (await CreateService().GetAsync(1)).ActiveBookingsCount);
+    }
+
+    [Fact]
+    public async Task GetAsync_ReportsARunningPause()
+    {
+        _restaurant.BookingsPausedUntil = Now.AddMinutes(20);
+        Assert.Equal(Now.AddMinutes(20), (await CreateService().GetAsync(1)).BookingsPausedUntil);
+
+        _restaurant.BookingsPausedUntil = Now;
+        Assert.Null((await CreateService().GetAsync(1)).BookingsPausedUntil);
+    }
+
+    [Fact]
     public async Task GetAsync_MarksAMemberTableSeated_WhenItsGroupIsSeated()
     {
         Seed(1, -10, BookingStatus.Seated, groupId: 9);

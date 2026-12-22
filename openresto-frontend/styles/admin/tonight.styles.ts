@@ -20,6 +20,13 @@ export const styles = StyleSheet.create({
     gap: theme.spacing.md,
   },
   updated: { fontSize: 13, marginLeft: "auto" },
+  summaryRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: theme.spacing.md,
+  },
   summary: { flexDirection: "row", flexWrap: "wrap", gap: theme.spacing.sm },
   summaryChip: {
     flexDirection: "row",

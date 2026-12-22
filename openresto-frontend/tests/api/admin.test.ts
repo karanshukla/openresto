@@ -34,6 +34,7 @@ import {
   PAUSE_REST_OF_TODAY,
   unpauseRestaurantBookings,
   extendRestaurantBookings,
+  undoExtendRestaurantBookings,
   getEmailFailures,
   uploadHeroImage,
   deleteHeroImage,
@@ -104,7 +105,7 @@ describe("getAdminDashboardStats", () => {
     expect(result).toEqual({
       todayCount: 5,
       activeHoldsCount: 0,
-      pausedCount: 0,
+      locations: [],
       noShowCount: 0,
       scheduleConflictsCount: 0,
       scheduleConflictLocationIds: [],
@@ -1311,7 +1312,12 @@ describe("extendRestaurantBookings", () => {
 
     const result = await extendRestaurantBookings(4, 15);
 
-    expect(result).toEqual({ ok: true, extendedBookings: bookings });
+    expect(result).toEqual({
+      ok: true,
+      extendedBookings: bookings,
+      overruns: [],
+      skippedCount: 0,
+    });
     const [url, opts] = mockFetch.mock.calls[0];
     expect(url).toContain("/api/admin/restaurants/4/extend");
     expect(opts.method).toBe("POST");
@@ -1322,21 +1328,21 @@ describe("extendRestaurantBookings", () => {
     mockFetch.mockResolvedValueOnce({ ok: false });
 
     const result = await extendRestaurantBookings(4, 15);
-    expect(result).toEqual({ ok: false, extendedBookings: [] });
+    expect(result).toEqual({ ok: false, extendedBookings: [], overruns: [], skippedCount: 0 });
   });
 
   it("returns ok false with empty array on network error", async () => {
     mockFetch.mockRejectedValueOnce(new Error("offline"));
 
     const result = await extendRestaurantBookings(4, 15);
-    expect(result).toEqual({ ok: false, extendedBookings: [] });
+    expect(result).toEqual({ ok: false, extendedBookings: [], overruns: [], skippedCount: 0 });
   });
 
   it("falls back to empty array when extendedBookings is absent from response", async () => {
     mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
 
     const result = await extendRestaurantBookings(4, 15);
-    expect(result).toEqual({ ok: true, extendedBookings: [] });
+    expect(result).toEqual({ ok: true, extendedBookings: [], overruns: [], skippedCount: 0 });
   });
 });
 
@@ -1558,5 +1564,29 @@ describe("adminDeleteSocialLink", () => {
   it("returns false on network error", async () => {
     mockFetch.mockRejectedValueOnce(new Error("offline"));
     expect(await adminDeleteSocialLink(1)).toBe(false);
+  });
+});
+
+describe("undoExtendRestaurantBookings", () => {
+  const extended = [{ id: 7, endTime: "2026-11-05T20:00:00Z", seats: 2 }];
+
+  it("sends the ends the extension gave and returns how many were restored", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ restoredCount: 1 }) });
+
+    expect(await undoExtendRestaurantBookings(4, 60, extended)).toBe(1);
+
+    const [url, options] = mockFetch.mock.calls[0];
+    expect(url).toContain("/api/admin/restaurants/4/extend/undo");
+    expect(JSON.parse(options.body)).toEqual({
+      minutes: 60,
+      bookings: [{ id: 7, endTime: "2026-11-05T20:00:00Z" }],
+    });
+  });
+
+  it("returns null when refused or unreachable", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: false });
+    expect(await undoExtendRestaurantBookings(4, 60, extended)).toBeNull();
+    mockFetch.mockRejectedValueOnce(new Error("offline"));
+    expect(await undoExtendRestaurantBookings(4, 60, extended)).toBeNull();
   });
 });

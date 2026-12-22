@@ -217,163 +217,18 @@ describe("AdminLocationsScreen", () => {
     expect(screen.getByText("Resto 2")).toBeTruthy();
   });
 
-  it("renders booking action buttons when a location is selected", async () => {
+  it("pauses and resumes the selected location from its service controls", async () => {
     renderScreen();
-    await waitFor(() => expect(screen.getByText("Pause for 60m")).toBeTruthy());
-    expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy();
-  });
-
-  it("shows disabled No active bookings button when there are no active bookings", async () => {
-    (adminGetRestaurants as jest.Mock).mockResolvedValue([
-      { id: 1, name: "Resto 1", sections: [], activeBookingsCount: 0 },
-    ]);
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("No active bookings")).toBeTruthy());
-    // Button must not call the API when disabled
-    fireEvent.press(screen.getByText("No active bookings"));
-    expect(extendRestaurantBookings).not.toHaveBeenCalled();
-  });
-
-  it("shows Resume button when restaurant is paused", async () => {
-    const futureDate = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    (adminGetRestaurants as jest.Mock).mockResolvedValue([
-      { id: 1, name: "Resto 1", bookingsPausedUntil: futureDate },
-    ]);
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
-  });
-
-  it("pauses bookings when Pause for 60m is pressed", async () => {
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Pause for 60m")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Pause for 60m"));
-    });
+    fireEvent.press(await screen.findByLabelText("Pause bookings at Resto 1 for 1 hour"));
+    expect(await screen.findByLabelText("Resume bookings at Resto 1")).toBeTruthy();
     expect(pauseRestaurantBookings).toHaveBeenCalledWith(1, 60);
-  });
 
-  it("pauses for the rest of today and shows the lift time the server answered with", async () => {
-    (pauseRestaurantBookings as jest.Mock).mockResolvedValue({
-      ok: true,
-      bookingsPausedUntil: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
-    });
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Pause for the rest of today")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Pause for the rest of today"));
-    });
-    expect(pauseRestaurantBookings).toHaveBeenCalledWith(1, "endOfService");
-    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
-    expect(screen.getByTestId("service-status")).toHaveTextContent(/^Paused until /);
-  });
-
-  it("says so when nothing of today is left to pause", async () => {
-    (pauseRestaurantBookings as jest.Mock).mockResolvedValue({
-      ok: false,
-      code: "restaurant.no_service_left_today",
-    });
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Pause for the rest of today")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Pause for the rest of today"));
-    });
-    await waitFor(() =>
-      expect(screen.getByTestId("pause-error").props.children).toBe(
-        "No service left today to pause."
-      )
-    );
-    expect(screen.getByText("Pause for the rest of today")).toBeTruthy();
-  });
-
-  it("resumes bookings when Resume button is pressed", async () => {
-    const futureDate = new Date(Date.now() + 60 * 60 * 1000).toISOString();
-    (adminGetRestaurants as jest.Mock).mockResolvedValue([
-      { id: 1, name: "Resto 1", bookingsPausedUntil: futureDate },
-    ]);
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Resume now"));
-    });
+    fireEvent.press(screen.getByTestId("undo-bar-undo"));
+    expect(await screen.findByLabelText("Pause bookings at Resto 1 for 1 hour")).toBeTruthy();
     expect(unpauseRestaurantBookings).toHaveBeenCalledWith(1);
-  });
 
-  it("shows No active bookings to extend when extend returns empty", async () => {
-    (extendRestaurantBookings as jest.Mock).mockResolvedValue({ ok: true, extendedBookings: [] });
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Extend 2 active Bookings by 60m"));
-    });
-    await waitFor(() => expect(screen.getByText("No active bookings to extend")).toBeTruthy());
-  });
-
-  it("shows extended count on button after extend succeeds and locks it", async () => {
-    (extendRestaurantBookings as jest.Mock).mockResolvedValue({
-      ok: true,
-      extendedBookings: [
-        {
-          id: 10,
-          restaurantId: 1,
-          restaurantName: "Resto 1",
-          sectionId: null,
-          sectionName: "",
-          tableId: null,
-          tableName: "",
-          date: new Date().toISOString(),
-          endTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-          customerEmail: "alice@example.com",
-          customerName: "Alice",
-          seats: 2,
-        },
-      ],
-    });
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Extend 2 active Bookings by 60m"));
-    });
-    await waitFor(() => expect(screen.getByText("Extended 1 active booking +60m")).toBeTruthy());
-    expect(extendRestaurantBookings).toHaveBeenCalledWith(1, 60);
-    // Pressing again must not re-extend (button is locked)
-    fireEvent.press(screen.getByText("Extended 1 active booking +60m"));
-    expect(extendRestaurantBookings).toHaveBeenCalledTimes(1);
-  });
-
-  it("resets extend state when switching locations", async () => {
-    const twoRestaurants = [
-      { id: 1, name: "Resto 1", sections: [], activeBookingsCount: 2 },
-      { id: 2, name: "Resto 2", sections: [], activeBookingsCount: 2 },
-    ];
-    (fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
-    (adminGetRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
-    (extendRestaurantBookings as jest.Mock).mockResolvedValue({
-      ok: true,
-      extendedBookings: [
-        {
-          id: 10,
-          restaurantId: 1,
-          restaurantName: "Resto 1",
-          sectionId: null,
-          sectionName: "",
-          tableId: null,
-          tableName: "",
-          date: new Date().toISOString(),
-          endTime: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(),
-          customerEmail: "alice@example.com",
-          customerName: "Alice",
-          seats: 2,
-        },
-      ],
-    });
-    renderScreen();
-    await waitFor(() => expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy());
-    await act(async () => {
-      fireEvent.press(screen.getByText("Extend 2 active Bookings by 60m"));
-    });
-    await waitFor(() => expect(screen.getByText("Extended 1 active booking +60m")).toBeTruthy());
-    fireEvent.press(screen.getByText("Resto 2"));
-    await waitFor(() => expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy());
+    fireEvent.press(screen.getByTestId("undo-bar-dismiss"));
+    expect(screen.queryByTestId("undo-bar")).toBeNull();
   });
 });
 

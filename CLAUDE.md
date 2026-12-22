@@ -125,6 +125,9 @@ create, the waitlist or `ScheduleConflictHelper`: staff can always record what h
   per slot; `IsPaused()` is for badges. "Rest of today" is resolved server-side
   (`EndOfServiceToday`) and ends at closing time, not the last booking time, which would leave the
   cutoff slot open.
+- **Extending is never refused for the next booking**, because the guests are still at the table; the
+  response names the overruns (`SittingOverrun`). Undo restores only a booking whose end is still the one
+  the extension set.
 - **Online booking limits** (horizon, notice, party min/max) are nullable. `OnlineBookingLimits` answers,
   `BookingLimitsHelper.RejectionFor` words the refusals.
 - **Location update** reads null or a missing field as unchanged. `""` clears a string; the caps and limits

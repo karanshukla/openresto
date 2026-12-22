@@ -40,6 +40,8 @@ public class TonightService(
     /// <seealso>TonightServiceTests.GetAsync_MarksAMemberTableSeated_WhenItsGroupIsSeated</seealso>
     /// <seealso>TonightServiceTests.GetAsync_MarksAGroupSeated_WhenAMemberTableIsSeated</seealso>
     /// <seealso>TonightServiceTests.GetAsync_KeepsASittingFromBeforeMidnightOnTheFloor</seealso>
+    /// <seealso>TonightServiceTests.GetAsync_CountsTheSittingsUnderWay</seealso>
+    /// <seealso>TonightServiceTests.GetAsync_ReportsARunningPause</seealso>
     /// <seealso>TonightServiceTests.GetAsync_RedactsGuests_ForAKeyWithoutGuestsRead</seealso>
     public async Task<TonightDto> GetAsync(int restaurantId)
     {
@@ -103,6 +105,8 @@ public class TonightService(
             Timezone = restaurant.Timezone,
             Now = now,
             BookedSoonMinutes = (int)FloorState.BookedSoonWindow.TotalMinutes,
+            BookingsPausedUntil = restaurant.BookingsPausedUntil > now ? restaurant.BookingsPausedUntil : null,
+            ActiveBookingsCount = loaded.Count(b => IsUnderWay(b, now, defaultMinutes)),
             Sections = sections,
             Groups = groups,
             Bookings = _admin.ToAdminDtos(tonight),
@@ -130,6 +134,9 @@ public class TonightService(
         }
         return result;
     }
+
+    private static bool IsUnderWay(Booking b, DateTime now, int defaultMinutes)
+        => !b.IsCancelled && b.Date <= now && BookingDuration.ResolveEnd(b.Date, b.EndTime, defaultMinutes) > now;
 
     private static bool IsOnTheFloor(Booking b) => b.Status is BookingStatus.Seated or BookingStatus.Arrived;
 
