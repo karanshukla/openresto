@@ -449,9 +449,28 @@ describe("adminExtendBooking", () => {
     expect(JSON.parse(opts.body)).toEqual({ minutes: 30 });
   });
 
-  it("returns null on failure", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: false });
-    expect(await adminExtendBooking(5, 30)).toBeNull();
+  it("throws with the server's reason when the extension is refused", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({
+        message: "Too long.",
+        code: "booking.too_long",
+        args: { maxHours: 24 },
+      }),
+    });
+    await expect(adminExtendBooking(5, 30)).rejects.toThrow(
+      "A booking can't be longer than 24 hours in total."
+    );
+  });
+
+  it("throws a fallback message when the refusal has no readable body", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      json: async () => {
+        throw new Error("not json");
+      },
+    });
+    await expect(adminExtendBooking(5, 30)).rejects.toThrow("Failed to extend booking.");
   });
 });
 
