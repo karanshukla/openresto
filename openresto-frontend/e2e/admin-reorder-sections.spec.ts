@@ -35,7 +35,7 @@ test.describe("Admin reorder sections", () => {
 
   test("moving a section down via the settings UI persists across reload", async ({ page }) => {
     await gotoAdminDashboard(page);
-    await page.goto("/admin/locations");
+    await page.goto("/admin/locations?tab=tables");
     // /locations hydrates from rate-limited admin fetches; reload (cool-down
     // first) if the page hasn't rendered within the window.
     await expectVisibleWithReload(page, page.getByText("Sections & tables"), { timeout: 20_000 });
@@ -81,7 +81,7 @@ test.describe("Admin reorder sections", () => {
 
   test("drag handles are rendered and focusable for sections", async ({ page }) => {
     await gotoAdminDashboard(page);
-    await page.goto("/admin/locations");
+    await page.goto("/admin/locations?tab=tables");
     await expectVisibleWithReload(page, page.getByText("Sections & tables"), { timeout: 20_000 });
 
     const handles = page.getByTestId("section-drag-handle");

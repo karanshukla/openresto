@@ -1245,12 +1245,12 @@
       "pauseButton": {
         "resumeLabel": "Buchungen für {{name}} fortsetzen",
         "pauseLabel": "Die nächste Stunde Buchungen bei {{name}} pausieren",
-        "resumeUntil": "Neue Buchungen jetzt fortsetzen (pausiert bis {{time}})",
-        "pauseFor60": "Neue Buchungen für die nächsten 60 Minuten pausieren",
-        "pauseRestOfToday": "Neue Buchungen für den Rest des Tages pausieren",
+        "pauseFor60": "60 Min. pausieren",
+        "pauseRestOfToday": "Für den Rest des Tages pausieren",
         "pauseRestOfTodayLabel": "Buchungen bei {{name}} für den Rest des Tages pausieren",
         "noServiceLeft": "Heute ist kein Service mehr übrig, der pausiert werden könnte.",
-        "pauseFailed": "Buchungen konnten nicht pausiert werden. Bitte erneut versuchen."
+        "pauseFailed": "Buchungen konnten nicht pausiert werden. Bitte erneut versuchen.",
+        "resume": "Jetzt fortsetzen"
       },
       "extendButton": {
         "a11yLabel": "Alle aktiven Buchungen bei {{name}} um eine Stunde verlängern",
@@ -1335,6 +1335,20 @@
         "guestCount_other": "{{count}} Gäste",
         "openLabel": "Öffnen",
         "openBookingLabel": "Buchung {{ref}} öffnen"
+      },
+      "tabs": {
+        "label": "Standorteinstellungen",
+        "details": "Angaben",
+        "hours": "Öffnungszeiten",
+        "bookings": "Buchungen",
+        "tables": "Tische",
+        "needsAttentionLabel": "{{tab}}, bitte prüfen",
+        "blockedElsewhere": "Tab „{{tab}}“: {{reason}}"
+      },
+      "serviceBar": {
+        "title": "Neue Buchungen",
+        "notPaused": "Nicht pausiert",
+        "pausedUntil": "Pausiert bis {{time}}"
       }
     },
     "login": {
@@ -1784,14 +1798,11 @@
         "imageRemoved": "Bild entfernt.",
         "imageRemoveFailed": "Bild konnte nicht entfernt werden.",
         "noSectionsSubtitle": "Noch keine Bereiche",
-        "sectionsSubtitle": "{{sections}} · {{tables}}",
+        "sectionsSubtitle": "{{sections}} · {{tables}} · {{seats}}",
         "sectionsCount_one": "{{count}} Bereich",
         "sectionsCount_other": "{{count}} Bereiche",
         "tablesCount_one": "{{count}} Tisch",
         "tablesCount_other": "{{count}} Tische",
-        "sectionsStat": "Bereiche",
-        "tablesStat": "Tische",
-        "seatsStat": "Sitzplätze",
         "imageTitle": "Standortbild",
         "imageSet": "Bild gesetzt",
         "noImageSet": "Kein Bild gesetzt",
@@ -2081,7 +2092,7 @@
         "menuLinkSet": "Link festgelegt",
         "menuNotSet": "Nicht festgelegt",
         "contactUsesBrandWide": "Verwendet markenweite Kontaktdaten",
-        "bookingSubtitle": "{{timezone}} · {{duration}}-Buchungen",
+        "bookingSubtitle": "{{duration}}-Buchungen · Beginn alle {{interval}}",
         "basicInfoTitle": "Grundinformationen",
         "nameLabel": "Restaurantname",
         "namePlaceholder": "Restaurantname",
@@ -2106,10 +2117,8 @@
         "emailPlaceholder": "z. B. bookings@example.com",
         "contactHint": "Wird Gästen angezeigt, die eine Buchung direkt arrangieren müssen (z. B. eine große Gruppe). Leer lassen, um die markenweiten Kontaktdaten aus den Einstellungen zu verwenden.",
         "bookingSettingsTitle": "Buchungseinstellungen",
-        "tablesGroupTitle": "Tische und Referenzen",
         "onlineGroupHint": "Gelten für Gäste, die online buchen. Buchungen durch das Personal und die Warteliste sind nicht begrenzt.",
         "onlineGroupTitle": "Grenzen für Online-Buchungen",
-        "timingGroupTitle": "Zeiten",
         "timezoneLabel": "Zeitzone",
         "timezoneHint": "Gäste in einer anderen Zeitzone sehen einen Hinweis auf der Buchungsseite.",
         "durationLabel": "Standard-Buchungsdauer",
@@ -2154,7 +2163,9 @@
         "onlinePartyHint": "Gruppen außerhalb dieses Bereichs werden gebeten, sich zu melden.",
         "blockedInvalidHorizon": "Tage im Voraus müssen eine ganze Zahl von 0 bis 365 sein.",
         "blockedInvalidNotice": "Der Mindestvorlauf muss eine ganze Zahl von Minuten von 1 bis 10080 sein.",
-        "blockedInvalidPartyRange": "Die Gruppengröße online muss von mindestens 1 bis höchstens 50 reichen, die kleinste zuerst."
+        "blockedInvalidPartyRange": "Die Gruppengröße online muss von mindestens 1 bis höchstens 50 reichen, die kleinste zuerst.",
+        "tableAssignmentTitle": "Tischzuweisung",
+        "tableAssignmentSubtitle": "Wie Online-Buchungen einem Tisch zugewiesen werden"
       },
       "accountRoute": {
         "title": "Konto",

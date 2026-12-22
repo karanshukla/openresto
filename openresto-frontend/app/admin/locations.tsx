@@ -10,20 +10,16 @@ import { fetchRestaurants, createRestaurant, RestaurantDto } from "@/api/restaur
 import {
   adminGetRestaurants,
   adminSetRestaurantArchived,
-  pauseRestaurantBookings,
-  unpauseRestaurantBookings,
-  PAUSE_REST_OF_TODAY,
-  type PauseDuration,
-  extendRestaurantBookings,
   AdminRestaurantSummary,
-  BookingDetailDto,
 } from "@/api/admin";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useCan } from "@/context/AuthContext";
 
 import { LocationCard } from "@/components/admin/settings/LocationCard";
+import { parseLocationTab, type LocationTab } from "@/components/admin/settings/locationTabs";
 import { AddLocationForm } from "@/components/admin/locations/AddLocationForm";
+import { LocationServiceBar } from "@/components/admin/locations/LocationServiceBar";
 import { LocationPills } from "@/components/admin/locations/LocationPills";
 import { ArchiveLocationRow } from "@/components/admin/locations/ArchiveLocationRow";
 import { ArchivedLocationPanel } from "@/components/admin/locations/ArchivedLocationPanel";
@@ -31,7 +27,6 @@ import { ScheduleConflictsPanel } from "@/components/admin/locations/ScheduleCon
 import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPopup";
 import { styles } from "@/components/admin/settings/settings.styles";
 import { Icon } from "@/components/common/Icon";
-import { fmtTime } from "@/utils/formatters";
 
 function locationCountSummary(activeCount: number, archivedCount: number, t: TFunction): string {
   if (activeCount + archivedCount === 0) return t("admin.locations.summary.none");
@@ -46,7 +41,10 @@ function locationCountSummary(activeCount: number, archivedCount: number, t: TFu
 
 export default function AdminLocationsScreen() {
   const { t } = useTranslation();
-  const { location } = useLocalSearchParams<{ location?: string }>();
+  const { location, tab: requestedTab } = useLocalSearchParams<{
+    location?: string;
+    tab?: string;
+  }>();
   const requestedId = location ? Number(location) : null;
   const [restaurants, setRestaurants] = useState<RestaurantDto[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -54,16 +52,18 @@ export default function AdminLocationsScreen() {
     "locations:selectedId",
     null
   );
+  const [rememberedTab, setRememberedTab] = usePersistedState<LocationTab>(
+    "locations:tab",
+    "details"
+  );
+  const [tab, setTab] = useState<LocationTab>(
+    () => parseLocationTab(requestedTab) ?? parseLocationTab(rememberedTab) ?? "details"
+  );
   const [loading, setLoading] = useState(true);
   const [addingLocation, setAddingLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState("");
   const [savingLocation, setSavingLocation] = useState(false);
   const [allRestaurants, setAllRestaurants] = useState<AdminRestaurantSummary[]>([]);
-  const [pausing, setPausing] = useState(false);
-  const [pauseError, setPauseError] = useState<string | null>(null);
-  const [extending, setExtending] = useState(false);
-  const [extendedBookings, setExtendedBookings] = useState<BookingDetailDto[] | null>(null);
-  const [extendNoActive, setExtendNoActive] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [archiveFailed, setArchiveFailed] = useState(false);
   const [deletedName, setDeletedName] = useState<string | null>(null);
@@ -124,14 +124,6 @@ export default function AdminLocationsScreen() {
   const selectedRestaurant = isArchived
     ? null
     : (restaurants.find((r) => r.id === selectedId) ?? null);
-  const activeCount = selectedSummary?.activeBookingsCount ?? 0;
-  const isPaused = selectedSummary?.bookingsPausedUntil
-    ? new Date(selectedSummary.bookingsPausedUntil) > new Date()
-    : false;
-  const pausedUntilText =
-    isPaused && selectedSummary?.bookingsPausedUntil
-      ? fmtTime(new Date(selectedSummary.bookingsPausedUntil))
-      : null;
   const archivedCount = allRestaurants.filter((r) => r.isArchived).length;
 
   const selectAndRemember = (id: number | null) => {
@@ -139,37 +131,16 @@ export default function AdminLocationsScreen() {
     setPersistedSelectedId(id);
   };
 
-  /**
-   * Pauses the selected location for an hour or for the rest of today. The lift time shown
-   * afterwards is the server's answer, since only it knows when today's service closes; a
-   * refusal (nothing left of today to pause) is said under the buttons rather than swallowed.
-   */
-  async function pause(restaurantId: number, duration: PauseDuration) {
-    setPausing(true);
-    setPauseError(null);
-    const result = await pauseRestaurantBookings(restaurantId, duration);
-    if (result.ok) {
-      const pausedUntil =
-        result.bookingsPausedUntil ?? new Date(Date.now() + 60 * 60 * 1000).toISOString();
-      setAllRestaurants((prev) =>
-        prev.map((r) => (r.id === restaurantId ? { ...r, bookingsPausedUntil: pausedUntil } : r))
-      );
-    } else {
-      setPauseError(
-        t(
-          result.code === "restaurant.no_service_left_today"
-            ? "admin.locations.pauseButton.noServiceLeft"
-            : "admin.locations.pauseButton.pauseFailed"
-        )
-      );
-    }
-    setPausing(false);
-  }
+  const selectTab = (next: LocationTab) => {
+    setTab(next);
+    setRememberedTab(next);
+  };
+
+  const setPausedUntil = (id: number, bookingsPausedUntil: string | undefined) =>
+    setAllRestaurants((prev) => prev.map((r) => (r.id === id ? { ...r, bookingsPausedUntil } : r)));
 
   function handleSelectLocation(id: number) {
     selectAndRemember(id);
-    setExtendedBookings(null);
-    setExtendNoActive(false);
     setArchiveFailed(false);
     setDeletedName(null);
   }
@@ -261,6 +232,7 @@ export default function AdminLocationsScreen() {
                 setRestaurants((prev) => [...prev, { ...created, sections: [] }]);
                 setAllRestaurants((prev) => [...prev, { id: created.id, name: created.name }]);
                 selectAndRemember(created.id);
+                selectTab("details");
               }
               setNewLocationName("");
               setAddingLocation(false);
@@ -280,118 +252,12 @@ export default function AdminLocationsScreen() {
           />
         )}
 
-        {selectedRestaurant && (
-          <View style={styles.bulkActions}>
-            {isPaused ? (
-              <Button
-                variant="secondary"
-                tone="success"
-                size="md"
-                style={styles.bulkAction}
-                icon="play-circle-outline"
-                disabled={pausing}
-                loading={pausing}
-                accessibilityLabel={t("admin.locations.pauseButton.resumeLabel", {
-                  name: selectedRestaurant.name,
-                })}
-                onPress={async () => {
-                  setPausing(true);
-                  setPauseError(null);
-                  await unpauseRestaurantBookings(selectedRestaurant.id);
-                  setAllRestaurants((prev) =>
-                    prev.map((r) =>
-                      r.id === selectedRestaurant.id ? { ...r, bookingsPausedUntil: undefined } : r
-                    )
-                  );
-                  setPausing(false);
-                }}
-              >
-                {pausing
-                  ? t("common.status.saving")
-                  : t("admin.locations.pauseButton.resumeUntil", { time: pausedUntilText })}
-              </Button>
-            ) : (
-              <>
-                <Button
-                  variant="secondary"
-                  tone="warning"
-                  size="md"
-                  style={styles.bulkAction}
-                  icon="pause-circle-outline"
-                  disabled={pausing}
-                  loading={pausing}
-                  accessibilityLabel={t("admin.locations.pauseButton.pauseLabel", {
-                    name: selectedRestaurant.name,
-                  })}
-                  onPress={() => pause(selectedRestaurant.id, 60)}
-                >
-                  {pausing
-                    ? t("common.status.saving")
-                    : t("admin.locations.pauseButton.pauseFor60")}
-                </Button>
-                <Button
-                  variant="secondary"
-                  tone="warning"
-                  size="md"
-                  style={styles.bulkAction}
-                  icon="moon-outline"
-                  disabled={pausing}
-                  accessibilityLabel={t("admin.locations.pauseButton.pauseRestOfTodayLabel", {
-                    name: selectedRestaurant.name,
-                  })}
-                  onPress={() => pause(selectedRestaurant.id, PAUSE_REST_OF_TODAY)}
-                >
-                  {t("admin.locations.pauseButton.pauseRestOfToday")}
-                </Button>
-              </>
-            )}
-
-            <Button
-              variant="secondary"
-              size="md"
-              style={styles.bulkAction}
-              icon="timer-outline"
-              disabled={
-                extending || extendedBookings !== null || extendNoActive || activeCount === 0
-              }
-              loading={extending}
-              accessibilityLabel={t("admin.locations.extendButton.a11yLabel", {
-                name: selectedRestaurant.name,
-              })}
-              onPress={async () => {
-                setExtending(true);
-                const result = await extendRestaurantBookings(selectedRestaurant.id, 60);
-                setExtending(false);
-                if (result.ok) {
-                  if (result.extendedBookings.length > 0) {
-                    setExtendedBookings(result.extendedBookings);
-                  } else {
-                    setExtendNoActive(true);
-                  }
-                }
-              }}
-            >
-              {extending
-                ? t("admin.locations.extendButton.extending")
-                : extendedBookings !== null
-                  ? t("admin.locations.extendButton.extended", { count: extendedBookings.length })
-                  : extendNoActive
-                    ? t("admin.locations.extendButton.noActiveToExtend")
-                    : activeCount > 0
-                      ? t("admin.locations.extendButton.extend", { count: activeCount })
-                      : t("admin.locations.extendButton.noActive")}
-            </Button>
-          </View>
-        )}
-
-        {pauseError && selectedRestaurant && (
-          <ThemedText
-            style={{ fontSize: 13, color: colors.error }}
-            role="alert"
-            testID="pause-error"
-          >
-            {pauseError}
-          </ThemedText>
+        {selectedRestaurant && selectedSummary && (
+          <LocationServiceBar
+            key={selectedSummary.id}
+            location={selectedSummary}
+            onPausedUntilChange={(until) => setPausedUntil(selectedSummary.id, until)}
+          />
         )}
 
         {allRestaurants.length === 0 ? (
@@ -446,15 +312,6 @@ export default function AdminLocationsScreen() {
           </View>
         ) : selectedRestaurant ? (
           <View style={styles.section}>
-            <ScheduleConflictsPanel
-              restaurantId={selectedRestaurant.id}
-              timezone={selectedRestaurant.timezone ?? "UTC"}
-              refreshKey={scheduleRevision}
-              onOpenBooking={setConflictBookingId}
-              borderColor={borderColor}
-              mutedColor={mutedColor}
-              cardBg={cardBg}
-            />
             <LocationCard
               key={selectedRestaurant.id}
               restaurant={selectedRestaurant}
@@ -464,17 +321,31 @@ export default function AdminLocationsScreen() {
               isDark={isDark}
               borderColor={borderColor}
               mutedColor={mutedColor}
-              cardBg={cardBg}
+              tab={tab}
+              onSelectTab={selectTab}
+              scheduleNotice={
+                <ScheduleConflictsPanel
+                  restaurantId={selectedRestaurant.id}
+                  timezone={selectedRestaurant.timezone ?? "UTC"}
+                  refreshKey={scheduleRevision}
+                  onOpenBooking={setConflictBookingId}
+                  borderColor={borderColor}
+                  mutedColor={mutedColor}
+                  cardBg={cardBg}
+                />
+              }
+              archiveCard={
+                <View style={[styles.secCard, { backgroundColor: cardBg, borderColor }]}>
+                  <ArchiveLocationRow
+                    name={selectedRestaurant.name}
+                    upcomingBookingsCount={selectedSummary?.upcomingBookingsCount ?? 0}
+                    archiving={archiving}
+                    failed={archiveFailed}
+                    onArchive={() => handleSetArchived(selectedRestaurant.id, true)}
+                  />
+                </View>
+              }
             />
-            <View style={[styles.secCard, { backgroundColor: cardBg, borderColor }]}>
-              <ArchiveLocationRow
-                name={selectedRestaurant.name}
-                upcomingBookingsCount={selectedSummary?.upcomingBookingsCount ?? 0}
-                archiving={archiving}
-                failed={archiveFailed}
-                onArchive={() => handleSetArchived(selectedRestaurant.id, true)}
-              />
-            </View>
           </View>
         ) : null}
         <View style={{ height: dragSpacerHeight }} />

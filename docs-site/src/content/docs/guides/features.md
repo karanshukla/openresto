@@ -47,11 +47,11 @@ Bookings start on a `15`, `30`, or `60` minute grid (default `30`). Slot interva
 
 Date exceptions override the weekly schedule for specific calendar dates without changing regular hours. Staff bookings are exempt from all three types.
 
-| Type           | Behavior                                                                                                                                      | Guest error code             | Conflict reason       |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------- |
-| `closed`       | No service; no slots offered                                                                                                                  | `restaurant.closed_at_time`  | `closedDate`          |
-| `specialHours` | Replaces that day's hours with its own `open` and `close` (opens normally closed weekdays); uses only its own `lastBooking`, ignoring weekly  | None                         | `outsideSpecialHours` |
-| `walkInOnly`   | Keeps weekly hours but disables online bookings for that date                                                                                 | `booking.walk_in_only_today` | None (never conflicts) |
+| Type           | Behavior                                                                                                                                     | Guest error code             | Conflict reason        |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------- |
+| `closed`       | No service; no slots offered                                                                                                                 | `restaurant.closed_at_time`  | `closedDate`           |
+| `specialHours` | Replaces that day's hours with its own `open` and `close` (opens normally closed weekdays); uses only its own `lastBooking`, ignoring weekly | None                         | `outsideSpecialHours`  |
+| `walkInOnly`   | Keeps weekly hours but disables online bookings for that date                                                                                | `booking.walk_in_only_today` | None (never conflicts) |
 
 - **API field:** `dateExceptions` on the restaurant, an array of `{ date, type, open?, close?, lastBooking? }` with `date` as `yyyy-MM-dd` and times as `HH:mm`.
 - **`PUT` semantics:** `null` leaves existing exceptions unchanged, `[]` clears all exceptions, and any other array replaces the list. Past dates are dropped on save, and duplicate dates are rejected.
@@ -60,7 +60,7 @@ Date exceptions override the weekly schedule for specific calendar dates without
 
 ### Schedule conflicts
 
-Editing opening hours, removing an open day, or changing a location's timezone does not modify existing bookings. If upcoming bookings fall outside the new schedule, the Locations page lists them and the dashboard displays the total count. Walk-in-only days do not create conflicts because the location remains open.
+Editing opening hours, removing an open day, or changing a location's timezone does not modify existing bookings. If upcoming bookings fall outside the new schedule, the **Hours** tab of the Locations page lists them and the dashboard displays the total count. Walk-in-only days do not create conflicts because the location remains open.
 
 - **CLI:** `openresto locations conflicts`.
 
@@ -121,12 +121,12 @@ The waitlist allows guests to queue for a table online whenever a location is op
 
 Four optional restaurant fields restrict online guest bookings. Each defaults to `null` (no limit), and staff bookings are exempt.
 
-| Field                     | Range         | Behavior when violated                                                  | Error code (with payload field)            |
-| ------------------------- | ------------- | ----------------------------------------------------------------------- | ------------------------------------------ |
-| `maxBookingDaysAhead`     | `0–365` (`0` = today only) | Dates past the horizon show no slots                       | `booking.beyond_horizon` (`days`)          |
-| `minBookingNoticeMinutes` | `1–10080` (up to 1 week)   | Slots inside the notice window are unavailable             | `booking.too_soon` (`minutes`)             |
-| `minOnlinePartySize`      | `1–50`        | Parties below minimum see no slots                                      | `booking.party_below_online_min` (`min`)   |
-| `maxOnlinePartySize`      | `1–50` (≥ min) | Parties above maximum see no slots; form prompts guest to contact venue | `booking.party_above_online_max` (`max`)   |
+| Field                     | Range                      | Behavior when violated                                                  | Error code (with payload field)          |
+| ------------------------- | -------------------------- | ----------------------------------------------------------------------- | ---------------------------------------- |
+| `maxBookingDaysAhead`     | `0–365` (`0` = today only) | Dates past the horizon show no slots                                    | `booking.beyond_horizon` (`days`)        |
+| `minBookingNoticeMinutes` | `1–10080` (up to 1 week)   | Slots inside the notice window are unavailable                          | `booking.too_soon` (`minutes`)           |
+| `minOnlinePartySize`      | `1–50`                     | Parties below minimum see no slots                                      | `booking.party_below_online_min` (`min`) |
+| `maxOnlinePartySize`      | `1–50` (≥ min)             | Parties above maximum see no slots; form prompts guest to contact venue | `booking.party_above_online_max` (`max`) |
 
 - Availability, holds, and booking creation all enforce these limits.
 - **API (`PUT /api/restaurants/{id}`):** A field left out or `null` stays unchanged. To remove a limit, send its clear flag: `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize`. Out-of-range values return `restaurant.booking_horizon_invalid`, `restaurant.booking_notice_invalid`, or `restaurant.online_party_size_invalid`.
@@ -198,12 +198,12 @@ OpenResto supports English (`en`), French (`fr`), Spanish (`es`), and German (`d
 
 ## Configuration reference
 
-| Setting                                                                           | Purpose                                                               |
-| --------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
-| `OPENRESTO_DEFAULT_LOCALE` / `Locale:Default`                                     | Default language (`en`, `fr`, `es`, `de`)                             |
-| `Audit:RetentionDays`                                                             | Days to retain activity log entries (default `365`)                   |
-| `GuestPush__ReminderLeadHours`                                                    | Reminder lead times before a booking, in hours (default `24,2`)       |
+| Setting                                                                           | Purpose                                                                  |
+| --------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `OPENRESTO_DEFAULT_LOCALE` / `Locale:Default`                                     | Default language (`en`, `fr`, `es`, `de`)                                |
+| `Audit:RetentionDays`                                                             | Days to retain activity log entries (default `365`)                      |
+| `GuestPush__ReminderLeadHours`                                                    | Reminder lead times before a booking, in hours (default `24,2`)          |
 | `Wallet__Apple__*`, `Wallet__Google__*`                                           | Wallet pass issuer settings; see [native app guide](/guides/native-app/) |
-| `Vapid__*`                                                                        | Web Push keys for admin notifications and browser reminders           |
-| `OPENRESTO_CLI_PACKAGE_URL`, `OPENRESTO_API_DOCS_URL`, `OPENRESTO_REPOSITORY_URL` | Outbound links on the API Keys screen (for forks)                     |
-| `WEBSITE_URL`                                                                     | Public URL used in email links when not set in brand settings         |
+| `Vapid__*`                                                                        | Web Push keys for admin notifications and browser reminders              |
+| `OPENRESTO_CLI_PACKAGE_URL`, `OPENRESTO_API_DOCS_URL`, `OPENRESTO_REPOSITORY_URL` | Outbound links on the API Keys screen (for forks)                        |
+| `WEBSITE_URL`                                                                     | Public URL used in email links when not set in brand settings            |

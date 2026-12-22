@@ -1245,12 +1245,12 @@
       "pauseButton": {
         "resumeLabel": "Reanudar reservas de {{name}}",
         "pauseLabel": "Pausar la próxima hora de reservas en {{name}}",
-        "resumeUntil": "Reanudar nuevas reservas ahora (pausadas hasta las {{time}})",
-        "pauseFor60": "Pausar nuevas reservas durante los próximos 60 min",
-        "pauseRestOfToday": "Pausar nuevas reservas durante el resto del día",
+        "pauseFor60": "Pausar 60 min",
+        "pauseRestOfToday": "Pausar el resto del día",
         "pauseRestOfTodayLabel": "Pausar las reservas en {{name}} durante el resto del día",
         "noServiceLeft": "Hoy ya no queda servicio que pausar.",
-        "pauseFailed": "No se pudieron pausar las reservas. Inténtalo de nuevo."
+        "pauseFailed": "No se pudieron pausar las reservas. Inténtalo de nuevo.",
+        "resume": "Reanudar ahora"
       },
       "extendButton": {
         "a11yLabel": "Ampliar todas las reservas activas de {{name}} una hora",
@@ -1335,6 +1335,20 @@
         "guestCount_other": "{{count}} comensales",
         "openLabel": "Abrir",
         "openBookingLabel": "Abrir la reserva {{ref}}"
+      },
+      "tabs": {
+        "label": "Configuración del local",
+        "details": "Información",
+        "hours": "Horarios",
+        "bookings": "Reservas",
+        "tables": "Mesas",
+        "needsAttentionLabel": "{{tab}}, requiere atención",
+        "blockedElsewhere": "Pestaña {{tab}}: {{reason}}"
+      },
+      "serviceBar": {
+        "title": "Nuevas reservas",
+        "notPaused": "Sin pausar",
+        "pausedUntil": "En pausa hasta las {{time}}"
       }
     },
     "login": {
@@ -1784,14 +1798,11 @@
         "imageRemoved": "Imagen eliminada.",
         "imageRemoveFailed": "No se pudo eliminar la imagen.",
         "noSectionsSubtitle": "Aún no hay secciones",
-        "sectionsSubtitle": "{{sections}} · {{tables}}",
+        "sectionsSubtitle": "{{sections}} · {{tables}} · {{seats}}",
         "sectionsCount_one": "{{count}} sección",
         "sectionsCount_other": "{{count}} secciones",
         "tablesCount_one": "{{count}} mesa",
         "tablesCount_other": "{{count}} mesas",
-        "sectionsStat": "Secciones",
-        "tablesStat": "Mesas",
-        "seatsStat": "Asientos",
         "imageTitle": "Imagen del local",
         "imageSet": "Imagen establecida",
         "noImageSet": "Sin imagen establecida",
@@ -2081,7 +2092,7 @@
         "menuLinkSet": "Enlace definido",
         "menuNotSet": "Sin definir",
         "contactUsesBrandWide": "Usa los datos de contacto globales de la marca",
-        "bookingSubtitle": "{{timezone}} · reservas de {{duration}}",
+        "bookingSubtitle": "Reservas de {{duration}} · inicio cada {{interval}}",
         "basicInfoTitle": "Información básica",
         "nameLabel": "Nombre del restaurante",
         "namePlaceholder": "Nombre del restaurante",
@@ -2106,10 +2117,8 @@
         "emailPlaceholder": "p. ej. bookings@example.com",
         "contactHint": "Se muestra a los comensales que necesitan organizar una reserva directamente (p. ej. un grupo grande). Déjelo en blanco para usar los datos de contacto globales de la marca desde Configuración.",
         "bookingSettingsTitle": "Configuración de reservas",
-        "tablesGroupTitle": "Mesas y referencias",
         "onlineGroupHint": "Se aplican a los clientes que reservan en línea. Las reservas del personal y la lista de espera no tienen límite.",
         "onlineGroupTitle": "Límites de las reservas en línea",
-        "timingGroupTitle": "Horarios",
         "timezoneLabel": "Zona horaria",
         "timezoneHint": "Los clientes en otra zona horaria ven una nota en la página de reserva.",
         "durationLabel": "Duración de reserva predeterminada",
@@ -2154,7 +2163,9 @@
         "onlinePartyHint": "A los grupos fuera de este rango se les pide que contacten.",
         "blockedInvalidHorizon": "Los días de antelación deben ser un número entero de 0 a 365.",
         "blockedInvalidNotice": "La antelación mínima debe ser un número entero de minutos de 1 a 10080.",
-        "blockedInvalidPartyRange": "El tamaño del grupo en línea debe ir de al menos 1 a como máximo 50, el más pequeño primero."
+        "blockedInvalidPartyRange": "El tamaño del grupo en línea debe ir de al menos 1 a como máximo 50, el más pequeño primero.",
+        "tableAssignmentTitle": "Asignación de mesas",
+        "tableAssignmentSubtitle": "Cómo se asigna una mesa a las reservas en línea"
       },
       "accountRoute": {
         "title": "Cuenta",

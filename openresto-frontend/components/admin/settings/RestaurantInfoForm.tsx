@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useBrand } from "@/context/BrandContext";
 import { PaymentPolicySection } from "./PaymentPolicySection";
 import { View } from "react-native";
@@ -22,6 +22,11 @@ import { BasicInfoSection } from "./BasicInfoSection";
 import { MenuSection } from "./MenuSection";
 import { ContactSection } from "./ContactSection";
 import { BookingSettingsSection } from "./BookingSettingsSection";
+import { OnlineLimitsSection } from "./OnlineLimitsSection";
+import { TableAssignmentSection } from "./TableAssignmentSection";
+import { TimezoneSection } from "./TimezoneSection";
+import { LocationTabBar } from "./LocationTabBar";
+import type { LocationTab } from "./locationTabs";
 import { OpeningHoursSection } from "./OpeningHoursSection";
 import {
   lastBookingsWithinHours,
@@ -34,7 +39,7 @@ import { LocationTagsSection } from "./LocationTagsSection";
 import {
   type WeekHours,
   buildOpenHoursPayload,
-  getRestaurantBlockedReason,
+  getRestaurantSaveBlocker,
   dayHoursOf,
   initialWeekHours,
   isServedMenuFile,
@@ -45,9 +50,22 @@ import {
 } from "./restaurantInfoHelpers";
 import { styles } from "./RestaurantInfoForm.styles";
 
+/**
+ * A location's settings as four tabs over one autosaved form. Every panel stays mounted and the
+ * inactive ones are hidden, so switching tabs drops neither a half-typed value nor a pending save.
+ *
+ * @see [LocationTabs.test.tsx](../../../tests/components/admin/settings/LocationTabs.test.tsx)
+ * — pins that a draft survives a tab switch and that a paused save names the tab at fault.
+ */
 export function RestaurantInfoForm({
   restaurant,
   onSaved,
+  tab,
+  onSelectTab,
+  imageCard,
+  archiveCard,
+  scheduleNotice,
+  sectionsCard,
   /**
    * Drives the timezone warning only. Zero means there is nothing a timezone change could
    * reinterpret, so the warning stays out of the way on a location with no bookings yet.
@@ -57,6 +75,13 @@ export function RestaurantInfoForm({
   restaurant: RestaurantDto;
   onSaved: (patch: Partial<RestaurantDto>) => void;
   upcomingBookingsCount?: number;
+  tab: LocationTab;
+  onSelectTab: (tab: LocationTab) => void;
+  /** Cards that save themselves, placed by the tab they belong on. */
+  imageCard?: ReactNode;
+  archiveCard?: ReactNode;
+  scheduleNotice?: ReactNode;
+  sectionsCard?: ReactNode;
 }) {
   const { t } = useTranslation();
   const { colors, isDark, primaryColor } = useAppTheme();
@@ -250,7 +275,7 @@ export function RestaurantInfoForm({
       .map((hours) => hours.periods && periodsProblem(hours.periods, t))
       .find(Boolean) ?? null;
 
-  const blockedReason = getRestaurantBlockedReason(
+  const blocker = getRestaurantSaveBlocker(
     {
       name,
       menuUrl,
@@ -271,7 +296,7 @@ export function RestaurantInfoForm({
   const { status, error, retry, undo } = useAutosave({
     values,
     saved,
-    canSave: !blockedReason,
+    canSave: !blocker,
     save: async (payload) => {
       const result = await updateRestaurant(restaurant.id, payload);
       if (!result) return t("admin.settings.restaurantInfo.saveUnreachable");
@@ -320,151 +345,193 @@ export function RestaurantInfoForm({
     ? openDays.some((d) => isOvernight(weekHours[d].open, weekHours[d].close))
     : isOvernight(openTime, closeTime);
 
+  const blockedReason =
+    blocker && blocker.tab !== tab
+      ? t("admin.locations.tabs.blockedElsewhere", {
+          tab: t(`admin.locations.tabs.${blocker.tab}`),
+          reason: blocker.reason,
+        })
+      : blocker?.reason;
+
+  const panel = (id: LocationTab, cards: ReactNode) => (
+    <View
+      role="tabpanel"
+      accessibilityLabel={t(`admin.locations.tabs.${id}`)}
+      testID={`location-panel-${id}`}
+      style={[styles.panel, tab !== id && styles.panelHidden]}
+    >
+      {cards}
+    </View>
+  );
+
   return (
     <>
-      <BasicInfoSection
-        name={name}
-        address={address}
-        description={description}
-        onChangeName={setName}
-        onChangeAddress={setAddress}
-        onChangeDescription={setDescription}
-        cardBg={colors.card}
-        borderColor={borderColor}
-        primaryColor={primaryColor}
-        mutedColor={mutedColor}
-      />
+      <LocationTabBar active={tab} onSelect={onSelectTab} problemTab={blocker?.tab ?? null} />
 
-      <MenuSection
-        restaurantId={restaurant.id}
-        menuUrl={menuUrl}
-        menuUrlIsServedFile={menuUrlIsServedFile}
-        onChangeMenuUrl={setMenuUrl}
-        onSaved={onSaved}
-        cardBg={colors.card}
-        surface2={surface2}
-        borderColor={borderColor}
-        primaryColor={primaryColor}
-        mutedColor={mutedColor}
-      />
-
-      <ContactSection
-        phoneNumber={phoneNumber}
-        emailAddress={emailAddress}
-        onChangePhoneNumber={setPhoneNumber}
-        onChangeEmailAddress={setEmailAddress}
-        cardBg={colors.card}
-        borderColor={borderColor}
-        primaryColor={primaryColor}
-        mutedColor={mutedColor}
-      />
-
-      <BookingSettingsSection
-        timezone={timezone}
-        onChangeTimezone={setTimezone}
-        upcomingBookingsCount={upcomingBookingsCount}
-        defaultBookingDurationMinutes={defaultBookingDurationMinutes}
-        onChangeDuration={setDefaultBookingDurationMinutes}
-        bookingSlotIntervalMinutes={bookingSlotIntervalMinutes}
-        onChangeSlotInterval={setBookingSlotIntervalMinutes}
-        turnTimes={turnTimes}
-        onChangeTurnTimes={setTurnTimes}
-        maxDaysAheadText={maxDaysAheadText}
-        onChangeMaxDaysAhead={setMaxDaysAheadText}
-        minNoticeText={minNoticeText}
-        onChangeMinNotice={setMinNoticeText}
-        minPartyText={minPartyText}
-        onChangeMinParty={setMinPartyText}
-        maxPartyText={maxPartyText}
-        onChangeMaxParty={setMaxPartyText}
-        maxCoversText={maxCoversText}
-        onChangeMaxCovers={setMaxCoversText}
-        maxTableOversizeSeats={maxTableOversizeSeats}
-        onChangeMaxTableOversizeSeats={setMaxTableOversizeSeats}
-        guestsChooseTable={guestsChooseTable}
-        onChangeGuestsChooseTable={setGuestsChooseTable}
-        bookingRefFormat={bookingRefFormat}
-        onChangeBookingRefFormat={setBookingRefFormat}
-        cardBg={colors.card}
-        borderColor={borderColor}
-        primaryColor={primaryColor}
-        mutedColor={mutedColor}
-        warningColor={colors.warning}
-      />
-
-      {paymentsEnabled && (
-        <PaymentPolicySection
-          restaurant={restaurant}
-          cardBg={colors.card}
-          borderColor={borderColor}
-          primaryColor={primaryColor}
-          mutedColor={mutedColor}
-        />
+      {panel(
+        "details",
+        <>
+          <BasicInfoSection
+            name={name}
+            address={address}
+            description={description}
+            onChangeName={setName}
+            onChangeAddress={setAddress}
+            onChangeDescription={setDescription}
+            cardBg={colors.card}
+            borderColor={borderColor}
+            primaryColor={primaryColor}
+            mutedColor={mutedColor}
+          />
+          {imageCard}
+          <MenuSection
+            restaurantId={restaurant.id}
+            menuUrl={menuUrl}
+            menuUrlIsServedFile={menuUrlIsServedFile}
+            onChangeMenuUrl={setMenuUrl}
+            onSaved={onSaved}
+            cardBg={colors.card}
+            surface2={surface2}
+            borderColor={borderColor}
+            primaryColor={primaryColor}
+            mutedColor={mutedColor}
+          />
+          <ContactSection
+            phoneNumber={phoneNumber}
+            emailAddress={emailAddress}
+            onChangePhoneNumber={setPhoneNumber}
+            onChangeEmailAddress={setEmailAddress}
+            cardBg={colors.card}
+            borderColor={borderColor}
+            primaryColor={primaryColor}
+            mutedColor={mutedColor}
+          />
+          <LocationTagsSection
+            tags={tags}
+            tagInput={tagInput}
+            onSetTagInput={setTagInput}
+            onAddTag={addTag}
+            onRemoveTag={removeTag}
+            borderColor={borderColor}
+            mutedColor={mutedColor}
+            primaryColor={primaryColor}
+            cardBg={colors.card}
+            surface2={surface2}
+          />
+          {archiveCard}
+        </>
       )}
 
-      <OpeningHoursSection
-        customHours={customHours}
-        uniformHours={uniformHours}
-        weekHours={weekHours}
-        openDays={openDays}
-        anyOvernight={anyOvernight}
-        onSetCustomHours={setCustomHours}
-        onSetUniformHours={(patch) => setUniformHours((prev) => ({ ...prev, ...patch }))}
-        onSetDayHours={setDayHours}
-        onCopyHoursToAllDays={copyHoursToAllDays}
-        onToggleDay={toggleDay}
-        borderColor={borderColor}
-        mutedColor={mutedColor}
-        primaryColor={primaryColor}
-        cardBg={colors.card}
-        textColor={colors.text}
-        isDark={isDark}
-      />
+      {panel(
+        "hours",
+        <>
+          {scheduleNotice}
+          <OpeningHoursSection
+            customHours={customHours}
+            uniformHours={uniformHours}
+            weekHours={weekHours}
+            openDays={openDays}
+            anyOvernight={anyOvernight}
+            onSetCustomHours={setCustomHours}
+            onSetUniformHours={(patch) => setUniformHours((prev) => ({ ...prev, ...patch }))}
+            onSetDayHours={setDayHours}
+            onCopyHoursToAllDays={copyHoursToAllDays}
+            onToggleDay={toggleDay}
+            borderColor={borderColor}
+            mutedColor={mutedColor}
+            primaryColor={primaryColor}
+            cardBg={colors.card}
+            textColor={colors.text}
+            isDark={isDark}
+          />
+          <DateExceptionsSection
+            dateExceptions={dateExceptions}
+            today={getRestaurantDate(timezone)}
+            hoursForDay={(day) =>
+              customHours
+                ? { open: weekHours[day].open, close: weekHours[day].close }
+                : { open: openTime, close: closeTime }
+            }
+            onAdd={(entry) => setDateExceptions((prev) => upsertDateException(prev, entry))}
+            onRemove={(date) => setDateExceptions((prev) => removeDateException(prev, date))}
+            borderColor={borderColor}
+            mutedColor={mutedColor}
+            primaryColor={primaryColor}
+            cardBg={colors.card}
+            textColor={colors.text}
+            isDark={isDark}
+          />
+          <TimezoneSection
+            timezone={timezone}
+            onChangeTimezone={setTimezone}
+            upcomingBookingsCount={upcomingBookingsCount}
+          />
+        </>
+      )}
 
-      <WalkInPolicySection
-        walkInOnly={walkInOnly}
-        walkInDays={walkInDays}
-        openDays={openDays}
-        onSetWalkInOnly={setWalkInOnly}
-        onToggleWalkInDay={toggleWalkInDay}
-        borderColor={borderColor}
-        mutedColor={mutedColor}
-        primaryColor={primaryColor}
-        cardBg={colors.card}
-        textColor={colors.text}
-        isDark={isDark}
-      />
+      {panel(
+        "bookings",
+        <>
+          <WalkInPolicySection
+            walkInOnly={walkInOnly}
+            walkInDays={walkInDays}
+            openDays={openDays}
+            onSetWalkInOnly={setWalkInOnly}
+            onToggleWalkInDay={toggleWalkInDay}
+            borderColor={borderColor}
+            mutedColor={mutedColor}
+            primaryColor={primaryColor}
+            cardBg={colors.card}
+            textColor={colors.text}
+            isDark={isDark}
+          />
+          <BookingSettingsSection
+            defaultBookingDurationMinutes={defaultBookingDurationMinutes}
+            onChangeDuration={setDefaultBookingDurationMinutes}
+            bookingSlotIntervalMinutes={bookingSlotIntervalMinutes}
+            onChangeSlotInterval={setBookingSlotIntervalMinutes}
+            turnTimes={turnTimes}
+            onChangeTurnTimes={setTurnTimes}
+            bookingRefFormat={bookingRefFormat}
+            onChangeBookingRefFormat={setBookingRefFormat}
+          />
+          <OnlineLimitsSection
+            maxDaysAheadText={maxDaysAheadText}
+            onChangeMaxDaysAhead={setMaxDaysAheadText}
+            minNoticeText={minNoticeText}
+            onChangeMinNotice={setMinNoticeText}
+            minPartyText={minPartyText}
+            onChangeMinParty={setMinPartyText}
+            maxPartyText={maxPartyText}
+            onChangeMaxParty={setMaxPartyText}
+            maxCoversText={maxCoversText}
+            onChangeMaxCovers={setMaxCoversText}
+            bookingSlotIntervalMinutes={bookingSlotIntervalMinutes}
+          />
+          {paymentsEnabled && (
+            <PaymentPolicySection
+              restaurant={restaurant}
+              cardBg={colors.card}
+              borderColor={borderColor}
+              primaryColor={primaryColor}
+              mutedColor={mutedColor}
+            />
+          )}
+        </>
+      )}
 
-      <DateExceptionsSection
-        dateExceptions={dateExceptions}
-        today={getRestaurantDate(timezone)}
-        hoursForDay={(day) =>
-          customHours
-            ? { open: weekHours[day].open, close: weekHours[day].close }
-            : { open: openTime, close: closeTime }
-        }
-        onAdd={(entry) => setDateExceptions((prev) => upsertDateException(prev, entry))}
-        onRemove={(date) => setDateExceptions((prev) => removeDateException(prev, date))}
-        borderColor={borderColor}
-        mutedColor={mutedColor}
-        primaryColor={primaryColor}
-        cardBg={colors.card}
-        textColor={colors.text}
-        isDark={isDark}
-      />
-
-      <LocationTagsSection
-        tags={tags}
-        tagInput={tagInput}
-        onSetTagInput={setTagInput}
-        onAddTag={addTag}
-        onRemoveTag={removeTag}
-        borderColor={borderColor}
-        mutedColor={mutedColor}
-        primaryColor={primaryColor}
-        cardBg={colors.card}
-        surface2={surface2}
-      />
+      {panel(
+        "tables",
+        <>
+          {sectionsCard}
+          <TableAssignmentSection
+            guestsChooseTable={guestsChooseTable}
+            onChangeGuestsChooseTable={setGuestsChooseTable}
+            maxTableOversizeSeats={maxTableOversizeSeats}
+            onChangeMaxTableOversizeSeats={setMaxTableOversizeSeats}
+          />
+        </>
+      )}
 
       <View style={[styles.statusBar, { backgroundColor: colors.page }]}>
         <SaveStatus

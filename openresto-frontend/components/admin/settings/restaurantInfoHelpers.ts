@@ -1,3 +1,4 @@
+import type { LocationTab } from "./locationTabs";
 import type { TFunction } from "i18next";
 import type { BookingRefFormat, DayHoursDto, RestaurantDto, TurnTimeDto } from "@/api/restaurants";
 import type { SelectOption } from "@/components/common/Select";
@@ -239,48 +240,64 @@ export interface RestaurantValidationInput {
   maxOnlinePartySize: number | null;
 }
 
+export interface SaveBlocker {
+  tab: LocationTab;
+  reason: string;
+}
+
 /**
  * Why the save is paused, or null when it can go. These mirror the backend's own validators
  * (UrlValidator, ContactFields): with no Save button to disable there is nothing to grey out,
- * so the reason is stated in the footer instead of the write being silently withheld.
+ * so the reason is stated in the footer instead of the write being silently withheld. The whole
+ * form is one save, so a bad value on one tab holds back edits on the others; `tab` says where.
  */
-export function getRestaurantBlockedReason(
+export function getRestaurantSaveBlocker(
   input: RestaurantValidationInput,
   t: TFunction
-): string | null {
-  if (!input.name.trim()) return t("admin.settings.restaurantInfo.blockedNoName");
+): SaveBlocker | null {
+  if (!input.name.trim())
+    return { tab: "details", reason: t("admin.settings.restaurantInfo.blockedNoName") };
   const trimmedMenuUrl = input.menuUrl.trim();
   if (
     trimmedMenuUrl &&
     !isServedMenuFile(trimmedMenuUrl) &&
     !isValidUrl(trimmedMenuUrl, WEB_SCHEMES)
   ) {
-    return t("admin.settings.restaurantInfo.blockedInvalidMenuUrl");
+    return { tab: "details", reason: t("admin.settings.restaurantInfo.blockedInvalidMenuUrl") };
   }
   if (input.phoneNumber.trim().length > MAX_PHONE_LENGTH) {
-    return t("admin.settings.restaurantInfo.blockedPhoneTooLong", { max: MAX_PHONE_LENGTH });
+    return {
+      tab: "details",
+      reason: t("admin.settings.restaurantInfo.blockedPhoneTooLong", { max: MAX_PHONE_LENGTH }),
+    };
   }
   if (input.emailAddress.trim() && !isValidEmail(input.emailAddress.trim())) {
-    return t("admin.settings.restaurantInfo.blockedInvalidEmail");
+    return { tab: "details", reason: t("admin.settings.restaurantInfo.blockedInvalidEmail") };
   }
   if (hasDuplicateTurnTimes(input.turnTimes)) {
-    return t("admin.settings.restaurantInfo.blockedDuplicateTurnTimes");
+    return {
+      tab: "bookings",
+      reason: t("admin.settings.restaurantInfo.blockedDuplicateTurnTimes"),
+    };
   }
-  if (input.periodsProblem) return input.periodsProblem;
+  if (input.periodsProblem) return { tab: "hours", reason: input.periodsProblem };
   if (!input.lastBookingWithinHours) {
-    return t("admin.settings.restaurantInfo.blockedLastBookingOutsideHours");
+    return {
+      tab: "hours",
+      reason: t("admin.settings.restaurantInfo.blockedLastBookingOutsideHours"),
+    };
   }
   if (
     input.maxCoversPerSlot !== null &&
     !(Number.isInteger(input.maxCoversPerSlot) && input.maxCoversPerSlot >= 1)
   ) {
-    return t("admin.settings.restaurantInfo.blockedInvalidMaxCovers");
+    return { tab: "bookings", reason: t("admin.settings.restaurantInfo.blockedInvalidMaxCovers") };
   }
   if (
     input.maxBookingDaysAhead !== null &&
     !(Number.isInteger(input.maxBookingDaysAhead) && input.maxBookingDaysAhead <= MAX_HORIZON_DAYS)
   ) {
-    return t("admin.settings.restaurantInfo.blockedInvalidHorizon");
+    return { tab: "bookings", reason: t("admin.settings.restaurantInfo.blockedInvalidHorizon") };
   }
   if (
     input.minBookingNoticeMinutes !== null &&
@@ -290,7 +307,7 @@ export function getRestaurantBlockedReason(
       input.minBookingNoticeMinutes <= MAX_NOTICE_MINUTES
     )
   ) {
-    return t("admin.settings.restaurantInfo.blockedInvalidNotice");
+    return { tab: "bookings", reason: t("admin.settings.restaurantInfo.blockedInvalidNotice") };
   }
   const minParty = input.minOnlinePartySize ?? 1;
   const maxParty = input.maxOnlinePartySize ?? MAX_PARTY_SIZE;
@@ -301,7 +318,7 @@ export function getRestaurantBlockedReason(
     maxParty > MAX_PARTY_SIZE ||
     minParty > maxParty
   ) {
-    return t("admin.settings.restaurantInfo.blockedInvalidPartyRange");
+    return { tab: "bookings", reason: t("admin.settings.restaurantInfo.blockedInvalidPartyRange") };
   }
   return null;
 }

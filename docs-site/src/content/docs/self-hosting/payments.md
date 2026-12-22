@@ -47,7 +47,7 @@ Stripe sends guests back to the booking page on your site after checkout, so mak
 
 ## 4. Set the policy per location
 
-In the admin, open **Locations**, choose the location, and open **Card hold or deposit**. Set the mode, the amount per guest and/or flat amount, the currency (a three-letter code such as `eur`), and the cancellation cutoff in hours (24 by default).
+In the admin, open **Locations**, choose the location, and open **Card hold or deposit** on the **Bookings** tab. Set the mode, the amount per guest and/or flat amount, the currency (a three-letter code such as `eur`), and the cancellation cutoff in hours (24 by default).
 
 Each booking keeps the amount and cutoff it was made under, so changing the policy later doesn't change existing bookings.
 

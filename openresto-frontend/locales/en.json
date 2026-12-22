@@ -1245,12 +1245,12 @@
       "pauseButton": {
         "resumeLabel": "Resume bookings for {{name}}",
         "pauseLabel": "Pause the next hour of bookings at {{name}}",
-        "resumeUntil": "Resume New Bookings now (paused up to {{time}})",
-        "pauseFor60": "Pause New Bookings for the next 60m",
-        "pauseRestOfToday": "Pause New Bookings for the rest of today",
+        "pauseFor60": "Pause for 60m",
+        "pauseRestOfToday": "Pause for the rest of today",
         "pauseRestOfTodayLabel": "Pause bookings at {{name}} for the rest of today",
         "noServiceLeft": "No service left today to pause.",
-        "pauseFailed": "Couldn't pause bookings. Please try again."
+        "pauseFailed": "Couldn't pause bookings. Please try again.",
+        "resume": "Resume now"
       },
       "extendButton": {
         "a11yLabel": "Extend all active bookings at {{name}} by an hour",
@@ -1335,6 +1335,20 @@
         "guestCount_other": "{{count}} guests",
         "openLabel": "Open",
         "openBookingLabel": "Open booking {{ref}}"
+      },
+      "tabs": {
+        "label": "Location settings",
+        "details": "Details",
+        "hours": "Hours",
+        "bookings": "Bookings",
+        "tables": "Tables",
+        "needsAttentionLabel": "{{tab}}, needs attention",
+        "blockedElsewhere": "{{tab}} tab: {{reason}}"
+      },
+      "serviceBar": {
+        "title": "New bookings",
+        "notPaused": "Not paused",
+        "pausedUntil": "Paused until {{time}}"
       }
     },
     "login": {
@@ -1784,14 +1798,11 @@
         "imageRemoved": "Image removed.",
         "imageRemoveFailed": "Failed to remove image.",
         "noSectionsSubtitle": "No sections yet",
-        "sectionsSubtitle": "{{sections}} · {{tables}}",
+        "sectionsSubtitle": "{{sections}} · {{tables}} · {{seats}}",
         "sectionsCount_one": "{{count}} section",
         "sectionsCount_other": "{{count}} sections",
         "tablesCount_one": "{{count}} table",
         "tablesCount_other": "{{count}} tables",
-        "sectionsStat": "Sections",
-        "tablesStat": "Tables",
-        "seatsStat": "Seats",
         "imageTitle": "Location Image",
         "imageSet": "Image set",
         "noImageSet": "No image set",
@@ -2081,7 +2092,7 @@
         "menuLinkSet": "Link set",
         "menuNotSet": "Not set",
         "contactUsesBrandWide": "Uses brand-wide contact details",
-        "bookingSubtitle": "{{timezone}} · {{duration}} bookings",
+        "bookingSubtitle": "{{duration}} bookings · starting every {{interval}}",
         "basicInfoTitle": "Basic Info",
         "nameLabel": "Restaurant name",
         "namePlaceholder": "Restaurant name",
@@ -2106,10 +2117,8 @@
         "emailPlaceholder": "e.g. bookings@example.com",
         "contactHint": "Shown to diners who need to arrange a booking directly (e.g. a large party). Leave blank to use the brand-wide contact details from Settings.",
         "bookingSettingsTitle": "Booking Settings",
-        "tablesGroupTitle": "Tables & references",
         "onlineGroupHint": "Apply to guests booking online. Staff bookings and the waitlist aren't limited.",
         "onlineGroupTitle": "Online booking limits",
-        "timingGroupTitle": "Timing",
         "timezoneLabel": "Timezone",
         "timezoneHint": "Guests in another timezone see a note on the booking page.",
         "durationLabel": "Default booking duration",
@@ -2154,7 +2163,9 @@
         "onlinePartyHint": "Parties outside this range are asked to get in touch.",
         "blockedInvalidHorizon": "Days ahead must be a whole number from 0 to 365.",
         "blockedInvalidNotice": "Minimum notice must be a whole number of minutes from 1 to 10080.",
-        "blockedInvalidPartyRange": "Online party size must run from at least 1 to at most 50, smallest first."
+        "blockedInvalidPartyRange": "Online party size must run from at least 1 to at most 50, smallest first.",
+        "tableAssignmentTitle": "Table assignment",
+        "tableAssignmentSubtitle": "How online bookings are matched to a table"
       },
       "accountRoute": {
         "title": "Account",
