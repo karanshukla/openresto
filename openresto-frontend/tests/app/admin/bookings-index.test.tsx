@@ -1013,6 +1013,23 @@ describe("AdminBookingsScreen toolbar", () => {
     expect(screen.queryByTestId("status-tab-active")).toBeNull();
   });
 
+  it("opens the linked date on the timetable, even when the list was last used", async () => {
+    localStorage.setItem("bookings:viewMode", JSON.stringify("list"));
+    mockSearchParams.date = "2026-03-14";
+    render(<AdminBookingsScreen />);
+
+    await waitFor(() => expect(getAdminBookings).toHaveBeenCalledWith(1, "2026-03-14"));
+    expect(screen.queryByTestId("status-tab-active")).toBeNull();
+  });
+
+  it("ignores a link whose date is malformed", async () => {
+    localStorage.setItem("bookings:viewMode", JSON.stringify("list"));
+    mockSearchParams.date = "soon";
+    render(<AdminBookingsScreen />);
+
+    await waitFor(() => expect(screen.getByTestId("status-tab-active")).toBeTruthy());
+  });
+
   it("offers the same view toggle in every mode", async () => {
     for (const mode of ["timetable", "service", "list"]) {
       localStorage.setItem("bookings:viewMode", JSON.stringify(mode));

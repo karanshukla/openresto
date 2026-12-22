@@ -94,6 +94,7 @@ public class AdminService(
         List<int> scheduleConflictLocationIds = [];
         List<BookingDetailDto> todayBookingsList = [];
         List<LocationPacingDto> todayPacing = [];
+        List<(Restaurant Restaurant, List<Booking> Bookings)> upcomingByLocation = [];
         foreach (Restaurant? r in restaurants)
         {
             (DateTime start, DateTime end) = TimeZoneHelper.GetUtcRangeForLocalDay(nowUtc, r.Timezone);
@@ -107,6 +108,7 @@ public class AdminService(
             }
 
             List<Booking> upcoming = await _bookingRepository.GetFutureForRestaurantAsync(r.Id, nowUtc);
+            upcomingByLocation.Add((r, upcoming));
             int rScheduleConflicts = ScheduleConflictHelper.Conflicting(r, upcoming).Count;
             if (rScheduleConflicts > 0)
             {
@@ -140,6 +142,7 @@ public class AdminService(
             OccupancyCounts = rawCounts,
             TodayBookingsList = [.. todayBookingsList.OrderBy(b => b.Date)],
             TodayPacing = todayPacing,
+            UpcomingDays = UpcomingDays.From(nowUtc, upcomingByLocation),
         };
     }
 

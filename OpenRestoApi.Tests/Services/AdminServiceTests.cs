@@ -136,6 +136,23 @@ public partial class AdminServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetOverviewAsync_ReportsUpcomingDays_WithoutCancelledBookings()
+    {
+        AdminService svc = CreateService();
+        _db.Restaurants.Add(new Restaurant { Id = 1, Name = "A", Timezone = "UTC" });
+        DateTime soon = DateTime.UtcNow.Date.AddDays(2).AddHours(19);
+        _db.Bookings.AddRange(
+            new Booking { RestaurantId = 1, Date = soon, Seats = 4, BookingRef = "n1" },
+            new Booking { RestaurantId = 1, Date = soon, Seats = 6, BookingRef = "n2", IsCancelled = true });
+        await _db.SaveChangesAsync();
+
+        AdminOverviewDto overview = await svc.GetOverviewAsync();
+
+        Assert.Equal(1, overview.UpcomingDays.Sum(d => d.Bookings));
+        Assert.Equal(4, overview.UpcomingDays.Sum(d => d.Guests));
+    }
+
+    [Fact]
     public async Task GetOverviewAsync_CountsNoConflicts_WhenEveryBookingStillFits()
     {
         AdminService svc = CreateService();

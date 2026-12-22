@@ -48,6 +48,17 @@ public class AdminOverviewDto
 
     /// <summary>Today's covers per slot at each location with a cover cap, so a manager can see where it bites.</summary>
     public List<LocationPacingDto> TodayPacing { get; set; } = [];
+
+    /// <summary>The days after today, soonest first, with quiet days included.</summary>
+    public List<UpcomingDayDto> UpcomingDays { get; set; } = [];
+}
+
+public class UpcomingDayDto
+{
+    /// <summary>ISO calendar date.</summary>
+    public string Date { get; set; } = string.Empty;
+    public int Bookings { get; set; }
+    public int Guests { get; set; }
 }
 
 public class LocationPacingDto

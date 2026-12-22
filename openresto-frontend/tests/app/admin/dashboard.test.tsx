@@ -48,6 +48,7 @@ const mockStats: AdminDashboardStats = {
   scheduleConflictsCount: 0,
   scheduleConflictLocationIds: [],
   pacing: [],
+  upcomingDays: [{ date: "2026-03-14", bookings: 12, guests: 40 }],
   todayGuests: 100,
   stillToCome: 4,
   occupancyData: [10, 20, 30, 40, 50, 60, 70],
@@ -220,6 +221,15 @@ describe("AdminDashboardScreen", () => {
 
     expect(screen.getByText("Unmarked")).toBeTruthy();
     expect(screen.queryByText("Cancelled")).toBeNull();
+  });
+
+  it("opens Bookings on the upcoming day that was pressed", async () => {
+    renderWithProviders(<AdminDashboardScreen />);
+    fireEvent.press(await screen.findByLabelText(/12 bookings/));
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/admin/bookings",
+      params: { date: "2026-03-14" },
+    });
   });
 
   it("opens the new booking form from the header", async () => {

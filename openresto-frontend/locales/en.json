@@ -1168,6 +1168,14 @@
         "cap_other": "Cap {{count}} guests",
         "empty": "No arrivals yet today.",
         "slotLabel": "{{time}}: {{covers}} of {{cap}} guests"
+      },
+      "upcoming": {
+        "title": "Next {{days}} days",
+        "bookings_one": "{{count}} booking",
+        "bookings_other": "{{count}} bookings",
+        "none": "No bookings",
+        "summary": "{{bookings}} · {{guests}}",
+        "dayLabel": "{{day}}, {{summary}}"
       }
     },
     "layout": {

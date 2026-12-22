@@ -19,6 +19,15 @@ export interface AdminOverviewDto {
   occupancyCounts?: number[];
   todayBookingsList?: BookingDetailDto[];
   todayPacing?: LocationPacingDto[];
+  upcomingDays?: UpcomingDayDto[];
+}
+
+/** Bookings and guests across every location on one of the days after today. */
+export interface UpcomingDayDto {
+  /** ISO calendar date. */
+  date: string;
+  bookings: number;
+  guests: number;
 }
 
 /** Today's covers per slot at a location with a cover cap. Slots with no arrivals are left out. */
@@ -59,6 +68,7 @@ export interface AdminDashboardStats {
   occupancyCounts: number[];
   recentBookings: BookingSummaryDto[];
   pacing: LocationPacingDto[];
+  upcomingDays: UpcomingDayDto[];
 }
 
 export async function getAdminOverview(): Promise<AdminOverviewDto | null> {
@@ -115,6 +125,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats | nu
         })
         .slice(0, MAX_LISTED_BOOKINGS),
       pacing: overview.todayPacing ?? [],
+      upcomingDays: overview.upcomingDays ?? [],
     };
   } catch (err) {
     console.error("getAdminDashboardStats error:", err);

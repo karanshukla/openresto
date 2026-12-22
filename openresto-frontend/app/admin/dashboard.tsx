@@ -19,6 +19,7 @@ import { UndoBar } from "@/components/admin/tonight/UndoBar";
 import { styles } from "@/styles/admin/dashboard.styles";
 import Button from "@/components/common/Button";
 import { CoverPacingCard } from "@/components/admin/dashboard/CoverPacingCard";
+import { UpcomingDaysCard } from "@/components/admin/dashboard/UpcomingDaysCard";
 import { ServiceCard } from "@/components/admin/dashboard/ServiceCard";
 import { ScheduleConflictsBanner } from "@/components/admin/dashboard/ScheduleConflictsBanner";
 import { MetricCard, type DashboardMetricStat } from "@/components/admin/dashboard/MetricCard";
@@ -205,6 +206,12 @@ export default function AdminDashboardScreen() {
                     counts={stats?.occupancyCounts ?? []}
                   />
                 </View>
+                <UpcomingDaysCard
+                  days={stats?.upcomingDays ?? []}
+                  onSelect={(date) =>
+                    router.push({ pathname: "/admin/bookings", params: { date } })
+                  }
+                />
               </View>
             </View>
           </>

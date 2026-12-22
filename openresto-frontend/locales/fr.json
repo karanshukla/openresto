@@ -1168,6 +1168,14 @@
         "cap_other": "Limite {{count}} convives",
         "empty": "Aucune arrivée aujourd'hui pour l'instant.",
         "slotLabel": "{{time}} : {{covers}} convives sur {{cap}}"
+      },
+      "upcoming": {
+        "title": "{{days}} prochains jours",
+        "bookings_one": "{{count}} réservation",
+        "bookings_other": "{{count}} réservations",
+        "none": "Aucune réservation",
+        "summary": "{{bookings}} · {{guests}}",
+        "dayLabel": "{{day}}, {{summary}}"
       }
     },
     "layout": {
