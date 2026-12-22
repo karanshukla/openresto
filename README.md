@@ -165,7 +165,7 @@ Note: VSCode may not detect the Jest config until you enable the test runners fr
 ### Booking flow
 
 - **Real-time table holds:** Selecting a time slot places a 5-minute hold on the specific table in a thread-safe in-memory `ConcurrentDictionary`. The client echoes `holdId` when submitting the booking, preventing another guest from booking the same table during checkout. Holds expire automatically and release atomically if the guest changes their selection.
-- **Popular-times categorisation:** Every 30-minute slot is tagged `Lunch`, `Dinner`, or `Off-Peak` based on restaurant industry benchmarks (Toast, Square, Yelp). The frontend groups available slots into labelled tabs so guests can jump to a service period.
+- **Popular-times categorisation:** Every 30-minute slot is tagged `Lunch`, `Dinner`, or `Off-Peak` based on restaurant industry benchmarks (Toast, Square, Yelp). The frontend groups available slots into labelled tabs so guests can jump to a service period. A location that names its own periods gets tabs with those names instead.
 - **IANA timezone awareness:** All `DateTime` values are stored in UTC. Restaurant open/close hours and slot generation are computed in the restaurant's IANA timezone (`America/New_York`, `Europe/London`, etc.), so availability matches local time regardless of the server timezone.
 
 ### Admin & management

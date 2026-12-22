@@ -19,6 +19,8 @@ Each day of the week has its own open and close times. Services that close past 
 
 A day can be split into named periods, such as Lunch `12:00–14:30` and Dinner `17:30–22:30`, for a venue that closes in between. Guests are only offered times inside a period, and slots are grouped under the names you choose. A day without periods is served straight through.
 
+- **Where:** a location's settings, under Opening Hours. Use **Split into periods** for the whole week or for one day under **Custom per day**. It starts you with Lunch and Dinner, which you can rename, remove or add to.
+- The names become the tabs on the booking form, the options in the time filter and the rows in the hours table. The staff timetable shades the gaps.
 - Each period has its own open, close and last booking time. The booking grid starts again at each opening.
 - Up to 6 periods a day. Names are up to 30 characters and unique within the day. Periods can touch but not overlap, and only the last one can run past midnight.
 - Online bookings, holds and the waitlist are refused in the gaps. Existing bookings that end up in a gap show as schedule conflicts, and staff can still book there.
