@@ -1151,9 +1151,14 @@
       "metrics": {
         "todayBookings": {
           "label": "Today's Bookings",
-          "sub": "Total covers for today",
           "noShows_one": "{{count}} no-show today",
-          "noShows_other": "{{count}} no-shows today"
+          "noShows_other": "{{count}} no-shows today",
+          "stillToCome_one": "{{count}} still to come",
+          "stillToCome_other": "{{count}} still to come"
+        },
+        "todayGuests": {
+          "label": "Guests Today",
+          "sub": "Booked for today, no-shows left out"
         },
         "activeHolds": {
           "label": "Active Holds",
@@ -1166,37 +1171,15 @@
           "subActive": "All venues are accepting bookings",
           "subPaused_one": "{{count}} venue is currently paused",
           "subPaused_other": "{{count}} venues are currently paused"
-        },
-        "totalCovers": {
-          "label": "Total Covers",
-          "sub": "Total guests served (all time)"
         }
       },
-      "quickActions": {
-        "viewAllBookings": "View All Bookings",
-        "manageSettings": "Manage Settings"
-      },
       "chart": {
-        "title": "Occupancy Overview",
+        "title": "Bookings per Day",
         "last7Days": "Last 7 days",
-        "dayLabel": {
-          "tMinus6": "T-6",
-          "tMinus5": "T-5",
-          "tMinus4": "T-4",
-          "tMinus3": "T-3",
-          "tMinus2": "T-2",
-          "tMinus1": "T-1",
-          "today": "Today"
-        },
-        "toggle": {
-          "relativeLabel": "Label hours relative to now",
-          "calendarLabel": "Label hours by clock time",
-          "relativeText": "T-x",
-          "datesText": "Dates"
-        },
         "summary_one": "{{count}} booking · {{perDay}}/day · peak {{weekday}}",
         "summary_other": "{{count}} bookings · {{perDay}}/day · peak {{weekday}}",
-        "summaryEmpty": "No bookings in the last 7 days"
+        "summaryEmpty": "No bookings in the last 7 days",
+        "today": "Today"
       },
       "recentBookings": {
         "viewAll": "View all →",

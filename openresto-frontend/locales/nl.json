@@ -1151,9 +1151,14 @@
       "metrics": {
         "todayBookings": {
           "label": "Reserveringen vandaag",
-          "sub": "Totaal aantal gasten vandaag",
           "noShows_one": "{{count}} gast niet verschenen vandaag",
-          "noShows_other": "{{count}} gasten niet verschenen vandaag"
+          "noShows_other": "{{count}} gasten niet verschenen vandaag",
+          "stillToCome_one": "Nog {{count}} te komen",
+          "stillToCome_other": "Nog {{count}} te komen"
+        },
+        "todayGuests": {
+          "label": "Gasten vandaag",
+          "sub": "Gereserveerd voor vandaag, zonder no-shows"
         },
         "activeHolds": {
           "label": "Tafels tijdelijk vastgehouden",
@@ -1166,37 +1171,15 @@
           "subActive": "Alle locaties nemen reserveringen aan",
           "subPaused_one": "{{count}} locatie is tijdelijk gepauzeerd",
           "subPaused_other": "{{count}} locaties zijn tijdelijk gepauzeerd"
-        },
-        "totalCovers": {
-          "label": "Totaal aantal gasten",
-          "sub": "Totaal aantal gasten ooit"
         }
       },
-      "quickActions": {
-        "viewAllBookings": "Bekijk alle reserveringen",
-        "manageSettings": "Instellingen beheren"
-      },
       "chart": {
-        "title": "Overzicht bezetting",
+        "title": "Reserveringen per dag",
         "last7Days": "Afgelopen 7 dagen",
-        "dayLabel": {
-          "tMinus6": "T-6",
-          "tMinus5": "T-5",
-          "tMinus4": "T-4",
-          "tMinus3": "T-3",
-          "tMinus2": "T-2",
-          "tMinus1": "T-1",
-          "today": "Vandaag"
-        },
-        "toggle": {
-          "relativeLabel": "Toon uren ten opzichte van nu",
-          "calendarLabel": "Toon uren als kloktijd",
-          "relativeText": "T-x",
-          "datesText": "Datums"
-        },
         "summary_one": "{{count}} reservering · {{perDay}}/dag · piek op {{weekday}}",
         "summary_other": "{{count}} reserveringen · {{perDay}}/dag · piek op {{weekday}}",
-        "summaryEmpty": "Geen reserveringen in de afgelopen 7 dagen"
+        "summaryEmpty": "Geen reserveringen in de afgelopen 7 dagen",
+        "today": "Vandaag"
       },
       "recentBookings": {
         "viewAll": "Alles bekijken →",

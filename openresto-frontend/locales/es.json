@@ -1151,9 +1151,14 @@
       "metrics": {
         "todayBookings": {
           "label": "Reservas de hoy",
-          "sub": "Total de comensales para hoy",
           "noShows_one": "{{count}} no presentado hoy",
-          "noShows_other": "{{count}} no presentados hoy"
+          "noShows_other": "{{count}} no presentados hoy",
+          "stillToCome_one": "{{count}} por llegar",
+          "stillToCome_other": "{{count}} por llegar"
+        },
+        "todayGuests": {
+          "label": "Comensales de hoy",
+          "sub": "Con reserva para hoy, sin contar los no presentados"
         },
         "activeHolds": {
           "label": "Retenciones activas",
@@ -1166,37 +1171,15 @@
           "subActive": "Todos los locales aceptan reservas",
           "subPaused_one": "{{count}} local está pausado actualmente",
           "subPaused_other": "{{count}} locales están pausados actualmente"
-        },
-        "totalCovers": {
-          "label": "Total de comensales",
-          "sub": "Total de clientes atendidos (desde siempre)"
         }
       },
-      "quickActions": {
-        "viewAllBookings": "Ver todas las reservas",
-        "manageSettings": "Gestionar ajustes"
-      },
       "chart": {
-        "title": "Resumen de ocupación",
+        "title": "Reservas por día",
         "last7Days": "Últimos 7 días",
-        "dayLabel": {
-          "tMinus6": "T-6",
-          "tMinus5": "T-5",
-          "tMinus4": "T-4",
-          "tMinus3": "T-3",
-          "tMinus2": "T-2",
-          "tMinus1": "T-1",
-          "today": "Hoy"
-        },
-        "toggle": {
-          "relativeLabel": "Mostrar horas en relación con ahora",
-          "calendarLabel": "Mostrar horas por fecha",
-          "relativeText": "T-x",
-          "datesText": "Fechas"
-        },
         "summary_one": "{{count}} reserva · {{perDay}}/día · pico {{weekday}}",
         "summary_other": "{{count}} reservas · {{perDay}}/día · pico {{weekday}}",
-        "summaryEmpty": "No hay reservas en los últimos 7 días"
+        "summaryEmpty": "No hay reservas en los últimos 7 días",
+        "today": "Hoy"
       },
       "recentBookings": {
         "viewAll": "Ver todo →",

@@ -48,7 +48,10 @@ export interface AdminDashboardStats {
   noShowCount: number;
   scheduleConflictsCount: number;
   scheduleConflictLocationIds: number[];
-  totalCovers: number;
+  /** Guests on today's bookings, leaving out cancellations and no-shows. */
+  todayGuests: number;
+  /** Today's bookings that have not started yet. */
+  stillToCome: number;
   occupancyData: number[];
   occupancyDates: string[];
   occupancyCounts: number[];
@@ -67,12 +70,16 @@ export async function getAdminOverview(): Promise<AdminOverviewDto | null> {
   }
 }
 
+const MAX_LISTED_BOOKINGS = 8;
+
 export async function getAdminDashboardStats(): Promise<AdminDashboardStats | null> {
   try {
     const overview = await getAdminOverview();
     if (!overview) return null;
 
     const now = new Date();
+    const today = overview.todayBookingsList ?? [];
+    const expected = today.filter((b) => !b.isCancelled && b.status !== "NoShow");
     return {
       todayCount: overview.todayBookings,
       activeHoldsCount: overview.activeHoldsCount ?? 0,
@@ -80,11 +87,12 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats | nu
       noShowCount: overview.todayNoShowsCount ?? 0,
       scheduleConflictsCount: overview.scheduleConflictsCount ?? 0,
       scheduleConflictLocationIds: overview.scheduleConflictLocationIds ?? [],
-      totalCovers: overview.totalSeats,
+      todayGuests: expected.reduce((sum, b) => sum + b.seats, 0),
+      stillToCome: expected.filter((b) => new Date(b.date) > now).length,
       occupancyData: overview.occupancyData ?? [],
       occupancyDates: overview.occupancyDates ?? [],
       occupancyCounts: overview.occupancyCounts ?? [],
-      recentBookings: (overview.todayBookingsList ?? [])
+      recentBookings: today
         .map((b) => ({
           id: b.id,
           date: b.date,
@@ -103,7 +111,7 @@ export async function getAdminDashboardStats(): Promise<AdminDashboardStats | nu
             : new Date(new Date(b.date).getTime() + 60 * 60 * 1000);
           return end >= now;
         })
-        .slice(0, 5),
+        .slice(0, MAX_LISTED_BOOKINGS),
       pacing: overview.todayPacing ?? [],
     };
   } catch (err) {

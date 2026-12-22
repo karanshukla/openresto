@@ -9,7 +9,6 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     padding: theme.spacing.xl,
     gap: theme.spacing.lg,
-    marginBottom: theme.spacing.xxl,
   },
   title: { ...theme.typography.h3 },
   location: { gap: theme.spacing.sm },

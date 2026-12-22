@@ -18,7 +18,8 @@ import { theme } from "@/theme/theme";
 import RestaurantActionModal from "@/components/admin/bookings/RestaurantActionModal";
 import AlertModal from "@/components/common/AlertModal";
 import { styles } from "@/styles/admin/dashboard.styles";
-import { Icon } from "@/components/common/Icon";
+import Button from "@/components/common/Button";
+import { ButtonRow } from "@/components/common/ButtonRow";
 import { CoverPacingCard } from "@/components/admin/dashboard/CoverPacingCard";
 import { ScheduleConflictsBanner } from "@/components/admin/dashboard/ScheduleConflictsBanner";
 import { MetricCard, type DashboardMetricStat } from "@/components/admin/dashboard/MetricCard";
@@ -61,9 +62,18 @@ export default function AdminDashboardScreen() {
           sub:
             stats.noShowCount > 0
               ? t("admin.dashboard.metrics.todayBookings.noShows", { count: stats.noShowCount })
-              : t("admin.dashboard.metrics.todayBookings.sub"),
+              : t("admin.dashboard.metrics.todayBookings.stillToCome", {
+                  count: stats.stillToCome,
+                }),
           icon: "calendar-outline",
           accent: "#2563eb",
+        },
+        {
+          label: t("admin.dashboard.metrics.todayGuests.label"),
+          value: fmtNumber(stats.todayGuests),
+          sub: t("admin.dashboard.metrics.todayGuests.sub"),
+          icon: "people-outline",
+          accent: "#d97706",
         },
         {
           label: t("admin.dashboard.metrics.activeHolds.label"),
@@ -87,50 +97,13 @@ export default function AdminDashboardScreen() {
           icon: stats.pausedCount > 0 ? "pause-circle-outline" : "checkmark-circle-outline",
           accent: stats.pausedCount > 0 ? theme.colors.error : theme.colors.success,
         },
-        {
-          label: t("admin.dashboard.metrics.totalCovers.label"),
-          value: fmtNumber(stats.totalCovers),
-          sub: t("admin.dashboard.metrics.totalCovers.sub"),
-          icon: "people-outline",
-          accent: "#d97706",
-        },
       ]
     : [];
 
-  const quickActions = [
-    {
-      title: t("admin.bookings.newBooking"),
-      icon: "person-add-outline" as const,
-      onPress: () => router.push({ pathname: "/admin/bookings", params: { create: "1" } }),
-      primary: true,
-    },
-    {
-      title: t("admin.dashboard.quickActions.viewAllBookings"),
-      icon: "list-outline" as const,
-      route: "/admin/bookings" as const,
-    },
-    {
-      title: t("admin.bookings.restaurantAction.title.pause"),
-      icon: "pause-circle-outline" as const,
-      onPress: () => {
-        setActionType("pause");
-        setActionModalVisible(true);
-      },
-    },
-    {
-      title: t("admin.bookings.restaurantAction.title.extend"),
-      icon: "time-outline" as const,
-      onPress: () => {
-        setActionType("extend");
-        setActionModalVisible(true);
-      },
-    },
-    {
-      title: t("admin.dashboard.quickActions.manageSettings"),
-      icon: "settings-outline" as const,
-      route: "/admin/settings/brand" as const,
-    },
-  ];
+  const openAction = (type: "pause" | "extend") => {
+    setActionType(type);
+    setActionModalVisible(true);
+  };
 
   return (
     <ThemedView style={styles.root}>
@@ -145,6 +118,33 @@ export default function AdminDashboardScreen() {
               {t("admin.dashboard.welcomeSubtitle")}
             </ThemedText>
           </View>
+          <ButtonRow style={styles.headerActions}>
+            <Button
+              variant="secondary"
+              tone="neutral"
+              size="md"
+              icon="time-outline"
+              onPress={() => openAction("extend")}
+            >
+              {t("admin.bookings.restaurantAction.title.extend")}
+            </Button>
+            <Button
+              variant="secondary"
+              tone="neutral"
+              size="md"
+              icon="pause-circle-outline"
+              onPress={() => openAction("pause")}
+            >
+              {t("admin.bookings.restaurantAction.title.pause")}
+            </Button>
+            <Button
+              size="md"
+              icon="add"
+              onPress={() => router.push({ pathname: "/admin/bookings", params: { create: "1" } })}
+            >
+              {t("admin.bookings.newBooking")}
+            </Button>
+          </ButtonRow>
         </View>
 
         {loading ? (
@@ -167,6 +167,48 @@ export default function AdminDashboardScreen() {
             </View>
 
             <View style={[styles.mainRow, isWide && styles.mainRowWide]}>
+              <View style={[styles.primaryCol, isWide && styles.primaryColWide]}>
+                <View
+                  style={[
+                    styles.listCard,
+                    { backgroundColor: colors.card, borderColor: colors.border },
+                  ]}
+                >
+                  <View style={styles.listHeader}>
+                    <ThemedText style={styles.cardTitle}>
+                      {t("admin.dashboard.metrics.todayBookings.label")}
+                    </ThemedText>
+                    <Pressable
+                      onPress={() => router.push("/admin/bookings")}
+                      accessibilityRole="link"
+                      accessibilityLabel={t("admin.dashboard.recentBookings.viewAllLabel")}
+                    >
+                      <ThemedText style={[styles.viewAll, { color: primaryColor }]}>
+                        {t("admin.dashboard.recentBookings.viewAll")}
+                      </ThemedText>
+                    </Pressable>
+                  </View>
+                  {stats?.recentBookings.length === 0 ? (
+                    <View style={styles.emptyRecent}>
+                      <ThemedText style={[styles.emptyText, { color: colors.muted }]}>
+                        {t("admin.dashboard.recentBookings.empty")}
+                      </ThemedText>
+                    </View>
+                  ) : (
+                    stats?.recentBookings.map((b: BookingSummaryDto) => (
+                      <RecentBookingItem
+                        key={b.bookingRef}
+                        booking={b}
+                        colors={colors}
+                        isDark={isDark}
+                        onPress={() => setSelectedBookingId(b.id)}
+                      />
+                    ))
+                  )}
+                </View>
+                <CoverPacingCard pacing={stats?.pacing ?? []} />
+              </View>
+
               <View
                 style={[
                   styles.chartCard,
@@ -191,81 +233,6 @@ export default function AdminDashboardScreen() {
                   counts={stats?.occupancyCounts ?? []}
                 />
               </View>
-
-              <View style={[styles.actionsCol, isWide && styles.actionsColWide]}>
-                {quickActions.map((action) => (
-                  <Pressable
-                    key={action.title}
-                    onPress={() => (action.route ? router.push(action.route) : action.onPress?.())}
-                    accessibilityRole={action.route ? "link" : "button"}
-                    accessibilityLabel={action.title}
-                    style={(state) => [
-                      styles.actionCard,
-                      { backgroundColor: colors.card, borderColor: colors.border },
-                      action.primary && {
-                        backgroundColor: primaryColor,
-                        borderColor: primaryColor,
-                      },
-                      Boolean("hovered" in state && state.hovered) && {
-                        opacity: 0.9,
-                        transform: [{ scale: 0.98 }],
-                      },
-                    ]}
-                  >
-                    <Icon
-                      name={action.icon}
-                      size="xxl"
-                      color={action.primary ? theme.colors.white : primaryColor}
-                    />
-                    <ThemedText
-                      style={[styles.actionTitle, action.primary && { color: theme.colors.white }]}
-                    >
-                      {action.title}
-                    </ThemedText>
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-
-            <CoverPacingCard pacing={stats?.pacing ?? []} />
-
-            <View
-              style={[
-                styles.listCard,
-                { backgroundColor: colors.card, borderColor: colors.border },
-              ]}
-            >
-              <View style={styles.listHeader}>
-                <ThemedText style={styles.cardTitle}>
-                  {t("admin.dashboard.metrics.todayBookings.label")}
-                </ThemedText>
-                <Pressable
-                  onPress={() => router.push("/admin/bookings")}
-                  accessibilityRole="link"
-                  accessibilityLabel={t("admin.dashboard.recentBookings.viewAllLabel")}
-                >
-                  <ThemedText style={[styles.viewAll, { color: primaryColor }]}>
-                    {t("admin.dashboard.recentBookings.viewAll")}
-                  </ThemedText>
-                </Pressable>
-              </View>
-              {stats?.recentBookings.length === 0 ? (
-                <View style={styles.emptyRecent}>
-                  <ThemedText style={[styles.emptyText, { color: colors.muted }]}>
-                    {t("admin.dashboard.recentBookings.empty")}
-                  </ThemedText>
-                </View>
-              ) : (
-                stats?.recentBookings.map((b: BookingSummaryDto) => (
-                  <RecentBookingItem
-                    key={b.bookingRef}
-                    booking={b}
-                    colors={colors}
-                    isDark={isDark}
-                    onPress={() => setSelectedBookingId(b.id)}
-                  />
-                ))
-              )}
             </View>
           </>
         )}
