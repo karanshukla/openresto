@@ -86,7 +86,6 @@ test.describe("Admin activity trail", () => {
     const row = page.getByTestId("activity-row").filter({ hasText: name });
     await expect(row).toHaveCount(1, { timeout: 15_000 });
     await expect(row).toContainText(ADMIN_EMAIL);
-    await expect(row).toContainText("201");
 
     await row.click();
     const detail = page.getByTestId(/^activity-detail-/);

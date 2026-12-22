@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { Icon } from "@/components/common/Icon";
 import { hexToRgba } from "@/utils/colors";
-import { relativeTime } from "@/utils/formatters";
+import { fmtTime, isoDate, relativeTime } from "@/utils/formatters";
 import { roleDisplayLabel } from "@/constants/roles";
 import type { AdminAuditEntryDto, AuditChangeDto } from "@/api/audit";
 import {
@@ -16,6 +16,7 @@ import {
   httpLine,
   isRedacted,
   statusColor,
+  statusTone,
 } from "@/utils/audit";
 import { styles } from "./ActivityRow.styles";
 
@@ -118,6 +119,12 @@ function ChangeRow({
   );
 }
 
+/** The day is in the heading above, so an older entry needs only its clock time. */
+function timeUnderDayHeading(iso: string): string {
+  const at = new Date(iso);
+  return isoDate(at) === isoDate(new Date()) ? relativeTime(iso) : fmtTime(at);
+}
+
 /**
  * One recorded admin action. Collapsed it answers who did what and when; expanded it adds the
  * field-level diff and the raw request, which is what a reviewer needs when the summary alone
@@ -127,6 +134,8 @@ function ChangeRow({
  * everything twice ("Signed in" over "Signed in"). The label is what the row falls back to
  * without one, and the second line then carries whatever else identifies the row — a target,
  * or for an entry audited only by the middleware floor (`http.post`), the path itself.
+ *
+ * Only a request that failed is marked; the code itself is in the expanded request line.
  *
  * @see [activity.test.tsx](../../../tests/app/admin/activity.test.tsx) — pins that a summary
  * replaces the action label rather than stacking under it, that a summary-less row falls back
@@ -147,8 +156,11 @@ export function ActivityRow({
   const { t } = useTranslation();
   const label = actionLabel(entry.action, t);
   const actor = actorName(entry);
-  const tone = statusColor(entry.statusCode);
-  const meta = [actor, roleDisplayLabel(entry.actorRole, t), relativeTime(entry.occurredAt)]
+  const outcome = statusTone(entry.statusCode);
+  const failed = outcome !== "success";
+  const tone = failed ? statusColor(entry.statusCode) : mutedColor;
+  const outcomeLabel = failed ? t(`admin.activity.outcome.${outcome}`) : null;
+  const meta = [actor, roleDisplayLabel(entry.actorRole, t), timeUnderDayHeading(entry.occurredAt)]
     .filter(Boolean)
     .join(" · ");
 
@@ -168,7 +180,7 @@ export function ActivityRow({
         onPress={() => onToggle(entry.id)}
         accessibilityRole="button"
         accessibilityState={{ expanded }}
-        accessibilityLabel={[label, entry.targetLabel, entry.summary, meta]
+        accessibilityLabel={[label, entry.targetLabel, entry.summary, outcomeLabel, meta]
           .filter(Boolean)
           .join(", ")}
         style={styles.row}
@@ -187,11 +199,11 @@ export function ActivityRow({
           <ThemedText style={[styles.meta, { color: mutedColor }]}>{meta}</ThemedText>
         </View>
 
-        <View style={[styles.statusPill, { borderColor: tone }]}>
-          <ThemedText style={[styles.statusText, { color: tone }]}>
-            {String(entry.statusCode)}
-          </ThemedText>
-        </View>
+        {outcomeLabel && (
+          <View style={[styles.statusPill, { borderColor: tone }]}>
+            <ThemedText style={[styles.statusText, { color: tone }]}>{outcomeLabel}</ThemedText>
+          </View>
+        )}
 
         <Icon name={expanded ? "chevron-up" : "chevron-down"} size={15} color={mutedColor} />
       </Pressable>

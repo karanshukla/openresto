@@ -136,11 +136,11 @@ describe("ActivityScreen", () => {
     await waitFor(() => expect(screen.getByText("1 recorded event")).toBeTruthy());
   });
 
-  it("leads a row with its summary, actor and status", async () => {
+  it("leads a row with its summary and actor, and leaves a success unmarked", async () => {
     renderWithProviders(<ActivityScreen />, { withAuth: true });
     await waitFor(() => expect(screen.getByText("Cancelled REF001 at Resto A")).toBeTruthy());
     expect(screen.getByText(/Dana · Owner · now/)).toBeTruthy();
-    expect(screen.getByText("200")).toBeTruthy();
+    expect(screen.queryByText("200")).toBeNull();
   });
 
   it("does not repeat the action label or target above a summary that already says both", async () => {
@@ -390,7 +390,8 @@ describe("ActivityScreen list", () => {
     await waitFor(() => expect(screen.getByText("POST request")).toBeTruthy());
     // The path is the only thing that distinguishes this row, so it shows while collapsed.
     expect(screen.getByText("POST /api/admin/bookings/42/cancel → 403")).toBeTruthy();
-    expect(screen.getByText("403")).toBeTruthy();
+    expect(screen.getByText("Refused")).toBeTruthy();
+    expect(screen.getAllByTestId("activity-row")[0].props.accessibilityLabel).toContain("Refused");
 
     fireEvent.press(screen.getAllByTestId("activity-row")[0]);
     await waitFor(() => expect(screen.getByText("unknown")).toBeTruthy());
@@ -406,6 +407,46 @@ describe("ActivityScreen list", () => {
     fireEvent.press(screen.getAllByTestId("activity-row")[1]);
     await waitFor(() => expect(screen.getByTestId("activity-detail-2")).toBeTruthy());
     expect(screen.queryByTestId("activity-detail-1")).toBeNull();
+  });
+
+  it("marks a server error as failed", async () => {
+    mockGetAuditEntries.mockResolvedValue(page([entry({ statusCode: 500 })]));
+    renderWithProviders(<ActivityScreen />, { withAuth: true });
+    await waitFor(() => expect(screen.getByText("Failed")).toBeTruthy());
+  });
+
+  it("puts entries under their day, with a clock time once the day has passed", async () => {
+    const lastWeek = new Date();
+    lastWeek.setDate(lastWeek.getDate() - 7);
+    lastWeek.setHours(15, 5);
+    mockGetAuditEntries.mockResolvedValue(
+      page([entry(), entry({ id: 2, occurredAt: lastWeek.toISOString() })])
+    );
+    renderWithProviders(<ActivityScreen />, { withAuth: true });
+    await waitFor(() => expect(screen.getByText("Today")).toBeTruthy());
+    expect(screen.getAllByRole("heading").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getByText(/^Dana · Owner · 0?3:05/)).toBeTruthy();
+  });
+
+  it("folds repeated sign-ins into one row that opens to each of them", async () => {
+    const signIn = { action: "auth.login", summary: "Signed in" };
+    mockGetAuditEntries.mockResolvedValue(
+      page([
+        entry({ id: 1, ...signIn }),
+        entry({ id: 2, ...signIn }),
+        entry({ id: 3, ...signIn }),
+        entry({ id: 4 }),
+      ])
+    );
+    renderWithProviders(<ActivityScreen />, { withAuth: true });
+    await waitFor(() => expect(screen.getByText("Signed in 3 times")).toBeTruthy());
+    expect(screen.getAllByTestId("activity-row")).toHaveLength(1);
+
+    fireEvent.press(screen.getByTestId("activity-sign-in-run"));
+    expect(screen.getAllByTestId("activity-row")).toHaveLength(4);
+
+    fireEvent.press(screen.getByTestId("activity-sign-in-run"));
+    expect(screen.getAllByTestId("activity-row")).toHaveLength(1);
   });
 
   it("renders the native stack title off web", async () => {
