@@ -79,9 +79,7 @@ const theme = {
 describe("OpeningHoursSection", () => {
   const baseProps = {
     customHours: false,
-    openTime: "09:00",
-    closeTime: "22:00",
-    lastBookingTime: null,
+    uniformHours: { open: "09:00", close: "22:00", lastBooking: null },
     weekHours: {
       1: { open: "09:00", close: "22:00", lastBooking: null },
       2: { open: "09:00", close: "22:00", lastBooking: null },
@@ -94,9 +92,7 @@ describe("OpeningHoursSection", () => {
     openDays: [1, 2, 3, 4, 5],
     anyOvernight: false,
     onSetCustomHours: jest.fn(),
-    onSetOpenTime: jest.fn(),
-    onSetCloseTime: jest.fn(),
-    onSetLastBookingTime: jest.fn(),
+    onSetUniformHours: jest.fn(),
     onSetDayHours: jest.fn(),
     onCopyHoursToAllDays: jest.fn(),
     onToggleDay: jest.fn(),
@@ -145,11 +141,16 @@ describe("OpeningHoursSection", () => {
   });
 
   it("offers a last booking time in uniform mode and reports a pick", () => {
-    render(<OpeningHoursSection {...baseProps} lastBookingTime="21:00" />);
+    render(
+      <OpeningHoursSection
+        {...baseProps}
+        uniformHours={{ ...baseProps.uniformHours, lastBooking: "21:00" }}
+      />
+    );
     expect(screen.getByText("Last booking")).toBeTruthy();
     expect(screen.getByText("21:00")).toBeTruthy();
     fireEvent.press(screen.getByText("Pick Last"));
-    expect(baseProps.onSetLastBookingTime).toHaveBeenCalledWith("20:00");
+    expect(baseProps.onSetUniformHours).toHaveBeenCalledWith({ lastBooking: "20:00" });
   });
 
   it("offers a last booking time per open day in custom mode", () => {
@@ -160,6 +161,29 @@ describe("OpeningHoursSection", () => {
     expect(screen.getByLabelText("Last booking time for Friday")).toBeTruthy();
     fireEvent.press(screen.getAllByText("Pick Last")[0]);
     expect(baseProps.onSetDayHours).toHaveBeenCalledWith(1, { lastBooking: "20:00" });
+  });
+
+  it("splits a day into lunch and dinner, and joins it back up", () => {
+    const { rerender } = render(<OpeningHoursSection {...baseProps} />);
+    fireEvent.press(screen.getByText("Split into periods"));
+    const split = baseProps.onSetUniformHours.mock.calls[0][0];
+    expect(split.periods.map((p: { name: string }) => p.name)).toEqual(["Lunch", "Dinner"]);
+
+    rerender(
+      <OpeningHoursSection {...baseProps} uniformHours={{ ...baseProps.uniformHours, ...split }} />
+    );
+    expect(screen.getByTestId("service-period-1")).toBeTruthy();
+    fireEvent.press(screen.getByText("Use one set of hours"));
+    expect(baseProps.onSetUniformHours).toHaveBeenLastCalledWith({ periods: null });
+  });
+
+  it("splits one day on its own in custom mode", () => {
+    render(<OpeningHoursSection {...baseProps} customHours={true} />);
+    fireEvent.press(screen.getByTestId("split-periods-2"));
+    expect(baseProps.onSetDayHours).toHaveBeenCalledWith(
+      2,
+      expect.objectContaining({ open: "09:00", close: "22:00", periods: expect.any(Array) })
+    );
   });
 
   it("collapses when the header is pressed", () => {

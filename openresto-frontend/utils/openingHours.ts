@@ -64,6 +64,46 @@ export function getLastBookingForDate(restaurant: HoursSource, date: string): st
   return getLastBookingForDay(restaurant, getIsoDayFromDateString(date));
 }
 
+/** One stretch of a day the location serves. `name` is null on a day served straight through. */
+export interface ServicePeriod {
+  name: string | null;
+  open: string;
+  close: string;
+  lastBooking: string | null;
+}
+
+/**
+ * The periods a calendar date runs, in order: always at least one. A special-hours date is one
+ * unnamed window whatever its weekday is split into. Mirrors `ServiceWindowHelper.ScheduleFor`.
+ *
+ * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins the periods of a split
+ * day and that special hours replace them.
+ */
+export function getPeriodsForDate(restaurant: HoursSource, date: string): ServicePeriod[] {
+  if (getDateException(restaurant, date)?.type === "specialHours") {
+    const lastBooking = getLastBookingForDate(restaurant, date);
+    return [{ name: null, ...getHoursForDate(restaurant, date), lastBooking }];
+  }
+  return getPeriodsForDay(restaurant, getIsoDayFromDateString(date));
+}
+
+/** The periods the weekly schedule runs on `isoDay`; see {@link getPeriodsForDate}. */
+export function getPeriodsForDay(restaurant: HoursSource, isoDay: number): ServicePeriod[] {
+  const periods = restaurant.openHours?.find((h) => h.day === isoDay)?.periods;
+  if (periods?.length) {
+    return periods.map((p) => ({ ...p, lastBooking: p.lastBooking || null }));
+  }
+  const lastBooking = getLastBookingForDay(restaurant, isoDay);
+  return [{ name: null, ...getHoursForDay(restaurant, isoDay), lastBooking }];
+}
+
+/** A date's hours as guests read them, e.g. "12:00 – 14:30, 17:30 – 22:30". */
+export function formatHoursForDate(restaurant: HoursSource, date: string): string {
+  return getPeriodsForDate(restaurant, date)
+    .map((p) => `${p.open} – ${p.close}`)
+    .join(", ");
+}
+
 /**
  * Whether `time` is a moment a service running `open` to `close` is serving: opening inclusive,
  * closing exclusive, the two equal meaning all day, and a close before the open wrapping past
@@ -127,6 +167,23 @@ export function bookingTimePickerBounds(hours: {
     return { min: START_OF_DAY, max: END_OF_DAY };
   }
   return { min: open, max: close };
+}
+
+/**
+ * The ranges of start times a guest may pick from on a day split into periods. Without a last
+ * booking time a period's range stops a quarter-hour before it closes, since no sitting starts
+ * at closing time.
+ *
+ * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins that the range stops
+ * at the cutoff, or before the close without one.
+ */
+export function bookingTimeWindows(periods: ServicePeriod[]): { min: string; max: string }[] {
+  return periods.map(({ open, close, lastBooking }) => ({
+    min: open,
+    max:
+      lastBooking ??
+      formatTimeMinutes((parseTimeMinutes(close) - 15 + MINUTES_PER_DAY) % MINUTES_PER_DAY),
+  }));
 }
 
 /**
@@ -196,30 +253,42 @@ export function isOpenOnDate(restaurant: HoursSource, date: string, openDays?: n
  * Whether the location is serving right now, judged in its own timezone the way the server's
  * `IsServingAt` judges it: today's service, or yesterday's if it runs past midnight. Equal open
  * and close times mean all day. Each day is read as a date, so date exceptions apply.
+ *
+ * @see [openingHours.test.ts](../tests/utils/openingHours.test.ts) — pins that a location is
+ * closed in the gap between two periods.
  */
 export function isOpenNow(restaurant: HoursSource & { timezone?: string | null }): boolean {
+  return getCurrentPeriod(restaurant) !== null;
+}
+
+/** The period being served right now, or null when the location is shut; see {@link isOpenNow}. */
+export function getCurrentPeriod(
+  restaurant: HoursSource & { timezone?: string | null }
+): ServicePeriod | null {
   const timezone = restaurant.timezone || "UTC";
   const { totalMins } = getRestaurantNow(timezone);
   const today = getRestaurantDate(timezone);
-  const todayHours = getHoursForDate(restaurant, today);
-  const open = parseTimeMinutes(todayHours.open);
-  const close = parseTimeMinutes(todayHours.close);
-  if (isNaN(open) || isNaN(close)) return true;
-  // Today's service, up to midnight when it runs past it.
   if (isOpenOnDate(restaurant, today)) {
-    if (open === close) return true;
-    if (totalMins >= open && (close < open || totalMins < close)) return true;
+    const current = getPeriodsForDate(restaurant, today).find((p) => {
+      const open = parseTimeMinutes(p.open);
+      const close = parseTimeMinutes(p.close);
+      // Hours that don't parse say nothing about being shut, so the location reads as open.
+      if (isNaN(open) || isNaN(close) || open === close) return true;
+      // A service running past midnight has no end today.
+      return totalMins >= open && (close < open || totalMins < close);
+    });
+    if (current) return current;
   }
 
   const yesterday = new Date(`${today}T00:00:00Z`);
   yesterday.setUTCDate(yesterday.getUTCDate() - 1);
   const prev = yesterday.toISOString().slice(0, 10);
-  const prevHours = getHoursForDate(restaurant, prev);
-  const prevClose = parseTimeMinutes(prevHours.close);
+  if (!isOpenOnDate(restaurant, prev)) return null;
   return (
-    prevClose < parseTimeMinutes(prevHours.open) &&
-    isOpenOnDate(restaurant, prev) &&
-    totalMins < prevClose
+    getPeriodsForDate(restaurant, prev).find((p) => {
+      const close = parseTimeMinutes(p.close);
+      return close < parseTimeMinutes(p.open) && totalMins < close;
+    }) ?? null
   );
 }
 
@@ -240,6 +309,12 @@ export function parseOpenDays(openDays?: string | null): number[] {
   return days.length > 0 ? days : [1, 2, 3, 4, 5, 6, 7];
 }
 
+function samePeriods(a: DayHoursDto["periods"], b: DayHoursDto["periods"]): boolean {
+  const key = (periods: DayHoursDto["periods"]) =>
+    JSON.stringify((periods ?? []).map((p) => [p.name, p.open, p.close, p.lastBooking ?? null]));
+  return key(a) === key(b);
+}
+
 export function hasCustomHours(restaurant: HoursSource): boolean {
   const hours = restaurant.openHours;
   if (!hours || hours.length === 0) return false;
@@ -247,7 +322,8 @@ export function hasCustomHours(restaurant: HoursSource): boolean {
     (h) =>
       h.open !== hours[0].open ||
       h.close !== hours[0].close ||
-      (h.lastBooking ?? null) !== (hours[0].lastBooking ?? null)
+      (h.lastBooking ?? null) !== (hours[0].lastBooking ?? null) ||
+      !samePeriods(h.periods, hours[0].periods)
   );
 }
 

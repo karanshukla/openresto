@@ -4,7 +4,8 @@ import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { RestaurantDto } from "@/api/restaurants";
-import { getHoursForDay, getLastBookingForDay, parseOpenDays } from "@/utils/openingHours";
+import { getPeriodsForDay, parseOpenDays } from "@/utils/openingHours";
+import { periodLabel } from "@/utils/servicePeriods";
 import { isWalkInOnlyOnDay } from "@/utils/walkIn";
 import { upcomingDateExceptions } from "@/utils/dateExceptions";
 import { getRestaurantDate, getRestaurantNow } from "@/utils/restaurantTime";
@@ -31,7 +32,7 @@ const UPCOMING_DATES_SHOWN = 6;
  * holiday closure or the special service before the booking form has to refuse the date.
  *
  * @see [OpeningHoursTable.test.tsx](../../tests/components/restaurant/OpeningHoursTable.test.tsx)
- * — pins that upcoming dates are listed with what happens on them and past ones are not.
+ * — pins that each period of a split day is listed, and that upcoming dates are listed with what happens on them and past ones are not.
  */
 export default function OpeningHoursTable({ restaurant }: { restaurant: RestaurantDto }) {
   const { colors, isDark, primaryColor } = useAppTheme();
@@ -62,14 +63,9 @@ export default function OpeningHoursTable({ restaurant }: { restaurant: Restaura
         {DAY_KEYS.map((dayKey, idx) => {
           const label = t(`restaurant.openingHours.${dayKey}`);
           const isoDay = idx + 1;
-          const { open, close } = getHoursForDay(restaurant, isoDay);
           const isOpenDay = openDays.includes(isoDay);
           const isToday = isoDay === todayIsoDay;
           const walkInToday = isWalkInOnlyOnDay(restaurant, isoDay);
-          // The hours stay the real hours; the cutoff is a second line, and only where a guest
-          // could book online at all.
-          const lastBooking =
-            isOpenDay && !walkInToday ? getLastBookingForDay(restaurant, isoDay) : null;
 
           return (
             <View
@@ -101,20 +97,29 @@ export default function OpeningHoursTable({ restaurant }: { restaurant: Restaura
               <View style={styles.hoursCell}>
                 {isOpenDay ? (
                   <View style={styles.hoursColumn}>
-                    <ThemedText
-                      style={[
-                        styles.hoursText,
-                        isToday && { color: colors.text, fontWeight: "600" },
-                        !isToday && { color: colors.muted },
-                      ]}
-                    >
-                      {open} – {close}
-                    </ThemedText>
-                    {lastBooking && (
-                      <ThemedText style={[styles.lastBookingText, { color: colors.muted }]}>
-                        {t("restaurant.openingHours.lastBooking", { time: lastBooking })}
-                      </ThemedText>
-                    )}
+                    {getPeriodsForDay(restaurant, isoDay).map((period) => (
+                      <View key={period.open} style={styles.hoursColumn}>
+                        <ThemedText
+                          style={[
+                            styles.hoursText,
+                            isToday && { color: colors.text, fontWeight: "600" },
+                            !isToday && { color: colors.muted },
+                          ]}
+                        >
+                          {period.name && `${periodLabel(period.name, t)} `}
+                          {period.open} – {period.close}
+                        </ThemedText>
+                        {/* The hours stay the real hours; the cutoff only matters where a guest
+                            could book online at all. */}
+                        {period.lastBooking && !walkInToday && (
+                          <ThemedText style={[styles.lastBookingText, { color: colors.muted }]}>
+                            {t("restaurant.openingHours.lastBooking", {
+                              time: period.lastBooking,
+                            })}
+                          </ThemedText>
+                        )}
+                      </View>
+                    ))}
                   </View>
                 ) : (
                   <ThemedText style={[styles.closedText, { color: colors.muted }]}>

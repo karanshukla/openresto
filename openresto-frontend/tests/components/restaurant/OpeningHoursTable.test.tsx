@@ -43,6 +43,23 @@ describe("OpeningHoursTable", () => {
     expect(screen.getByText("09:00 – 23:00")).toBeTruthy();
   });
 
+  it("lists each period of a split day with its own last booking", () => {
+    const friday = {
+      day: 5,
+      open: "12:00",
+      close: "22:30",
+      periods: [
+        { name: "Lunch", open: "12:00", close: "14:30", lastBooking: "14:00" },
+        { name: "Supper", open: "17:30", close: "22:30" },
+      ],
+    };
+    const openHours = baseRestaurant.openHours.map((h) => (h.day === 5 ? friday : h));
+    renderWithProviders(<OpeningHoursTable restaurant={{ ...baseRestaurant, openHours } as any} />);
+    expect(screen.getByText(/Lunch 12:00 – 14:30/)).toBeTruthy();
+    expect(screen.getByText("Last booking 14:00")).toBeTruthy();
+    expect(screen.getByText(/Supper 17:30 – 22:30/)).toBeTruthy();
+  });
+
   it("marks days outside openDays as Closed", () => {
     // openDays = "1,2,3,4,5" → Saturday & Sunday are closed.
     renderWithProviders(<OpeningHoursTable restaurant={baseRestaurant as any} />);

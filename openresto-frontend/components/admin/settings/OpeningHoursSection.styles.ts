@@ -14,7 +14,13 @@ export const styles = StyleSheet.create({
     gap: theme.spacing.xxs,
   },
   perDayList: { gap: theme.spacing.sm },
-  perDayRow: { flexDirection: "row", alignItems: "center", gap: theme.spacing.xsm },
+  perDayRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: theme.spacing.xsm,
+  },
+  periodsCell: { flex: 1, minWidth: 240 },
   perDayRowClosed: { opacity: 0.75 },
   dayChip: {
     width: 58,
@@ -27,6 +33,8 @@ export const styles = StyleSheet.create({
   timeField: { flex: 1, minWidth: 96 },
   timeSeparator: { fontSize: 12 },
   lastBookingLabel: { fontSize: 11, fontWeight: "600", textTransform: "uppercase" },
+  rowActions: { flexDirection: "row", alignItems: "center", gap: theme.spacing.xsm },
+  splitButton: { alignSelf: "center" },
   copyBtn: {
     width: 32,
     height: 32,

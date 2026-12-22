@@ -9,7 +9,7 @@ import {
   BookingStatusFilter,
 } from "@/api/admin";
 import { fetchRestaurants, RestaurantDto } from "@/api/restaurants";
-import { getHoursForDay } from "@/utils/openingHours";
+import { getHoursForDate, getPeriodsForDate } from "@/utils/openingHours";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import AlertModal from "@/components/common/AlertModal";
 import { NewBookingModal } from "@/components/admin/bookings/NewBookingModal";
@@ -131,8 +131,8 @@ export default function AdminBookingsScreen() {
   } = useBookingsGrid({ restaurantId: selectedRestaurantId, viewMode: effectiveViewMode });
 
   const selectedRestaurant = restaurants.find((r) => r.id === selectedRestaurantId);
-  const gridIsoDay = gridDate.getDay() === 0 ? 7 : gridDate.getDay();
-  const gridDayHours = getHoursForDay(selectedRestaurant ?? {}, gridIsoDay);
+  const gridDayHours = getHoursForDate(selectedRestaurant ?? {}, isoDate(gridDate));
+  const gridPeriods = getPeriodsForDate(selectedRestaurant ?? {}, isoDate(gridDate));
   const openTime = gridDayHours.open;
   const closeTime = gridDayHours.close;
   const timezone = selectedRestaurant?.timezone ?? "UTC";
@@ -460,6 +460,7 @@ export default function AdminBookingsScreen() {
                 groups={selectedRestaurant?.groups ?? []}
                 openTime={openTime}
                 closeTime={closeTime}
+                periods={gridPeriods}
                 timezone={timezone}
                 defaultDurationMinutes={selectedRestaurant?.defaultBookingDurationMinutes ?? 90}
                 gridDateIso={isoDate(gridDate)}

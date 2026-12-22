@@ -6,6 +6,7 @@ import { ThemedText } from "@/components/themed-text";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { RestaurantDto } from "@/api/restaurants";
 import {
+  formatHoursForDate,
   getHoursForDate,
   getIsoDayFromDateString,
   getNextOpening,
@@ -290,8 +291,7 @@ export default function LocationListItem({
   const closedLabel = t("restaurant.locationListItem.closedLabel", { day: dayLabel });
   const hoursLabel = !closedOnDate
     ? t("restaurant.locationListItem.hoursRange", {
-        open: dayHours.open,
-        close: dayHours.close,
+        hours: formatHoursForDate(restaurant, date),
         day: dayLabel,
       })
     : nextOpening

@@ -1,6 +1,7 @@
 import {
   buildTimeline,
   buildUnitRows,
+  closedGaps,
   formatClockMinutes,
   formatRemaining,
   nowMinutesForGridDay,
@@ -412,5 +413,26 @@ describe("formatClockMinutes", () => {
 
   it("wraps a past-midnight offset back onto the clock", () => {
     expect(formatClockMinutes(25 * 60)).toBe("1:00a");
+  });
+});
+
+describe("closedGaps", () => {
+  it("is the stretch between one period closing and the next opening", () => {
+    expect(
+      closedGaps([
+        { open: "12:00", close: "14:30" },
+        { open: "17:30", close: "01:00" },
+      ])
+    ).toEqual([{ startOffset: 150, endOffset: 330 }]);
+  });
+
+  it("is empty for a single window, and for periods that touch", () => {
+    expect(closedGaps([{ open: "12:00", close: "22:00" }])).toEqual([]);
+    expect(
+      closedGaps([
+        { open: "12:00", close: "17:00" },
+        { open: "17:00", close: "22:00" },
+      ])
+    ).toEqual([]);
   });
 });

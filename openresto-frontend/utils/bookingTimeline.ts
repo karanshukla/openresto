@@ -334,6 +334,26 @@ export function clockMinutesAt(openTime: string, offset: number): number {
   return parseClockMinutes(openTime) + offset;
 }
 
+/**
+ * The stretches between one period closing and the next opening, as timeline offsets from the
+ * first opening.
+ *
+ * @see [bookingTimeline.test.ts](../tests/utils/bookingTimeline.test.ts) — pins the gap between
+ * lunch and dinner, and none for a day served straight through or for periods that touch.
+ */
+export function closedGaps(
+  periods: { open: string; close: string }[]
+): { startOffset: number; endOffset: number }[] {
+  const first = parseClockMinutes(periods[0]?.open ?? "00:00");
+  return periods
+    .slice(1)
+    .map((next, i) => ({
+      startOffset: parseClockMinutes(periods[i].close) - first,
+      endOffset: parseClockMinutes(next.open) - first,
+    }))
+    .filter((gap) => gap.endOffset > gap.startOffset);
+}
+
 /** Compact "1h 30m left" / "45m left" for what is left of a sitting. */
 export function formatRemaining(minutes: number): string {
   if (minutes <= 0) return "ending";

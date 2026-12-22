@@ -29,6 +29,7 @@ import LocationsFilterBar from "@/components/restaurant/LocationsFilterBar";
 import BookingDrawer from "@/components/booking/BookingDrawer";
 import Button from "@/components/common/Button";
 import { hexToRgb } from "@/utils/colors";
+import { periodNamesOf } from "@/utils/servicePeriods";
 import { theme } from "@/theme/theme";
 import { useLocationsScreenState } from "./useLocationsScreenState";
 import { styles, pinnedMask } from "./LocationsScreen.styles";
@@ -192,6 +193,7 @@ export default function LocationsScreen({
       onDateChange={setDateOverride}
       today={today}
       meal={meal}
+      mealNames={periodNamesOf(restaurants)}
       onMealChange={setMeal}
       summary={summary}
       compact={isCompact}

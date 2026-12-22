@@ -17,12 +17,19 @@ import { IconButton } from "@/components/common/IconButton";
 import TimePicker from "@/components/common/TimePicker";
 import { parseTimeMinutes } from "@/utils/clockTime";
 import { getNowInTimezone } from "@/utils/date";
-import { bookingSlotToServiceDayMinutes } from "@/utils/openingHours";
+import {
+  bookingSlotToServiceDayMinutes,
+  bookingTimeWindows,
+  type ServicePeriod,
+} from "@/utils/openingHours";
+import { DEFAULT_PERIOD_NAMES, periodLabel } from "@/utils/servicePeriods";
 import { haptics } from "@/utils/haptics";
 import { styles } from "./PopularTimesPicker.styles";
 
 interface PopularTimesPickerProps {
   slots: TimeSlotDto[];
+  /** The day's named periods, which become the tabs. Empty or absent means Lunch and Dinner. */
+  periods?: ServicePeriod[];
   selectedTime: string;
   onSelectTime: (time: string) => void;
   selectedDate?: string;
@@ -40,18 +47,21 @@ interface PopularTimesPickerProps {
   wrap?: boolean;
 }
 
-type Category = "Lunch" | "Dinner" | "Other";
+/** The tab holding the full time dropdown. Not a word, so no period can be named the same. */
+const OTHER_TAB = "__other__";
 
 /**
- * Guest booking time selector: Lunch and Dinner show available start-time pills, while "Other"
+ * Guest booking time selector: a tab per service period (Lunch and Dinner until the location names
+ * its own) shows the available start-time pills, while "Other"
  * reveals the interval-aligned time dropdown (issue #577) instead of a wall of chips or a second
  * always-visible dropdown.
  *
  * @see [PopularTimesPicker.test.tsx](../../tests/components/PopularTimesPicker.test.tsx) — pins
- * the Lunch/Dinner pill filtering, the "Other" tab dropdown, and category auto-fallback.
+ * the per-period pill filtering, that custom periods replace Lunch and Dinner, the "Other" tab dropdown, and category auto-fallback.
  */
 export default function PopularTimesPicker({
   slots,
+  periods = [],
   selectedTime,
   onSelectTime,
   selectedDate,
@@ -64,22 +74,20 @@ export default function PopularTimesPicker({
 }: PopularTimesPickerProps) {
   const { colors, primaryColor: PRIMARY } = useAppTheme();
   const { t } = useTranslation();
-  const [activeCategory, setActiveCategory] = useState<Category>("Lunch");
+  const names = periods.length > 0 ? periods.map((p) => p.name ?? "") : DEFAULT_PERIOD_NAMES;
+  const categories = [...names, OTHER_TAB];
+  const [chosenCategory, setActiveCategory] = useState(names[0]);
+  // The tabs change with the date, and the one that was open may not exist on the new day.
+  const activeCategory = categories.includes(chosenCategory) ? chosenCategory : names[0];
   const userSelectedTabRef = useRef(false);
 
-  const categoryLabel = (cat: Category): string =>
-    cat === "Lunch"
-      ? t("restaurant.filterBar.lunch")
-      : cat === "Dinner"
-        ? t("restaurant.filterBar.dinner")
-        : t("booking.popularTimes.other");
+  const categoryLabel = (cat: string): string =>
+    cat === OTHER_TAB ? t("booking.popularTimes.other") : periodLabel(cat, t);
 
   const scrollRef = useRef<ScrollViewInstance>(null);
   const [scrollPos, setScrollPos] = useState(0);
   const [contentWidth, setContentWidth] = useState(0);
   const [containerWidth, setContainerWidth] = useState(0);
-
-  const categories: Category[] = ["Lunch", "Dinner", "Other"];
 
   const slotsInView = useMemo(() => {
     if (!slots?.length || !selectedDate || !timezone) return slots ?? [];
@@ -91,12 +99,12 @@ export default function PopularTimesPicker({
   }, [slots, selectedDate, timezone]);
 
   const filteredSlots = useMemo(() => {
-    if (activeCategory === "Other") return [];
+    if (activeCategory === OTHER_TAB) return [];
     return slotsInView.filter((s) => s.isAvailable && s.category === activeCategory);
   }, [slotsInView, activeCategory]);
 
-  const isCategoryDisabled = (cat: Category): boolean => {
-    if (cat === "Other") return false;
+  const isCategoryDisabled = (cat: string): boolean => {
+    if (cat === OTHER_TAB) return false;
     if (!selectedDate || !timezone) return false;
     const { dateStr: todayStr } = getNowInTimezone(timezone);
     if (selectedDate !== todayStr) return false;
@@ -109,10 +117,9 @@ export default function PopularTimesPicker({
     if (!userSelectedTabRef.current && selectedTime) {
       const matchingSlot = slotsInView.find((s) => s.isAvailable && s.time === selectedTime);
       if (matchingSlot) {
-        const targetCategory: Category =
-          matchingSlot.category === "Lunch" || matchingSlot.category === "Dinner"
-            ? matchingSlot.category
-            : "Other";
+        const targetCategory = categories.includes(matchingSlot.category)
+          ? matchingSlot.category
+          : OTHER_TAB;
         if (targetCategory !== activeCategory) {
           // eslint-disable-next-line react-hooks/set-state-in-effect
           setActiveCategory(targetCategory);
@@ -121,17 +128,16 @@ export default function PopularTimesPicker({
       }
     }
 
-    if (activeCategory === "Other") return;
+    if (activeCategory === OTHER_TAB) return;
 
-    const hasAvailableInCategory = slotsInView.some(
-      (s) => s.isAvailable && s.category === activeCategory
-    );
-    if (!hasAvailableInCategory) {
-      const otherMeal: Category = activeCategory === "Lunch" ? "Dinner" : "Lunch";
-      const hasOtherMeal = slotsInView.some((s) => s.isAvailable && s.category === otherMeal);
+    const hasAvailable = (cat: string) =>
+      slotsInView.some((s) => s.isAvailable && s.category === cat);
+    if (!hasAvailable(activeCategory)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveCategory(hasOtherMeal ? otherMeal : "Other");
+      setActiveCategory(names.find(hasAvailable) ?? OTHER_TAB);
     }
+    // `categories` and `names` are rebuilt every render; the slots change whenever they do.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [slotsInView, activeCategory, selectedTime]);
 
   /* istanbul ignore next */
@@ -245,7 +251,7 @@ export default function PopularTimesPicker({
 
   const serviceStartMins = slots?.[0]?.time ? parseTimeMinutes(slots[0].time) : NaN;
 
-  if (activeCategory === "Other") {
+  if (activeCategory === OTHER_TAB) {
     return (
       <View style={styles.container}>
         <View style={styles.tabs} accessibilityRole="tablist">
@@ -257,6 +263,7 @@ export default function PopularTimesPicker({
             onSelect={onSelectTime}
             minTime={minTime}
             maxTime={maxTime}
+            windows={periods.length > 0 ? bookingTimeWindows(periods) : undefined}
             intervalMinutes={intervalMinutes}
             hideBeforeMinutes={hideBeforeMinutes}
           />

@@ -94,6 +94,18 @@ export interface DayHoursDto {
    * Absent or null means bookings run up to `close`; the hours shown to guests are unchanged.
    */
   lastBooking?: string | null;
+  /**
+   * The day's named services when it closes in between, in order. `open`, `close` and
+   * `lastBooking` then span all of them. Absent or null for a day served straight through.
+   */
+  periods?: ServicePeriodDto[] | null;
+}
+
+export interface ServicePeriodDto {
+  name: string;
+  open: string;
+  close: string;
+  lastBooking?: string | null;
 }
 
 /**
