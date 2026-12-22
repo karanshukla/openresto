@@ -1,6 +1,9 @@
 # CLAUDE.md
 
-Frontend and native-app rules live in `openresto-frontend/CLAUDE.md`.
+Rules for one part of the repo live beside it: `openresto-frontend/CLAUDE.md` (frontend, native app, E2E),
+`OpenRestoApi.Infrastructure/CLAUDE.md` (migrations), `scripts/CLAUDE.md` (demo data),
+`openresto-cli/CLAUDE.md` and `docs-site/CLAUDE.md`. They load when you open a file there, so read the
+matching one before planning work that reaches into that folder.
 
 ## Commands
 
@@ -20,24 +23,6 @@ with `npm run native:go`; override with `OPENRESTO_DEV_HOST` / `OPENRESTO_API_PO
 
 Scripts in `scripts/` launch tooling by handing its JS entry to `process.execPath`, never through a
 `node_modules/.bin` shim, which Windows cannot execute. The `root-scripts` CI job runs on Windows.
-
-### E2E (Playwright)
-
-```bash
-docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
-npm run test:e2e --prefix openresto-frontend
-```
-
-The e2e override sets `ASPNETCORE_ENVIRONMENT=Testing`, which lifts the rate limits. Against plain
-`docker compose up` (Development) the suite fails with 429s that look like selector bugs. To check
-the environment, pass both `-f` flags to `exec` as well, or use `docker inspect`: under
-podman-compose a bare `docker compose exec` re-injects `Development` and reports it for a container
-that is really running `Testing`.
-
-Every spec runs under Chromium and WebKit (`--project=webkit` narrows a run). Write admin auth state
-through `saveAdminState`, never `storageState({ path })`: outside Development the cookie is Secure,
-and WebKit won't send it to `http://localhost`. PRs run only `@smoke` specs; the rest run on pushes to
-`main`. Tag a new spec `@smoke` only if a broken deploy could not ship without that path.
 
 ### Release (tag-triggered)
 
@@ -182,33 +167,6 @@ create, the waitlist or `ScheduleConflictHelper`: staff can always record what h
 - Image generation uses `Magick.NET-Q8-AnyCPU`. Never add SVG.NET: it needs `System.Drawing.Common`,
   which is Windows-only.
 
-### Database and migrations
-
-- Migrations live in Infrastructure. With the dev server running, from `OpenRestoApi/`:
-  `dotnet ef migrations add <Name> --project ../OpenRestoApi.Infrastructure --no-build`. If `obj/` is
-  stale the generated `Up()` is empty; write it by hand.
-- **Migrations run against data.** SQLite refuses `ADD COLUMN` with a non-constant default once a table
-  has rows, so it passes on a fresh install and breaks every upgrade. Add the column nullable, backfill,
-  then rebuild the table (pattern: `AddMultiUserAccounts`). `migration-check.yml` seeds rows and diffs the
-  fresh and upgrade schemas.
-- If `dotnet ef migrations add` crashes with a Roslyn `TypeLoadException` after an EF upgrade, realign the
-  `Microsoft.CodeAnalysis.*Workspaces*` pins in `OpenRestoApi.csproj` with what `obj/project.assets.json`
-  resolves for `Microsoft.CodeAnalysis.CSharp`.
-- The API migrates itself on startup.
-
-### Seed and demo data
-
-- `scripts/demo_data.py` is the single source of truth; the shell scripts wrap it. Add a new column or
-  feature to the dataset, or the demo silently stops showing it. A feature driven by data state needs the
-  state seeded: two upcoming bookings deliberately break the schedule so the conflict panel has
-  something to show. All other bookings obey the server's rules.
-- `accounts` isn't part of `all`. It takes the admin password from env or `--settings-file`, never argv.
-  It wipes `AdminApiKeys` explicitly because the generator runs with `foreign_keys=OFF`, so cascades don't
-  fire and an orphaned key would land on the reseeded Owner.
-- Demo images come from files on disk (`--media-dir`), never hardcoded paths. On the VPS,
-  `data/media-snapshot/` is the source; everything else is wiped because the demo's admin password is
-  public.
-
 ### Auth
 
 - **Admins**: `AdminCredential` rows with role `Owner` or `Manager` (`UserRoles.cs`; `Admin` is honoured
@@ -245,30 +203,19 @@ create, the waitlist or `ScheduleConflictHelper`: staff can always record what h
   undo. `/admin/locations` has one location selector: two let an admin edit one location and delete
   another.
 
-### CLI and its OpenAPI contract
+### Changes that reach other folders
 
-`openresto-cli/` (Node 24, `commander`) is versioned with the release and ships to npm and GHCR.
-
-- npm publishes by trusted publishing (OIDC): no `NPM_TOKEN`, don't pass `--provenance`. npm pins the
-  publisher to the workflow filename, so renaming `release.yml` stops publishing.
-- It builds with TypeScript 7 through `@typescript/native`; a bare `npx tsc` there runs the 5.9 that
-  `openapi-typescript` needs.
-- No secret is ever accepted as argv (visible in `ps`).
-- The committed contract must match the controllers. After any API-shape change:
+- **API shape**: the CLI's committed contract must match the controllers, or the `openapi-drift` job fails.
+  Regenerate it after any change:
   ```bash
   dotnet build
   cd tools/OpenApiExport && dotnet run --no-build -- ../../openresto-cli/openapi/v1.json
   cd ../../openresto-cli && npm run generate:types
   ```
-  The `openapi-drift` job fails otherwise. Both generated files are in `.prettierignore` on purpose.
-  CLI commands are hand-written; don't let generated operation names shape them.
-
-### Docs site
-
-`docs-site/` is Starlight, deployed to Cloudflare. Its API reference renders from
-`openresto-cli/openapi/v1.json`. Self-hosting pages document the release compose's `.env` names
-(`VAPID_PUBLIC_KEY`, …), not `.env.example`'s configuration names, so change the docs with the compose
-files. Its theme mirrors the separate landing-page repo.
+- **New column or feature**: add it to `scripts/demo_data.py`, or the demo silently stops showing it.
+- **New column**: migrations run against tables that have rows, which a fresh install doesn't show. Read
+  `OpenRestoApi.Infrastructure/CLAUDE.md` first.
+- **Env var in the compose files**: update the self-hosting docs with it.
 
 ## Testing
 
