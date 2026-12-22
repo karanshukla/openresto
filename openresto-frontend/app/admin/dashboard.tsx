@@ -140,71 +140,71 @@ export default function AdminDashboardScreen() {
             </View>
 
             <View style={[styles.mainRow, isWide && styles.mainRowWide]}>
-              <View style={[styles.primaryCol, isWide && styles.primaryColWide]}>
+              <View
+                style={[
+                  styles.listCard,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                  isWide && styles.listCardWide,
+                ]}
+              >
+                <View style={styles.listHeader}>
+                  <ThemedText style={styles.cardTitle}>
+                    {t("admin.dashboard.metrics.todayBookings.label")}
+                  </ThemedText>
+                  <Pressable
+                    onPress={() => router.push("/admin/bookings")}
+                    accessibilityRole="link"
+                    accessibilityLabel={t("admin.dashboard.recentBookings.viewAllLabel")}
+                  >
+                    <ThemedText style={[styles.viewAll, { color: primaryColor }]}>
+                      {t("admin.dashboard.recentBookings.viewAll")}
+                    </ThemedText>
+                  </Pressable>
+                </View>
+                {stats?.recentBookings.length === 0 ? (
+                  <View style={styles.emptyRecent}>
+                    <ThemedText style={[styles.emptyText, { color: colors.muted }]}>
+                      {t("admin.dashboard.recentBookings.empty")}
+                    </ThemedText>
+                  </View>
+                ) : (
+                  stats?.recentBookings.map((b: BookingSummaryDto) => (
+                    <RecentBookingItem
+                      key={b.bookingRef}
+                      booking={b}
+                      colors={colors}
+                      isDark={isDark}
+                      onPress={() => setSelectedBookingId(b.id)}
+                    />
+                  ))
+                )}
+              </View>
+
+              <View style={[styles.sideCol, isWide && styles.sideColWide]}>
+                <CoverPacingCard pacing={stats?.pacing ?? []} />
                 <View
                   style={[
-                    styles.listCard,
+                    styles.chartCard,
                     { backgroundColor: colors.card, borderColor: colors.border },
                   ]}
                 >
-                  <View style={styles.listHeader}>
+                  <View style={styles.chartHeader}>
                     <ThemedText style={styles.cardTitle}>
-                      {t("admin.dashboard.metrics.todayBookings.label")}
+                      {t("admin.dashboard.chart.title")}
                     </ThemedText>
-                    <Pressable
-                      onPress={() => router.push("/admin/bookings")}
-                      accessibilityRole="link"
-                      accessibilityLabel={t("admin.dashboard.recentBookings.viewAllLabel")}
-                    >
-                      <ThemedText style={[styles.viewAll, { color: primaryColor }]}>
-                        {t("admin.dashboard.recentBookings.viewAll")}
-                      </ThemedText>
-                    </Pressable>
+                    <ThemedText style={[styles.chartSub, { color: colors.muted }]}>
+                      {t("admin.dashboard.chart.last7Days")}
+                    </ThemedText>
                   </View>
-                  {stats?.recentBookings.length === 0 ? (
-                    <View style={styles.emptyRecent}>
-                      <ThemedText style={[styles.emptyText, { color: colors.muted }]}>
-                        {t("admin.dashboard.recentBookings.empty")}
-                      </ThemedText>
-                    </View>
-                  ) : (
-                    stats?.recentBookings.map((b: BookingSummaryDto) => (
-                      <RecentBookingItem
-                        key={b.bookingRef}
-                        booking={b}
-                        colors={colors}
-                        isDark={isDark}
-                        onPress={() => setSelectedBookingId(b.id)}
-                      />
-                    ))
-                  )}
+                  <OccupancyChart
+                    primaryColor={primaryColor}
+                    colors={colors}
+                    isDark={isDark}
+                    data={stats?.occupancyData ?? []}
+                    dates={stats?.occupancyDates ?? []}
+                    counts={stats?.occupancyCounts ?? []}
+                  />
                 </View>
-                <CoverPacingCard pacing={stats?.pacing ?? []} />
-              </View>
-
-              <View
-                style={[
-                  styles.chartCard,
-                  { backgroundColor: colors.card, borderColor: colors.border },
-                  isWide && styles.chartCardWide,
-                ]}
-              >
-                <View style={styles.chartHeader}>
-                  <ThemedText style={styles.cardTitle}>
-                    {t("admin.dashboard.chart.title")}
-                  </ThemedText>
-                  <ThemedText style={[styles.chartSub, { color: colors.muted }]}>
-                    {t("admin.dashboard.chart.last7Days")}
-                  </ThemedText>
-                </View>
-                <OccupancyChart
-                  primaryColor={primaryColor}
-                  colors={colors}
-                  isDark={isDark}
-                  data={stats?.occupancyData ?? []}
-                  dates={stats?.occupancyDates ?? []}
-                  counts={stats?.occupancyCounts ?? []}
-                />
               </View>
             </View>
           </>
