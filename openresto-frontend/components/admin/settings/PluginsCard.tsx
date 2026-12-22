@@ -234,18 +234,6 @@ export function PluginsCard({
                 </ThemedText>
               )}
 
-              <PluginCatalogSection
-                catalog={catalog}
-                borderColor={borderColor}
-                mutedColor={mutedColor}
-                primaryColor={primaryColor}
-                surface2={surface2}
-                onSelectInstall={(item) => {
-                  setImportCatalogItem(item);
-                  setImportModalOpen(true);
-                }}
-              />
-
               <ThemedText style={settingsStyles.fieldLabel}>
                 {t("admin.settings.plugins.installedTitle")}
               </ThemedText>
@@ -279,7 +267,12 @@ export function PluginsCard({
 
               {!showAddForm ? (
                 <ButtonRow align="start">
-                  <Button variant="primary" size="md" onPress={() => setShowAddForm(true)}>
+                  <Button
+                    variant="secondary"
+                    tone="neutral"
+                    size="md"
+                    onPress={() => setShowAddForm(true)}
+                  >
                     {t("admin.settings.plugins.addButton")}
                   </Button>
                   <Button
@@ -319,6 +312,18 @@ export function PluginsCard({
                   surface2={surface2}
                 />
               )}
+
+              <PluginCatalogSection
+                catalog={catalog}
+                borderColor={borderColor}
+                mutedColor={mutedColor}
+                primaryColor={primaryColor}
+                surface2={surface2}
+                onSelectInstall={(item) => {
+                  setImportCatalogItem(item);
+                  setImportModalOpen(true);
+                }}
+              />
             </>
           )}
         </View>

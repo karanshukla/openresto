@@ -14,10 +14,11 @@ import {
 } from "@/api/admin";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
+import { useSettingsTab } from "@/hooks/use-settings-tab";
 import { useCan } from "@/context/AuthContext";
 
 import { LocationCard } from "@/components/admin/settings/LocationCard";
-import { parseLocationTab, type LocationTab } from "@/components/admin/settings/locationTabs";
+import { LOCATION_TABS } from "@/components/admin/settings/locationTabs";
 import { AddLocationForm } from "@/components/admin/locations/AddLocationForm";
 import { LocationServiceBar } from "@/components/admin/locations/LocationServiceBar";
 import { LocationPills } from "@/components/admin/locations/LocationPills";
@@ -52,13 +53,7 @@ export default function AdminLocationsScreen() {
     "locations:selectedId",
     null
   );
-  const [rememberedTab, setRememberedTab] = usePersistedState<LocationTab>(
-    "locations:tab",
-    "details"
-  );
-  const [tab, setTab] = useState<LocationTab>(
-    () => parseLocationTab(requestedTab) ?? parseLocationTab(rememberedTab) ?? "details"
-  );
+  const [tab, selectTab] = useSettingsTab("locations:tab", LOCATION_TABS, requestedTab);
   const [loading, setLoading] = useState(true);
   const [addingLocation, setAddingLocation] = useState(false);
   const [newLocationName, setNewLocationName] = useState("");
@@ -129,11 +124,6 @@ export default function AdminLocationsScreen() {
   const selectAndRemember = (id: number | null) => {
     setSelectedId(id);
     setPersistedSelectedId(id);
-  };
-
-  const selectTab = (next: LocationTab) => {
-    setTab(next);
-    setRememberedTab(next);
   };
 
   const setPausedUntil = (id: number, bookingsPausedUntil: string | undefined) =>

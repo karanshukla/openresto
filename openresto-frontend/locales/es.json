@@ -2156,7 +2156,13 @@
       },
       "brandRoute": {
         "title": "Marca",
-        "subtitle": "El aspecto del sitio y lo que dice sobre usted."
+        "subtitle": "El aspecto del sitio y lo que dice sobre usted.",
+        "tabs": {
+          "label": "Ajustes de marca",
+          "look": "Aspecto",
+          "content": "Contenido de las páginas",
+          "contact": "Contacto"
+        }
       },
       "emailRoute": {
         "title": "Correo y notificaciones push",
@@ -2168,7 +2174,12 @@
       },
       "apiKeysRoute": {
         "title": "API y plugins",
-        "subtitle": "Claves de API para servicios externos, además de agentes pull y webhooks firmados."
+        "subtitle": "Conecte otro software a sus reservas.",
+        "tabs": {
+          "label": "Integraciones",
+          "keys": "Claves API",
+          "plugins": "Plugins"
+        }
       },
       "nativeApp": {
         "route": {
@@ -2330,11 +2341,11 @@
         "addAction": "Añadir"
       },
       "plugins": {
-        "title": "Plugins instalados",
-        "subtitle": "Agentes pull con reserva (para puentes locales) y webhooks salientes firmados. Desactivados por defecto.",
+        "title": "Plugins",
+        "subtitle": "Conecte una impresora, su TPV u otro servicio. Un plugin nuevo permanece desactivado hasta que lo active.",
         "empty": "Aún no hay plugins instalados.",
         "loadFailed": "No se pudieron cargar los plugins.",
-        "addButton": "Instalar plugin",
+        "addButton": "Añadir plugin personalizado",
         "nameLabel": "Nombre",
         "namePlaceholder": "p. ej. Puente de cocina o Webhook TPV",
         "nameRequired": "El nombre del plugin es obligatorio.",
@@ -2385,10 +2396,10 @@
           "setupStepsLabel": "Pasos de configuración"
         },
         "catalogTitle": "Plugins integrados",
-        "catalogSubtitle": "Integraciones oficiales listas para instalar con un clic, o importa cualquier manifiesto externo openresto-plugin.json.",
+        "catalogSubtitle": "Integraciones oficiales, listas para instalar.",
         "builtInBadge": "Integrado",
         "installedCountBadge": "{{count}} instalado(s)",
-        "catalogInstallButton": "Instalar del catálogo",
+        "catalogInstallButton": "Instalar",
         "installedTitle": "Plugins instalados",
         "configureButton": "Configurar",
         "exportManifestButton": "Exportar manifiesto",
@@ -2411,7 +2422,8 @@
         "configModal": {
           "title": "Configurar · {{name}}",
           "saveButton": "Guardar"
-        }
+        },
+        "catalogInstallLabel": "Instalar {{name}}"
       },
       "paymentPolicy": {
         "title": "Garantía con tarjeta o depósito",

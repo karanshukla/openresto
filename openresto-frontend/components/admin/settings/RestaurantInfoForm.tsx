@@ -25,8 +25,8 @@ import { BookingSettingsSection } from "./BookingSettingsSection";
 import { OnlineLimitsSection } from "./OnlineLimitsSection";
 import { TableAssignmentSection } from "./TableAssignmentSection";
 import { TimezoneSection } from "./TimezoneSection";
-import { LocationTabBar } from "./LocationTabBar";
-import type { LocationTab } from "./locationTabs";
+import { LOCATION_TABS, LOCATION_TAB_ICONS, type LocationTab } from "./locationTabs";
+import { SettingsTabBar, SettingsTabPanel } from "./SettingsTabs";
 import { OpeningHoursSection } from "./OpeningHoursSection";
 import {
   lastBookingsWithinHours,
@@ -354,19 +354,29 @@ export function RestaurantInfoForm({
       : blocker?.reason;
 
   const panel = (id: LocationTab, cards: ReactNode) => (
-    <View
-      role="tabpanel"
-      accessibilityLabel={t(`admin.locations.tabs.${id}`)}
+    <SettingsTabPanel
+      label={t(`admin.locations.tabs.${id}`)}
+      active={tab === id}
       testID={`location-panel-${id}`}
-      style={[styles.panel, tab !== id && styles.panelHidden]}
     >
       {cards}
-    </View>
+    </SettingsTabPanel>
   );
 
   return (
     <>
-      <LocationTabBar active={tab} onSelect={onSelectTab} problemTab={blocker?.tab ?? null} />
+      <SettingsTabBar
+        label={t("admin.locations.tabs.label")}
+        tabs={LOCATION_TABS.map((id) => ({
+          id,
+          label: t(`admin.locations.tabs.${id}`),
+          icon: LOCATION_TAB_ICONS[id],
+        }))}
+        active={tab}
+        onSelect={onSelectTab}
+        problemTab={blocker?.tab ?? null}
+        testIDPrefix="location"
+      />
 
       {panel(
         "details",

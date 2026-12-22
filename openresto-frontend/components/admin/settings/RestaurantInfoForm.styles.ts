@@ -2,8 +2,6 @@ import { Platform, StyleSheet } from "react-native";
 import { theme } from "@/theme/theme";
 
 export const styles = StyleSheet.create({
-  panel: { gap: theme.spacing.lg },
-  panelHidden: { display: "none" },
   field: { gap: theme.spacing.xxs },
   fieldHint: { fontSize: 12, lineHeight: 16 },
   descriptionInput: { height: 96, paddingTop: theme.spacing.xsm, paddingBottom: theme.spacing.xsm },

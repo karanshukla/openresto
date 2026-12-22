@@ -13,5 +13,7 @@ export const styles = StyleSheet.create({
     borderBottomColor: "transparent",
     marginBottom: -1,
   },
+  panel: { gap: theme.spacing.lg },
+  panelHidden: { display: "none" },
   label: { ...theme.typography.bodyBold },
 });

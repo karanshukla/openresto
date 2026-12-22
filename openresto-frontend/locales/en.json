@@ -2156,7 +2156,13 @@
       },
       "brandRoute": {
         "title": "Brand",
-        "subtitle": "How the site looks and what it says about you."
+        "subtitle": "How the site looks and what it says about you.",
+        "tabs": {
+          "label": "Brand settings",
+          "look": "Look",
+          "content": "Page content",
+          "contact": "Contact"
+        }
       },
       "emailRoute": {
         "title": "Email & Push",
@@ -2168,7 +2174,12 @@
       },
       "apiKeysRoute": {
         "title": "API & Plugins",
-        "subtitle": "API keys for external services, plus pull agents and signed webhooks."
+        "subtitle": "Connect other software to your bookings.",
+        "tabs": {
+          "label": "Integrations",
+          "keys": "API keys",
+          "plugins": "Plugins"
+        }
       },
       "nativeApp": {
         "route": {
@@ -2330,11 +2341,11 @@
         "addAction": "Add"
       },
       "plugins": {
-        "title": "Installed plugins",
-        "subtitle": "Pull-with-lease agents (for local bridges) and signed outbound webhooks. Disabled by default until enabled.",
+        "title": "Plugins",
+        "subtitle": "Connect a printer, your POS or another service. A new plugin stays off until you enable it.",
         "empty": "No plugins installed yet.",
         "loadFailed": "Could not load plugins.",
-        "addButton": "Install plugin",
+        "addButton": "Add custom plugin",
         "nameLabel": "Name",
         "namePlaceholder": "e.g. Kitchen Bridge or POS Webhook",
         "nameRequired": "Plugin name is required.",
@@ -2385,10 +2396,10 @@
           "setupStepsLabel": "Setup steps"
         },
         "catalogTitle": "Built-in plugins",
-        "catalogSubtitle": "Official integrations ready to install with one click, or import any third-party openresto-plugin.json manifest.",
+        "catalogSubtitle": "Official integrations, ready to install.",
         "builtInBadge": "Built-in",
         "installedCountBadge": "{{count}} installed",
-        "catalogInstallButton": "Install from catalog",
+        "catalogInstallButton": "Install",
         "installedTitle": "Installed plugins",
         "configureButton": "Configure",
         "exportManifestButton": "Export manifest",
@@ -2411,7 +2422,8 @@
         "configModal": {
           "title": "Configure · {{name}}",
           "saveButton": "Save"
-        }
+        },
+        "catalogInstallLabel": "Install {{name}}"
       },
       "paymentPolicy": {
         "title": "Card hold or deposit",
