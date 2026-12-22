@@ -2202,7 +2202,10 @@
             "pass": "Réussi",
             "fail": "Action requise",
             "skip": "Non vérifié"
-          }
+          },
+          "howToFix": "Comment corriger",
+          "howToSetUp": "Comment configurer",
+          "howToLabel": "{{check}} : que faire"
         },
         "checks": {
           "https": {

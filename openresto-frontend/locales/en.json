@@ -2202,7 +2202,10 @@
             "pass": "Passed",
             "fail": "Action needed",
             "skip": "Not checked"
-          }
+          },
+          "howToFix": "How to fix",
+          "howToSetUp": "How to set up",
+          "howToLabel": "{{check}}: what to do"
         },
         "checks": {
           "https": {

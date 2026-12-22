@@ -21,6 +21,7 @@ How each feature behaves, its API fields and its error codes are in
 - The admin **Brand** page has three tabs, **Look**, **Page content** and **Contact**, with the live preview beside all of them. **API & Plugins** has two, **API keys** and **Plugins**, and lists installed plugins above the catalog. "Install plugin" is now "Add custom plugin".
 - A booking can't be extended past 24 hours in total; `POST /api/admin/bookings/{id}/extend` returns 400 `booking.too_long`. Extending a whole location skips the bookings that would go over and extends the rest. ([#670](https://github.com/karanshukla/openresto/issues/670))
 - Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))
+- Each store readiness check on the admin **Native app** page shows one line saying what was found. The steps to fix it or set it up open from a button on the row.
 - `PUT /api/restaurants/{id}` leaves a setting alone when the request omits it or sends `null`. The address, `maxTableOversizeSeats`, `maxCoversPerSlot` and the four online booking limits used to be cleared. **API clients that cleared one by sending `null`** now need `address: ""`, or `clearMaxTableOversizeSeats`, `clearMaxCoversPerSlot`, `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize` set to `true`. ([#657](https://github.com/karanshukla/openresto/issues/657))
 
 ### Fixed

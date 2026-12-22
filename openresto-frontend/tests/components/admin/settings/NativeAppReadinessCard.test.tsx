@@ -94,7 +94,7 @@ describe("NativeAppReadinessCard", () => {
 
   // The fix is what makes the row actionable, and a passing row that carried one would read
   // as an instruction to change something that already works.
-  it("carries the fix on a failing check and not on a passing one", () => {
+  it("opens a failing check to its fix and offers none on a passing one", () => {
     renderCard(
       statusWith(
         [
@@ -112,16 +112,35 @@ describe("NativeAppReadinessCard", () => {
       )
     ).toBeNull();
 
+    expect(screen.queryByTestId("native-app-check-how-https")).toBeNull();
+
     expect(screen.getByText("Privacy policy URL set")).toBeTruthy();
+    expect(screen.getByText("No URL is set.")).toBeTruthy();
+    expect(screen.queryByTestId("native-app-check-fix-privacyPolicy")).toBeNull();
+
+    fireEvent.press(screen.getByText("How to fix"));
     expect(
       screen.getByText(
         "Add one in the Contact & Website card under Settings → Brand. Both stores require it before a listing can be published."
       )
     ).toBeTruthy();
-    expect(screen.getByText("No URL is set.")).toBeTruthy();
+
+    fireEvent.press(screen.getByText("How to fix"));
+    expect(screen.queryByTestId("native-app-check-fix-privacyPolicy")).toBeNull();
   });
 
-  it("explains a skipped check too, since nothing ran to prove it", () => {
+  it("words the way out of a skipped check as setup, not as a fault", () => {
+    renderCard(
+      statusWith(
+        [check({ id: "appleWallet", status: "skip", detail: "No certificate is configured." })],
+        "https://x.example.com"
+      )
+    );
+    expect(screen.getByText("How to set up")).toBeTruthy();
+    expect(screen.queryByText("How to fix")).toBeNull();
+  });
+
+  it("shows the fix outright when the server gave no reason of its own", () => {
     renderCard(
       statusWith([check({ id: "androidAssetLinks", status: "skip" })], "https://x.example.com")
     );

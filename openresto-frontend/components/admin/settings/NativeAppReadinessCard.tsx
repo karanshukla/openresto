@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ActivityIndicator, Platform, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
@@ -39,6 +40,11 @@ function CheckRow({
   primaryColor: string;
 }) {
   const { t } = useTranslation();
+  const [fixOpen, setFixOpen] = useState(false);
+  const label = t(`admin.settings.nativeApp.checks.${check.id}.label`);
+  const fix = check.status === "pass" ? null : t(`admin.settings.nativeApp.checks.${check.id}.fix`);
+  const reason = check.detail ?? fix;
+  const hasHiddenFix = fix !== null && reason !== fix;
 
   return (
     <View style={styles.check} testID={`native-app-check-${check.id}`}>
@@ -51,18 +57,30 @@ function CheckRow({
         />
       </View>
       <View style={styles.checkCopy}>
-        <ThemedText style={styles.checkLabel}>
-          {t(`admin.settings.nativeApp.checks.${check.id}.label`)}
-        </ThemedText>
-        {check.status !== "pass" && (
-          <ThemedText style={[styles.checkText, { color: mutedColor }]}>
-            {t(`admin.settings.nativeApp.checks.${check.id}.fix`)}
+        <ThemedText style={styles.checkLabel}>{label}</ThemedText>
+        {reason && (
+          <ThemedText style={[styles.checkText, { color: mutedColor }]}>{reason}</ThemedText>
+        )}
+        {fixOpen && (
+          <ThemedText style={styles.checkText} testID={`native-app-check-fix-${check.id}`}>
+            {fix}
           </ThemedText>
         )}
-        {check.detail && (
-          <ThemedText style={[styles.checkText, { color: mutedColor }]}>{check.detail}</ThemedText>
-        )}
       </View>
+      {hasHiddenFix && (
+        <RowTextButton
+          label={t(
+            check.status === "fail"
+              ? "admin.settings.nativeApp.readiness.howToFix"
+              : "admin.settings.nativeApp.readiness.howToSetUp"
+          )}
+          accessibilityLabel={t("admin.settings.nativeApp.readiness.howToLabel", { check: label })}
+          color={primaryColor}
+          selected={fixOpen}
+          testID={`native-app-check-how-${check.id}`}
+          onPress={() => setFixOpen((open) => !open)}
+        />
+      )}
       {check.url && (
         <RowTextButton
           label={t("admin.settings.nativeApp.readiness.open")}
@@ -80,14 +98,14 @@ function CheckRow({
  * What a store submission or a deep link would fail on today, answered by the server rather
  * than by this app: two of the five checks are the server fetching `.well-known` files back
  * from its own public domain, which is the only place that can tell whether the copy actually
- * landed on the proxy. Each failing row carries the fix, so the page is actionable without the
- * guide open beside it.
+ * landed on the proxy. Each row says what the server found, and opens to the fix, so the page
+ * is actionable without the guide open beside it.
  *
  * The status is passed in rather than fetched here: the client list renders from the same
  * payload, and Re-check has to move both. See `hooks/use-native-app-status.ts`.
  *
  * @see [NativeAppReadinessCard.test.tsx](../../../tests/components/admin/settings/NativeAppReadinessCard.test.tsx) —
- * pins that a failing check shows its fix and a passing one does not, that a refused request
+ * pins that a failing check opens to its fix and a passing one offers none, that a refused request
  * offers a retry rather than an empty checklist, and that Re-check refetches.
  */
 export function NativeAppReadinessCard({
