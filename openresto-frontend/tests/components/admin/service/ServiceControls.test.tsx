@@ -243,6 +243,23 @@ describe("ServiceControls", () => {
     await waitFor(() => expect(screen.getByLabelText(PAUSE_HOUR)).toBeTruthy(), { timeout: 2000 });
   });
 
+  it("goes back to the pause buttons when the timer fires before the pause has ended", () => {
+    jest.useFakeTimers();
+    try {
+      const start = Date.now();
+      show({ bookingsPausedUntil: new Date(start + 100).toISOString() });
+
+      jest.setSystemTime(start - 1);
+      act(() => jest.advanceTimersByTime(100));
+      expect(screen.getByLabelText(RESUME)).toBeTruthy();
+
+      act(() => jest.advanceTimersByTime(1));
+      expect(screen.getByLabelText(PAUSE_HOUR)).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   describe("says a failure on the row", () => {
     const error = () => screen.getByTestId("service-error").props.children;
 

@@ -91,7 +91,7 @@ export function ServiceControls({
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ExtendResult | null>(null);
-  const [, redrawAtPauseEnd] = useState(0);
+  const [redraws, redrawAtPauseEnd] = useState(0);
 
   const { id, name, timezone } = location;
   const activeCount = location.activeBookingsCount ?? 0;
@@ -104,7 +104,7 @@ export function ServiceControls({
     if (!pausedUntil) return;
     const timer = setTimeout(() => redrawAtPauseEnd((n) => n + 1), msUntilPauseEnds(pausedUntil));
     return () => clearTimeout(timer);
-  }, [pausedUntil]);
+  }, [pausedUntil, redraws]);
 
   async function run(action: string, work: () => Promise<void>) {
     setPending(action);
