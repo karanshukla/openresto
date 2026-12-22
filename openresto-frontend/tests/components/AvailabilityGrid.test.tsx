@@ -167,6 +167,28 @@ describe("AvailabilityGrid", () => {
     expect(screen.getByTestId("sitting-10")).toBeTruthy();
   });
 
+  it("shades the gap between two periods, and nothing on a day served straight through", () => {
+    const day = {
+      ...props,
+      openTime: "12:00",
+      bookings: [booking(10, "13:00", 60), booking(11, "18:00", 60)] as any,
+    };
+    const { rerender } = render(<AvailabilityGrid {...day} />);
+    expect(screen.queryByTestId("closed-gap")).toBeNull();
+
+    rerender(
+      <AvailabilityGrid
+        {...day}
+        periods={[
+          { open: "12:00", close: "14:30" },
+          { open: "17:30", close: "23:00" },
+        ]}
+      />
+    );
+    // Three hours at 76px an hour.
+    expect(screen.getByTestId("closed-gap").props.style.width).toBeCloseTo(3 * 76);
+  });
+
   it("carries a sitting across midnight on an overnight service", () => {
     render(
       <AvailabilityGrid

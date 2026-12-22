@@ -7,20 +7,19 @@ import Select, { type SelectOption } from "@/components/common/Select";
 import DatePicker from "@/components/common/DatePicker";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { fmtDateString } from "@/utils/formatters";
+import { DEFAULT_PERIOD_NAMES, periodLabel } from "@/utils/servicePeriods";
 import { styles } from "./LocationsFilterBar.styles";
 
 /**
- * The meal window the Locations list is filtered to. Mirrors `TimeSlotDto.category`
- * plus an "All" escape hatch, so the page-level bar and the in-drawer
- * `PopularTimesPicker` speak the same vocabulary.
+ * The service period the Locations list is filtered to: a `TimeSlotDto.category`, or "All". The
+ * page-level bar and the in-drawer `PopularTimesPicker` use the same names.
  */
-export type MealWindow = "Lunch" | "Dinner" | "All";
+export type MealWindow = string;
 
-function mealOptions(compact: boolean, t: TFunction): SelectOption[] {
+function mealOptions(names: string[], compact: boolean, t: TFunction): SelectOption[] {
   const all = compact ? t("restaurant.filterBar.all") : t("restaurant.filterBar.allTimes");
   return [
-    { label: t("restaurant.filterBar.lunch"), value: "Lunch" },
-    { label: t("restaurant.filterBar.dinner"), value: "Dinner" },
+    ...names.map((name) => ({ label: periodLabel(name, t), value: name })),
     { label: all, value: "All" },
   ];
 }
@@ -55,6 +54,7 @@ export default function LocationsFilterBar({
   onDateChange,
   today,
   meal,
+  mealNames = DEFAULT_PERIOD_NAMES,
   onMealChange,
   summary,
   compact,
@@ -67,6 +67,8 @@ export default function LocationsFilterBar({
   /** Today's date in the brand's timezone, for the "Today, …" trigger label. */
   today: string;
   meal: MealWindow;
+  /** The period names the listed locations use. */
+  mealNames?: string[];
   onMealChange: (meal: MealWindow) => void;
   /** e.g. "2 of 3 locations have tables". Hidden on the compact bar. */
   summary?: string | null;
@@ -113,7 +115,7 @@ export default function LocationsFilterBar({
         <Select
           icon={compact ? undefined : "time-outline"}
           accessibilityLabel={t("restaurant.filterBar.timeOfDay")}
-          options={mealOptions(!!compact, t)}
+          options={mealOptions(mealNames, !!compact, t)}
           selectedValue={meal}
           onSelect={(v) => onMealChange(v as MealWindow)}
         />

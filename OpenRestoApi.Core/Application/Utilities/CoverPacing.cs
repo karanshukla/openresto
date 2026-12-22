@@ -48,7 +48,7 @@ public static class CoverPacing
 
     /// <summary>
     /// The start of the availability slot <paramref name="bookingUtc"/> falls in. The grid runs
-    /// from the opening of the service the sitting belongs to, so a sitting after midnight is
+    /// from the opening of the period the sitting belongs to, so a sitting after midnight is
     /// measured from the previous day's opening. A client that posts an off-grid time still lands
     /// in the slot availability counts it against.
     /// </summary>
@@ -57,13 +57,7 @@ public static class CoverPacing
     public static DateTime SlotStartUtc(Restaurant restaurant, DateTime bookingUtc)
     {
         DateTime local = TimeZoneHelper.ConvertUtcToLocal(bookingUtc, restaurant.Timezone);
-        DateTime open = ServiceWindowHelper.LocalWindowFor(restaurant, local.Date).Start;
-        if (local < open)
-        {
-            DateTime dayBefore = local.Date.AddDays(-1);
-            open = ServiceWindowHelper.LocalWindowFor(restaurant, dayBefore).Start;
-        }
-
+        DateTime open = ServiceWindowHelper.GridStartFor(restaurant, local);
         int interval = AvailabilityService.SlotInterval(restaurant);
         int steps = (int)Math.Floor((local - open).TotalMinutes / interval);
         return TimeZoneHelper.ConvertLocalToUtc(open.AddMinutes(steps * interval), restaurant.Timezone);

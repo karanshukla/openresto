@@ -239,32 +239,32 @@ public class ServiceWindowHelperTests
     }
 
     [Fact]
-    public void LastBookingCutoffFor_RollsACutoffBeforeOpeningIntoTheNextMorning()
+    public void LocalPeriodsFor_RollsACutoffBeforeOpeningIntoTheNextMorning()
     {
         Restaurant r = NewRestaurant(openTime: "18:00", closeTime: "02:00");
         r.LastBookingTime = "00:30";
         var saturday = new DateTime(2026, 1, 10);
 
-        Assert.Equal(new DateTime(2026, 1, 11, 0, 30, 0), ServiceWindowHelper.LastBookingCutoffFor(r, saturday));
+        Assert.Equal(new DateTime(2026, 1, 11, 0, 30, 0), ServiceWindowHelper.LocalPeriodsFor(r, saturday)[0].LastBooking);
     }
 
     [Fact]
-    public void LastBookingCutoffFor_IgnoresACutoffOutsideTheWindow()
+    public void LocalPeriodsFor_IgnoresACutoffOutsideTheWindow()
     {
         // 23:00 is after a 22:00 close: validation never stores it, so a row that carries it is
         // read as having no cutoff rather than as closing the book at some guessed time.
         Restaurant r = NewRestaurant(openTime: "09:00", closeTime: "22:00");
         r.LastBookingTime = "23:00";
 
-        Assert.Null(ServiceWindowHelper.LastBookingCutoffFor(r, new DateTime(2026, 1, 10)));
+        Assert.Null(ServiceWindowHelper.LocalPeriodsFor(r, new DateTime(2026, 1, 10))[0].LastBooking);
     }
 
     [Fact]
-    public void LastBookingCutoffFor_IsNullWithoutALastBookingTime()
+    public void LocalPeriodsFor_HasNoCutoffWithoutALastBookingTime()
     {
         Restaurant r = NewRestaurant();
 
-        Assert.Null(ServiceWindowHelper.LastBookingCutoffFor(r, new DateTime(2026, 1, 10)));
+        Assert.Null(ServiceWindowHelper.LocalPeriodsFor(r, new DateTime(2026, 1, 10))[0].LastBooking);
     }
 
     [Theory]
@@ -513,5 +513,87 @@ public class ServiceWindowHelperTests
 
         Assert.True(end > start);
         Assert.Equal(new DateTime(2026, 3, 8, 7, 0, 0, DateTimeKind.Utc), end);
+    }
+
+    /// <summary>Saturday serves lunch, closes for the afternoon, then runs dinner past midnight.</summary>
+    private static Restaurant LunchAndDinner() => NewRestaurant(
+        openHoursJson: """{"6":{"open":"12:00","close":"01:00","periods":[{"name":"Lunch","open":"12:00","close":"14:30","lastBooking":"14:00"},{"name":"Dinner","open":"17:45","close":"01:00","lastBooking":"00:15"}]}}""");
+
+    [Theory]
+    [InlineData(11, 59, false)]
+    [InlineData(12, 0, true)]
+    [InlineData(14, 29, true)]
+    [InlineData(14, 30, false)]
+    [InlineData(17, 44, false)]
+    [InlineData(17, 45, true)]
+    public void IsServingAt_IsFalseInTheGapBetweenPeriods(int hour, int minute, bool serving)
+    {
+        Assert.Equal(serving, ServiceWindowHelper.IsServingAt(LunchAndDinner(), SaturdayAt(hour, minute)));
+    }
+
+    [Fact]
+    public void IsServingAt_FollowsTheLastPeriodPastMidnight()
+    {
+        Assert.True(ServiceWindowHelper.IsServingAt(LunchAndDinner(), SundayAt(0, 30)));
+        Assert.False(ServiceWindowHelper.IsServingAt(LunchAndDinner(), SundayAt(1)));
+    }
+
+    [Fact]
+    public void IsAcceptingBookingsAt_JudgesEachPeriodByItsOwnCutoff()
+    {
+        Restaurant r = LunchAndDinner();
+
+        Assert.True(ServiceWindowHelper.IsAcceptingBookingsAt(r, SaturdayAt(14)));
+        Assert.False(ServiceWindowHelper.IsAcceptingBookingsAt(r, SaturdayAt(14, 15)));
+        Assert.True(ServiceWindowHelper.IsAcceptingBookingsAt(r, SaturdayAt(18)));
+        Assert.True(ServiceWindowHelper.IsAcceptingBookingsAt(r, SundayAt(0, 15)));
+        Assert.False(ServiceWindowHelper.IsAcceptingBookingsAt(r, SundayAt(0, 30)));
+    }
+
+    [Fact]
+    public void IsOnBookingSlotInterval_MeasuresEachPeriodFromItsOwnOpening()
+    {
+        Restaurant r = LunchAndDinner();
+        r.BookingSlotIntervalMinutes = 30;
+
+        Assert.True(ServiceWindowHelper.IsOnBookingSlotInterval(r, SaturdayAt(18, 15)));
+        Assert.False(ServiceWindowHelper.IsOnBookingSlotInterval(r, SaturdayAt(18)));
+    }
+
+    [Fact]
+    public void LocalPeriodsFor_GivesEachPeriodItsOwnCutoff()
+    {
+        List<LocalPeriod> periods = ServiceWindowHelper.LocalPeriodsFor(LunchAndDinner(), new DateTime(2026, 1, 10));
+
+        Assert.Equal(["Lunch", "Dinner"], periods.Select(p => p.Name));
+        Assert.Equal(new DateTime(2026, 1, 10, 14, 0, 0), periods[0].LastBooking);
+        Assert.Equal(new DateTime(2026, 1, 11, 0, 15, 0), periods[1].LastBooking);
+    }
+
+    [Fact]
+    public void LocalPeriodsFor_RunsTheLastPeriodPastMidnight()
+    {
+        Restaurant r = LunchAndDinner();
+        var saturday = new DateTime(2026, 1, 10);
+
+        Assert.Equal(new DateTime(2026, 1, 11, 1, 0, 0), ServiceWindowHelper.LocalPeriodsFor(r, saturday)[^1].End);
+        Assert.Equal((new DateTime(2026, 1, 10, 12, 0, 0), new DateTime(2026, 1, 11, 1, 0, 0)), ServiceWindowHelper.LocalWindowFor(r, saturday));
+    }
+
+    [Fact]
+    public void ScheduleFor_ReplacesThePeriodsOnASpecialHoursDate()
+    {
+        Restaurant r = LunchAndDinner();
+        r.DateExceptionsJson = """[{"date":"2026-01-10","type":"specialHours","open":"13:00","close":"18:00"}]""";
+
+        ServicePeriod only = Assert.Single(ServiceWindowHelper.ScheduleFor(r, new DateTime(2026, 1, 10)).Periods);
+        Assert.Null(only.Name);
+        Assert.True(ServiceWindowHelper.IsServingAt(r, SaturdayAt(15)));
+    }
+
+    [Fact]
+    public void EndOfServiceToday_IsTheLastPeriodsClose_DuringTheFirst()
+    {
+        Assert.Equal(SundayAt(1), ServiceWindowHelper.EndOfServiceToday(LunchAndDinner(), SaturdayAt(13)));
     }
 }

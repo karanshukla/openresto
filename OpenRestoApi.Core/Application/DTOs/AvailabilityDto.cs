@@ -14,7 +14,11 @@ public class TimeSlotDto
     /// </summary>
     public List<int> AvailableGroupIds { get; set; } = new();
 
-    public string Category { get; set; } = "Off-Peak"; // "Lunch", "Dinner", or "Off-Peak"
+    /// <summary>
+    /// The name of the service period the slot belongs to. On a day without periods it is
+    /// "Lunch", "Dinner" or "Off-Peak", from the time of day.
+    /// </summary>
+    public string Category { get; set; } = "Off-Peak";
 }
 
 public class AvailabilityResponseDto

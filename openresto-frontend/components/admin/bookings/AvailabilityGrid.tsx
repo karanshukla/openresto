@@ -13,6 +13,7 @@ import { useMinuteTick } from "@/hooks/use-minute-tick";
 import {
   buildTimeline,
   buildUnitRows,
+  closedGaps,
   formatClockMinutes,
   formatRemaining,
   nowMinutesForGridDay,
@@ -32,6 +33,8 @@ export const LANE_H = 38;
 export const ROW_MIN_H = 48;
 const LANE_GAP = 4;
 const PX_PER_MINUTE = HOUR_W / 60;
+const NO_PERIODS: { open: string; close: string }[] = [];
+
 function rowHeight(lanes: number): number {
   return Math.max(ROW_MIN_H, lanes * LANE_H + LANE_GAP * 2);
 }
@@ -52,6 +55,7 @@ export function AvailabilityGrid({
   onBookingPress,
   openTime = "11:00",
   closeTime = "23:00",
+  periods = NO_PERIODS,
   timezone = "UTC",
   defaultDurationMinutes = 90,
   gridDateIso,
@@ -65,6 +69,8 @@ export function AvailabilityGrid({
   onBookingPress: (b: BookingDetailDto) => void;
   openTime?: string;
   closeTime?: string;
+  /** The day's service periods; the time between them is shaded. */
+  periods?: { open: string; close: string }[];
   timezone?: string;
   /** Sitting length assumed for a booking stored without an end time. */
   defaultDurationMinutes?: number;
@@ -82,6 +88,7 @@ export function AvailabilityGrid({
   const headerBg = isDark ? "#28292b" : "#f4f5f6";
   const sectionBg = isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)";
   const laneBg = isDark ? "#18191b" : "#fafafa";
+  const gapColor = isDark ? "rgba(255,255,255,0.07)" : "rgba(0,0,0,0.07)";
   const gridLineColor = isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)";
 
   // `tick` is the dependency: the clock is read fresh each minute so the marker and the
@@ -156,6 +163,14 @@ export function AvailabilityGrid({
       </View>
     );
   }
+
+  // The window is trimmed to the day's sittings, so a gap can start or end outside it.
+  const visibleGaps = closedGaps(periods)
+    .map((gap) => ({
+      start: Math.max(gap.startOffset, timeline.startOffset),
+      end: Math.min(gap.endOffset, timeline.endOffset),
+    }))
+    .filter((gap) => gap.end > gap.start);
 
   const offsetToPx = (offset: number) => (offset - timeline.startOffset) * PX_PER_MINUTE;
 
@@ -262,6 +277,20 @@ export function AvailabilityGrid({
                     </View>
 
                     <View style={{ width: timelineW, height, backgroundColor: laneBg }}>
+                      {visibleGaps.map((gap) => (
+                        <View
+                          key={gap.start}
+                          testID="closed-gap"
+                          style={{
+                            position: "absolute",
+                            left: offsetToPx(gap.start),
+                            top: 0,
+                            bottom: 0,
+                            width: (gap.end - gap.start) * PX_PER_MINUTE,
+                            backgroundColor: gapColor,
+                          }}
+                        />
+                      ))}
                       {timeline.ticks.map(({ offset }) => (
                         <View
                           key={offset}

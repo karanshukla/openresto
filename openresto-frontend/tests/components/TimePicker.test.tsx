@@ -61,6 +61,24 @@ describe("TimePicker", () => {
     expect(screen.queryByLabelText("09:00")).toBeNull();
   });
 
+  it("offers nothing between two windows", () => {
+    render(
+      <TimePicker
+        onSelect={onSelect}
+        minTime="12:00"
+        maxTime="18:00"
+        windows={[
+          { min: "12:00", max: "12:30" },
+          { min: "17:30", max: "18:00" },
+        ]}
+      />
+    );
+    fireEvent.press(screen.getByText("Select a time"));
+
+    expect(screen.getAllByRole("option")).toHaveLength(6);
+    expect(screen.queryByLabelText("15:00")).toBeNull();
+  });
+
   it("offers slots wrapping past midnight when maxTime is after midnight", () => {
     render(<TimePicker onSelect={onSelect} minTime="23:30" maxTime="00:30" />);
     fireEvent.press(screen.getByText("Select a time"));

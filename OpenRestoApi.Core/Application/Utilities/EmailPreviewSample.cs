@@ -90,27 +90,13 @@ public static class EmailPreviewSample
             day = day.AddDays(1);
         }
 
-        return day.AddMinutes(StartMinutesOfDay(restaurant, IsoDay.Of(day)));
+        return StartOn(restaurant, day);
     }
 
-    private static int StartMinutesOfDay(Restaurant restaurant, int isoDay)
+    private static DateTime StartOn(Restaurant restaurant, DateTime day)
     {
-        (string open, string close) = OpeningHours.GetHoursForDay(restaurant, isoDay);
-        if (!OpeningHours.TryParseTime(open, out int openHour, out int openMinute)
-            || !OpeningHours.TryParseTime(close, out int closeHour, out int closeMinute))
-        {
-            return PreferredHour * 60;
-        }
-
-        int openMinutes = (openHour * 60) + openMinute;
-        int closeMinutes = (closeHour * 60) + closeMinute;
-        // A close earlier than the open runs past midnight, so the service is measured forward
-        // from the open rather than as a difference between two times of day.
-        int serviceLength = closeMinutes > openMinutes
-            ? closeMinutes - openMinutes
-            : (1440 - openMinutes) + closeMinutes;
-
-        int preferredOffset = (((PreferredHour * 60) - openMinutes) + 1440) % 1440;
-        return preferredOffset < serviceLength ? openMinutes + preferredOffset : openMinutes;
+        DateTime preferred = day.AddHours(PreferredHour);
+        List<LocalPeriod> periods = ServiceWindowHelper.LocalPeriodsFor(restaurant, day);
+        return periods.Any(p => preferred >= p.Start && preferred < p.End) ? preferred : periods[0].Start;
     }
 }

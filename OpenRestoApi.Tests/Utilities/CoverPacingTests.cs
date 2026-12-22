@@ -71,4 +71,15 @@ public class CoverPacingTests
             [(Seven, 7), (Seven.AddMinutes(30), 2)],
             CoverPacing.CoversBySlot(Paced(), bookings));
     }
+
+    [Fact]
+    public void SlotStartUtc_MeasuresFromTheOpeningOfThePeriod()
+    {
+        Restaurant restaurant = Paced();
+        restaurant.OpenHoursJson = """{"6":{"open":"12:00","close":"23:00","periods":[{"name":"Lunch","open":"12:00","close":"14:00"},{"name":"Dinner","open":"18:45","close":"23:00"}]}}""";
+
+        Assert.Equal(Seven.AddMinutes(-15), CoverPacing.SlotStartUtc(restaurant, Seven));
+        // Staff can record a sitting in the gap; it is counted on the grid of the period before it.
+        Assert.Equal(Seven.AddHours(-4), CoverPacing.SlotStartUtc(restaurant, Seven.AddHours(-4).AddMinutes(10)));
+    }
 }

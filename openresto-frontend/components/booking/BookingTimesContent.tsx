@@ -5,6 +5,7 @@ import type { TimeSlotDto } from "@/api/availability";
 import { Icon } from "@/components/common/Icon";
 import { ThemedText } from "@/components/themed-text";
 import { minOnlinePartySize } from "@/utils/bookingLimits";
+import { getPeriodsForDate } from "@/utils/openingHours";
 import { getRestaurantDate } from "@/utils/restaurantTime";
 import { walkInDaysLabel } from "@/utils/walkIn";
 import PopularTimesPicker from "./PopularTimesPicker";
@@ -81,9 +82,12 @@ export function BookingTimesContent({
     );
   }
 
+  const periods = getPeriodsForDate(restaurant, date).filter((p) => p.name);
+
   return (
     <>
       <PopularTimesPicker
+        periods={periods}
         slots={availabilitySlots}
         selectedTime={time}
         onSelectTime={onSelectTime}

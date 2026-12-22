@@ -350,6 +350,28 @@ public class DayHoursDto
     /// Null means bookings run up to <see cref="Close"/>; guests still see the real closing time.
     /// </summary>
     public string? LastBooking { get; set; }
+
+    /// <summary>
+    /// The day's named service periods, such as lunch and dinner, for a location that closes in
+    /// between. They replace <see cref="Open"/>, <see cref="Close"/> and <see cref="LastBooking"/>
+    /// when sent, and those three then read back as the first opening, the last closing and the
+    /// last period's cutoff. Null or empty means the day is served straight through.
+    /// </summary>
+    public List<ServicePeriodDto>? Periods { get; set; }
+}
+
+/// <summary>One named stretch of a day the location serves.</summary>
+public class ServicePeriodDto
+{
+    /// <summary>What staff and guests see, up to 30 characters and unique within the day.</summary>
+    public string Name { get; set; } = string.Empty;
+    public string Open { get; set; } = string.Empty;
+
+    /// <summary>Only the day's last period may close after midnight.</summary>
+    public string Close { get; set; } = string.Empty;
+
+    /// <summary>Latest start (HH:mm) for a new online booking in this period. Null means up to <see cref="Close"/>.</summary>
+    public string? LastBooking { get; set; }
 }
 
 /// <summary>A party of <see cref="MinSeats"/> or more holds its table for <see cref="Minutes"/>, up to the next rule.</summary>

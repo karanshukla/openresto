@@ -106,6 +106,27 @@ describe("PopularTimesPicker", () => {
     expect(screen.queryByText("All")).toBeNull();
   });
 
+  it("uses the location's own periods as tabs, opening on the first with times left", () => {
+    const period = (name: string) => ({ name, open: "10:00", close: "22:00", lastBooking: null });
+    const slot = (time: string, category: string, isAvailable: boolean) =>
+      ({ time, category, isAvailable, availableTableIds: [] }) as TimeSlotDto;
+    render(
+      <PopularTimesPicker
+        slots={[slot("11:00", "Brunch", false), slot("18:00", "Supper", true)]}
+        periods={[period("Brunch"), period("Supper")]}
+        selectedTime=""
+        onSelectTime={jest.fn()}
+      />
+    );
+
+    expect(screen.getAllByRole("tab").map((tab) => tab.props.accessibilityLabel)).toEqual([
+      "Brunch",
+      "Supper",
+      "Other",
+    ]);
+    expect(screen.getByText("18:00")).toBeTruthy();
+  });
+
   it("renders the interval-aware time dropdown when Other is selected and hides the pill list", () => {
     const onSelectTime = jest.fn();
     render(

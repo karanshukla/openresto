@@ -19,23 +19,16 @@ public static class LastBookingHelper
 
     /// <summary>
     /// The cutoff the sitting at <paramref name="bookingUtc"/> ran past, in the restaurant's
-    /// own clock. The sitting may belong to the previous day's overnight service, so the cutoff
-    /// is looked up for whichever service reaches the instant.
+    /// own clock. The sitting may belong to one of several periods, or to the previous day's
+    /// overnight service, so the cutoff is the one of whichever period reaches the instant.
     /// </summary>
     /// <seealso>LastBookingHelperTests.RejectionFor_NamesTheCutoffOfTheServiceTheSittingBelongsTo</seealso>
     public static Rejection RejectionFor(Restaurant restaurant, DateTime bookingUtc)
     {
         DateTime local = TimeZoneHelper.ConvertUtcToLocal(bookingUtc, restaurant.Timezone);
-        DateTime? cutoff = ServiceWindowHelper.LastBookingCutoffFor(restaurant, local.Date);
-        if (cutoff is null || local <= cutoff)
-        {
-            DateTime dayBefore = local.Date.AddDays(-1);
-            cutoff = ServiceWindowHelper.LastBookingCutoffFor(restaurant, dayBefore);
-        }
-
-        string time = (cutoff ?? local).ToString("HH:mm", CultureInfo.InvariantCulture);
+        string time = (ServiceWindowHelper.PassedCutoffAt(restaurant, local) ?? local).ToString("HH:mm", CultureInfo.InvariantCulture);
         return new Rejection(
-            $"The last booking for that day is at {time}. Please choose an earlier time.",
+            $"The last booking for that service is at {time}. Please choose an earlier time.",
             ErrorCodes.RestaurantPastLastBooking,
             new Dictionary<string, object> { ["time"] = time });
     }

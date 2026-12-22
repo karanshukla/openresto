@@ -1,9 +1,10 @@
 import {
-  latestStartMinutes,
+  latestStartMinutes as latestStartOfPeriod,
   suggestDate,
   suggestNextBooking,
 } from "@/components/booking/bookingSuggestions";
 import { getNowInTimezone } from "@/utils/date";
+import { getPeriodsForDate, type HoursSource } from "@/utils/openingHours";
 
 jest.mock("@/utils/date", () => ({
   getNowInTimezone: jest.fn(),
@@ -12,6 +13,9 @@ jest.mock("@/utils/date", () => ({
 // 2026-06-23 is a Tuesday.
 const tuesday = "2026-06-23";
 const restaurant = { openTime: "11:00", closeTime: "22:00" };
+
+const latestStartMinutes = (hours: HoursSource, date: string) =>
+  latestStartOfPeriod(getPeriodsForDate(hours, date)[0]);
 
 describe("latestStartMinutes", () => {
   it("keeps the form's existing before-close margin when the day has no last booking time", () => {
@@ -200,5 +204,34 @@ describe("suggestNextBooking", () => {
       date: "2026-11-23",
       time: "15:00",
     });
+  });
+});
+
+describe("suggestNextBooking on a day split into periods", () => {
+  const split = {
+    ...restaurant,
+    openDays: "2",
+    bookingSlotIntervalMinutes: 30,
+    openHours: [
+      {
+        day: 2,
+        open: "12:00",
+        close: "22:30",
+        periods: [
+          { name: "Lunch", open: "12:00", close: "14:30" },
+          { name: "Dinner", open: "17:45", close: "22:30" },
+        ],
+      },
+    ],
+  };
+
+  it.each([
+    [12, 10, "12:30"],
+    [14, 20, "17:45"],
+    [16, 0, "17:45"],
+    [18, 0, "18:15"],
+  ])("at %i:%i suggests %s", (hours, minutes, time) => {
+    (getNowInTimezone as jest.Mock).mockReturnValue({ dateStr: tuesday, hours, minutes });
+    expect(suggestNextBooking(split, "UTC")).toEqual({ date: tuesday, time });
   });
 });

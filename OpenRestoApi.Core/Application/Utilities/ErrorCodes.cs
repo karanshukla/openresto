@@ -106,6 +106,10 @@ public static class ErrorCodes
     public const string RestaurantOpenHoursDayInvalid = "restaurant.open_hours_day_invalid";
     public const string RestaurantOpenHoursDuplicateDay = "restaurant.open_hours_duplicate_day";
     public const string RestaurantOpenHoursTimeInvalid = "restaurant.open_hours_time_invalid";
+    public const string RestaurantPeriodNameInvalid = "restaurant.period_name_invalid";
+    public const string RestaurantPeriodNameDuplicate = "restaurant.period_name_duplicate";
+    public const string RestaurantPeriodsOverlap = "restaurant.periods_overlap";
+    public const string RestaurantTooManyPeriods = "restaurant.too_many_periods";
     public const string RestaurantLastBookingOutsideHours = "restaurant.last_booking_outside_hours";
     public const string RestaurantSectionIdsMismatch = "restaurant.section_ids_mismatch";
     public const string SectionTableIdsMismatch = "section.table_ids_mismatch";

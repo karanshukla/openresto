@@ -10,9 +10,10 @@ import { useTranslation } from "react-i18next";
 import type { TFunction } from "i18next";
 import { fetchAvailability, TimeSlotDto } from "@/api/availability";
 import {
-  getHoursForDate,
+  formatHoursForDate,
+  getCurrentPeriod,
+  getPeriodsForDate,
   hasCustomHours,
-  isOpenNow,
   isOpenOnDate,
   bookingSlotToServiceDayMinutes,
 } from "@/utils/openingHours";
@@ -24,6 +25,7 @@ import { styles } from "./RestaurantCard.styles";
 import { Icon } from "@/components/common/Icon";
 import Button from "@/components/common/Button";
 import { RestaurantTags } from "@/components/restaurant/RestaurantTags";
+import { parseTimeMinutes } from "@/utils/clockTime";
 import { resolveServerUrl } from "@/utils/serverUrl";
 import { APPLE_MAPS_SEARCH, GOOGLE_MAPS_SEARCH, openDirections } from "@/utils/directions";
 
@@ -35,11 +37,11 @@ function opensLaterToday(restaurant: RestaurantDto, t: TFunction): string | null
   const timezone = restaurant.timezone ?? "UTC";
   const { totalMins } = getRestaurantNow(timezone || "UTC");
   const today = getRestaurantDate(timezone || "UTC");
-  const { open: openTime } = getHoursForDate(restaurant, today);
-  const [oh, om] = openTime.split(":").map(Number);
   if (!isOpenOnDate(restaurant, today)) return null;
-  const openMins = oh * 60 + (om || 0);
-  if (totalMins >= openMins) return null;
+  const openMins = getPeriodsForDate(restaurant, today)
+    .map((p) => parseTimeMinutes(p.open))
+    .find((opening) => opening > totalMins);
+  if (openMins === undefined) return null;
   const diffMins = openMins - totalMins;
   const diffHours = Math.floor(diffMins / 60);
   const diffRemMins = diffMins % 60;
@@ -109,7 +111,8 @@ export default function RestaurantCard({
     party,
   ]);
 
-  const open = isOpenNow(restaurant);
+  const currentPeriod = getCurrentPeriod(restaurant);
+  const open = currentPeriod !== null;
   const opensLabel = !open ? opensLaterToday(restaurant, t) : null;
   const walkInLocation = !!restaurant.walkInOnly;
   const todayDate = getRestaurantDate(restaurant.timezone ?? "UTC");
@@ -117,7 +120,6 @@ export default function RestaurantCard({
   const walkInBadgeText = walkInBadgeLabel(restaurant);
   // The server takes a waitlist join only on a walk-in day while the location is open.
   const takesWaitlist = (walkInLocation || walkInToday) && open;
-  const todayHours = getHoursForDate(restaurant, todayDate);
   const hoursVary = hasCustomHours(restaurant);
   const closedToday = !isOpenOnDate(restaurant, todayDate);
   const tags = restaurant.tags ?? [];
@@ -221,8 +223,8 @@ export default function RestaurantCard({
             >
               {open && <View style={cardStyles.badgeDot} />}
               <ThemedText style={cardStyles.badgeText}>
-                {open
-                  ? t("restaurant.card.openTill", { time: todayHours.close })
+                {currentPeriod
+                  ? t("restaurant.card.openTill", { time: currentPeriod.close })
                   : (opensLabel ?? t("restaurant.card.closedBadge"))}
               </ThemedText>
             </View>
@@ -436,10 +438,10 @@ export default function RestaurantCard({
                 <ThemedText style={[styles.hoursTime, { color: colors.text }]}>
                   {hoursVary
                     ? t("restaurant.card.hoursToday", {
-                        hours: `${todayHours.open} – ${todayHours.close}`,
+                        hours: formatHoursForDate(restaurant, todayDate),
                       })
                     : t("restaurant.card.hoursOpen", {
-                        hours: `${todayHours.open} – ${todayHours.close}`,
+                        hours: formatHoursForDate(restaurant, todayDate),
                       })}
                 </ThemedText>
               )}

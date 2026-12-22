@@ -20,13 +20,14 @@ export { generateTimeOptions };
  * @see [TimePicker.test.tsx](../../tests/components/TimePicker.test.tsx) — pins that the
  * bounds and interval reach the options, that overnight slots carry a moon icon, that slots
  * before `mutedBeforeMinutes` render muted and struck through, that slots before
- * `hideBeforeMinutes` are omitted, and that a pick comes back as an "HH:mm" string.
+ * `hideBeforeMinutes` are omitted, that times between two `windows` are not offered, and that a pick comes back as an "HH:mm" string.
  */
 export default function TimePicker({
   selectedTime,
   onSelect,
   minTime = "09:00",
   maxTime = "22:00",
+  windows,
   intervalMinutes = 15,
   mutedBeforeMinutes,
   hideBeforeMinutes,
@@ -35,6 +36,8 @@ export default function TimePicker({
   onSelect: (time: string) => void;
   minTime?: string;
   maxTime?: string;
+  /** The only ranges to offer, for a day with gaps in it. They sit between `minTime` and `maxTime`. */
+  windows?: { min: string; max: string }[];
   intervalMinutes?: number;
   mutedBeforeMinutes?: number;
   hideBeforeMinutes?: number;
@@ -50,7 +53,8 @@ export default function TimePicker({
   const maxMins = parseTimeMinutes(maxTime);
   const wrapsOvernight = !Number.isNaN(minMins) && !Number.isNaN(maxMins) && maxMins < minMins;
 
-  const options: SelectOption[] = generateTimeOptions(minTime, maxTime, intervalMinutes)
+  const options: SelectOption[] = (windows ?? [{ min: minTime, max: maxTime }])
+    .flatMap(({ min, max }) => generateTimeOptions(min, max, intervalMinutes))
     .filter(
       (opt) =>
         hideBeforeMinutes === undefined ||

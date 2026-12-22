@@ -12,12 +12,7 @@ import {
   TurnTimeDto,
   updateRestaurant,
 } from "@/api/restaurants";
-import {
-  getLastBookingForDay,
-  hasCustomHours,
-  isWithinServiceWindow,
-  parseOpenDays,
-} from "@/utils/openingHours";
+import { hasCustomHours, parseOpenDays } from "@/utils/openingHours";
 import { parseWalkInDays } from "@/utils/walkIn";
 import { removeDateException, upsertDateException } from "@/utils/dateExceptions";
 import { getRestaurantDate } from "@/utils/restaurantTime";
@@ -27,7 +22,12 @@ import { BasicInfoSection } from "./BasicInfoSection";
 import { MenuSection } from "./MenuSection";
 import { ContactSection } from "./ContactSection";
 import { BookingSettingsSection } from "./BookingSettingsSection";
-import { OpeningHoursSection, type DayHoursState } from "./OpeningHoursSection";
+import { OpeningHoursSection } from "./OpeningHoursSection";
+import {
+  lastBookingsWithinHours,
+  periodsProblem,
+  type DayHoursState,
+} from "./servicePeriodHelpers";
 import { WalkInPolicySection } from "./WalkInPolicySection";
 import { DateExceptionsSection } from "./DateExceptionsSection";
 import { LocationTagsSection } from "./LocationTagsSection";
@@ -35,6 +35,7 @@ import {
   type WeekHours,
   buildOpenHoursPayload,
   getRestaurantBlockedReason,
+  dayHoursOf,
   initialWeekHours,
   isServedMenuFile,
   limitText,
@@ -71,11 +72,8 @@ export function RestaurantInfoForm({
   const [menuUrl, setMenuUrl] = useState(restaurant.menuUrl ?? "");
   const [phoneNumber, setPhoneNumber] = useState(restaurant.phoneNumber ?? "");
   const [emailAddress, setEmailAddress] = useState(restaurant.emailAddress ?? "");
-  const [openTime, setOpenTime] = useState(restaurant.openTime ?? "09:00");
-  const [closeTime, setCloseTime] = useState(restaurant.closeTime ?? "22:00");
-  const [lastBookingTime, setLastBookingTime] = useState<string | null>(() =>
-    getLastBookingForDay(restaurant, 1)
-  );
+  const [uniformHours, setUniformHours] = useState<DayHoursState>(() => dayHoursOf(restaurant, 1));
+  const { open: openTime, close: closeTime } = uniformHours;
   const [customHours, setCustomHours] = useState(() => hasCustomHours(restaurant));
   const [weekHours, setWeekHours] = useState<WeekHours>(() => initialWeekHours(restaurant));
   const [openDays, setOpenDays] = useState<number[]>(parseOpenDays(restaurant.openDays));
@@ -161,21 +159,17 @@ export function RestaurantInfoForm({
     });
   };
 
-  const openHoursPayload = buildOpenHoursPayload(customHours, weekHours, {
-    open: openTime,
-    close: closeTime,
-    lastBooking: lastBookingTime,
-  });
+  const openHoursPayload = buildOpenHoursPayload(customHours, weekHours, uniformHours);
   const initialOpenHours = buildOpenHoursPayload(
     hasCustomHours(restaurant),
     initialWeekHours(restaurant),
-    {
-      open: restaurant.openTime ?? "09:00",
-      close: restaurant.closeTime ?? "22:00",
-      lastBooking: getLastBookingForDay(restaurant, 1),
-    }
+    dayHoursOf(restaurant, 1)
   );
   const menuUrlIsServedFile = isServedMenuFile(restaurant.menuUrl);
+
+  // Only one window shared by the whole week lives in openTime and closeTime; per-day hours and
+  // periods are in openHours, and the restaurant-wide pair is left as it was.
+  const plainHours = !customHours && !uniformHours.periods;
 
   // The payload as it would be sent right now, and what the server already holds. The autosave
   // hook compares the two, so a change anywhere in this form is a change to `values`.
@@ -192,8 +186,8 @@ export function RestaurantInfoForm({
     menuUrl: menuUrlIsServedFile ? null : menuUrl.trim(),
     phoneNumber: phoneNumber.trim(),
     emailAddress: emailAddress.trim(),
-    openTime: customHours ? undefined : openTime,
-    closeTime: customHours ? undefined : closeTime,
+    openTime: plainHours ? openTime : undefined,
+    closeTime: plainHours ? closeTime : undefined,
     openHours: openHoursPayload,
     openDays: openDays.join(","),
     walkInOnly,
@@ -221,8 +215,8 @@ export function RestaurantInfoForm({
     menuUrl: menuUrlIsServedFile ? null : (restaurant.menuUrl ?? ""),
     phoneNumber: restaurant.phoneNumber ?? "",
     emailAddress: restaurant.emailAddress ?? "",
-    openTime: customHours ? undefined : (restaurant.openTime ?? "09:00"),
-    closeTime: customHours ? undefined : (restaurant.closeTime ?? "22:00"),
+    openTime: plainHours ? (restaurant.openTime ?? "09:00") : undefined,
+    closeTime: plainHours ? (restaurant.closeTime ?? "22:00") : undefined,
     openHours: initialOpenHours,
     openDays: parseOpenDays(restaurant.openDays).join(","),
     walkInOnly: !!restaurant.walkInOnly,
@@ -248,13 +242,13 @@ export function RestaurantInfoForm({
    * are narrowed around it. The picker only offers times inside the window, so this is what
    * catches a cutoff the hours have since moved past.
    */
-  const lastBookingWithinHours = customHours
-    ? openDays.every(
-        (d) =>
-          !weekHours[d].lastBooking ||
-          isWithinServiceWindow(weekHours[d].open, weekHours[d].close, weekHours[d].lastBooking)
-      )
-    : !lastBookingTime || isWithinServiceWindow(openTime, closeTime, lastBookingTime);
+  const hoursInUse = customHours ? openDays.map((d) => weekHours[d]) : [uniformHours];
+  const lastBookingWithinHours = hoursInUse.every(lastBookingsWithinHours);
+  // Closed days are sent too, so a problem on one would still be refused.
+  const problemWithPeriods =
+    (customHours ? Object.values(weekHours) : [uniformHours])
+      .map((hours) => hours.periods && periodsProblem(hours.periods, t))
+      .find(Boolean) ?? null;
 
   const blockedReason = getRestaurantBlockedReason(
     {
@@ -264,6 +258,7 @@ export function RestaurantInfoForm({
       emailAddress,
       turnTimes,
       lastBookingWithinHours,
+      periodsProblem: problemWithPeriods,
       maxCoversPerSlot,
       maxBookingDaysAhead,
       minBookingNoticeMinutes,
@@ -316,9 +311,7 @@ export function RestaurantInfoForm({
       const uniform = !hasCustomHours({ openHours: previous.openHours });
       setCustomHours(!uniform);
       if (uniform && previous.openHours[0]) {
-        setOpenTime(previous.openHours[0].open);
-        setCloseTime(previous.openHours[0].close);
-        setLastBookingTime(previous.openHours[0].lastBooking ?? null);
+        setUniformHours(weekHoursFromPayload(previous.openHours)[previous.openHours[0].day]);
       }
     },
   });
@@ -411,16 +404,12 @@ export function RestaurantInfoForm({
 
       <OpeningHoursSection
         customHours={customHours}
-        openTime={openTime}
-        closeTime={closeTime}
-        lastBookingTime={lastBookingTime}
+        uniformHours={uniformHours}
         weekHours={weekHours}
         openDays={openDays}
         anyOvernight={anyOvernight}
         onSetCustomHours={setCustomHours}
-        onSetOpenTime={setOpenTime}
-        onSetCloseTime={setCloseTime}
-        onSetLastBookingTime={setLastBookingTime}
+        onSetUniformHours={(patch) => setUniformHours((prev) => ({ ...prev, ...patch }))}
         onSetDayHours={setDayHours}
         onCopyHoursToAllDays={copyHoursToAllDays}
         onToggleDay={toggleDay}

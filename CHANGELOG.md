@@ -10,6 +10,10 @@ How each feature behaves, its API fields and its error codes are in
 
 ## [Unreleased]
 
+### Added
+
+- A day can be split into named service periods, such as Lunch and Dinner, each with its own open, close and last booking time. Guests are only offered times inside them. The booking tabs, time filter, hours table and staff timetable follow the names. Set them under Opening Hours in a location's settings, with `periods` on `openHours` in the API, or with `openresto locations hours set`. Locations without periods work as before. ([#667](https://github.com/karanshukla/openresto/issues/667), [#518](https://github.com/karanshukla/openresto/issues/518))
+
 ### Changed
 
 - A booking can't be extended past 24 hours in total; `POST /api/admin/bookings/{id}/extend` returns 400 `booking.too_long`. Extending a whole location skips the bookings that would go over and extends the rest. ([#670](https://github.com/karanshukla/openresto/issues/670))

@@ -592,6 +592,37 @@ describe("RestaurantInfoForm", () => {
     expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ openHours: customWeek }));
   });
 
+  it("saves lunch and dinner for the whole week after splitting it", async () => {
+    (restaurantsApi.updateRestaurant as jest.Mock).mockResolvedValue(mockRestaurant);
+    render(<RestaurantInfoForm restaurant={mockRestaurant} onSaved={onSaved} />);
+    fireEvent.press(screen.getByTestId("split-periods"));
+    await flushAutosave();
+    const payload = (restaurantsApi.updateRestaurant as jest.Mock).mock.calls[0][1];
+    expect(payload.openHours).toHaveLength(7);
+    expect(payload.openHours[6]).toEqual({
+      day: 7,
+      open: "09:00",
+      close: "22:00",
+      periods: [
+        { name: "Lunch", open: "09:00", close: "14:30" },
+        { name: "Dinner", open: "17:30", close: "22:00" },
+      ],
+    });
+  });
+
+  it("has nothing to save when it opens on a location with periods", async () => {
+    const periods = [{ name: "Lunch", open: "12:00", close: "14:30" }];
+    const openHours = [1, 2, 3, 4, 5, 6, 7].map((day) => ({
+      day,
+      open: "12:00",
+      close: "14:30",
+      periods,
+    }));
+    render(<RestaurantInfoForm restaurant={{ ...mockRestaurant, openHours }} onSaved={onSaved} />);
+    await flushAutosave();
+    expect(restaurantsApi.updateRestaurant).not.toHaveBeenCalled();
+  });
+
   it("saves uniform hours for all 7 days in uniform mode", async () => {
     (restaurantsApi.updateRestaurant as jest.Mock).mockResolvedValue(mockRestaurant);
     render(<RestaurantInfoForm restaurant={mockRestaurant} onSaved={onSaved} />);

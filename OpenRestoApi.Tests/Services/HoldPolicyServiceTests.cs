@@ -515,7 +515,7 @@ public class HoldPolicyServiceTests
 
         Assert.Equal(HoldPolicyStatus.Rejected, result.Status);
         Assert.Equal(ErrorCodes.RestaurantPastLastBooking, result.Code);
-        Assert.Equal("The last booking for that day is at 20:15. Please choose an earlier time.", result.FailureMessage);
+        Assert.Equal("The last booking for that service is at 20:15. Please choose an earlier time.", result.FailureMessage);
     }
 
 

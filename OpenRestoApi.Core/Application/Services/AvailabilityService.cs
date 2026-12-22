@@ -35,15 +35,13 @@ public sealed class AvailabilityService(
             return NoSlots(restaurantId, bookingDate);
         }
 
-        (DateTime localStart, DateTime localEnd) = ServiceWindowHelper.LocalWindowFor(restaurant, localDate);
-        DateTime lastStart = LastBookableStart(restaurant, localDate, localEnd);
         var reservations = new UnitReservations(restaurant, activeBookings);
         List<Table> eligibleTables = EligibleTables(restaurant, seats);
         List<TableGroup> eligibleGroups = EligibleGroups(restaurant, seats);
         int durationMinutes = BookingDuration.For(restaurant, seats);
 
         var slots = new List<TimeSlotDto>();
-        for (DateTime current = localStart; current < localEnd && current <= lastStart; current = current.AddMinutes(SlotInterval(restaurant)))
+        foreach ((DateTime current, string category) in SlotStarts(restaurant, localDate))
         {
             if (SkippedByClockChange(current, tz))
             {
@@ -59,7 +57,7 @@ public sealed class AvailabilityService(
                 || restaurant.IsInsideBookingNotice(slotUtc, nowUtc)
                 || !HasPacingRoom(restaurant, activeBookings, slotUtc, seats))
             {
-                slots.Add(ClosedSlot(current));
+                slots.Add(ClosedSlot(current, category));
                 continue;
             }
 
@@ -78,7 +76,7 @@ public sealed class AvailabilityService(
                 IsAvailable = availableTableIds.Count > 0 || availableGroupIds.Count > 0,
                 AvailableTableIds = availableTableIds,
                 AvailableGroupIds = availableGroupIds,
-                Category = GetCategory(current)
+                Category = category
             });
         }
 
@@ -97,24 +95,35 @@ public sealed class AvailabilityService(
         Slots = new List<TimeSlotDto>()
     };
 
-    private static TimeSlotDto ClosedSlot(DateTime local) => new()
+    private static TimeSlotDto ClosedSlot(DateTime local, string category) => new()
     {
         Time = FormatSlotTime(local),
         IsAvailable = false,
         AvailableTableIds = new List<int>(),
-        Category = GetCategory(local)
+        Category = category
     };
 
     /// <summary>
-    /// The latest local start the grid may offer: the day's last booking time when it has one,
-    /// otherwise anything before close. Slots past it are left out rather than marked closed,
+    /// Every start the grid offers on <paramref name="localDate"/> with the category it is listed
+    /// under. Each period runs its own grid from its opening to its last booking time, or to its
+    /// close when it has none, so the gaps between periods hold no slots. Slots past the cutoff are left out rather than marked closed,
     /// since the service is still open then and "unavailable" would read as "fully booked".
     /// </summary>
     /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_OffersTheSlotAtTheLastBookingTime</seealso>
     /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_OffersNoSlotAfterTheLastBookingTime</seealso>
     /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_OffersSlotsUpToClose_WhenNoLastBookingTimeIsSet</seealso>
-    private static DateTime LastBookableStart(Restaurant restaurant, DateTime localDate, DateTime localEnd)
-        => ServiceWindowHelper.LastBookingCutoffFor(restaurant, localDate) ?? localEnd;
+    /// <seealso>AvailabilityServiceTests.GetAvailabilityAsync_OffersOnlyTimesInsideThePeriods</seealso>
+    private static IEnumerable<(DateTime Start, string Category)> SlotStarts(Restaurant restaurant, DateTime localDate)
+    {
+        foreach (LocalPeriod period in ServiceWindowHelper.LocalPeriodsFor(restaurant, localDate))
+        {
+            DateTime lastStart = period.LastBooking ?? period.End;
+            for (DateTime start = period.Start; start < period.End && start <= lastStart; start = start.AddMinutes(SlotInterval(restaurant)))
+            {
+                yield return (start, period.Name ?? DefaultCategory(start));
+            }
+        }
+    }
 
     /// <summary>
     /// Whether the grid has anything to offer <paramref name="seats"/> guests on
@@ -246,7 +255,8 @@ public sealed class AvailabilityService(
     // Windows are calibrated to North American restaurant data (Toast/Square/Yelp): lunch
     // peaks 12–1 PM with 2 PM starting the afternoon dead zone, dinner peaks at 6 PM (22% at
     // 5 PM, 37% at 6 PM) and drops sharply after 9 PM.
-    private static string GetCategory(DateTime time)
+    /// <summary>The mealtime a start falls in, for a day the location has not split into periods.</summary>
+    private static string DefaultCategory(DateTime time)
     {
         TimeSpan t = time.TimeOfDay;
         if (t >= new TimeSpan(11, 30, 0) && t < new TimeSpan(14, 0, 0))

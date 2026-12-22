@@ -1,10 +1,10 @@
 import type { TFunction } from "i18next";
 import type { BookingRefFormat, DayHoursDto, RestaurantDto, TurnTimeDto } from "@/api/restaurants";
 import type { SelectOption } from "@/components/common/Select";
-import { getHoursForDay, getLastBookingForDay } from "@/utils/openingHours";
+import { getPeriodsForDay } from "@/utils/openingHours";
 import { hasDuplicateTurnTimes } from "@/utils/turnTimes";
 import { isValidEmail, isValidUrl, WEB_SCHEMES } from "@/utils/validation";
-import type { DayHoursState } from "./OpeningHoursSection";
+import { hoursSpanning, inOpeningOrder, type DayHoursState } from "./servicePeriodHelpers";
 
 export const TIMEZONES = [
   "UTC",
@@ -164,12 +164,19 @@ export type WeekHours = Record<number, DayHoursState>;
 export function initialWeekHours(restaurant: RestaurantDto): WeekHours {
   const week: WeekHours = {};
   for (let day = 1; day <= 7; day++) {
-    week[day] = {
-      ...getHoursForDay(restaurant, day),
-      lastBooking: getLastBookingForDay(restaurant, day),
-    };
+    week[day] = dayHoursOf(restaurant, day);
   }
   return week;
+}
+
+/** One weekday's hours as the form holds them: a day served straight through has no periods. */
+export function dayHoursOf(restaurant: RestaurantDto, day: number): DayHoursState {
+  const periods = getPeriodsForDay(restaurant, day);
+  if (periods[0].name === null) {
+    const { open, close, lastBooking } = periods[0];
+    return { open, close, lastBooking };
+  }
+  return hoursSpanning(periods.map((p) => ({ ...p, name: p.name ?? "" })));
 }
 
 /**
@@ -177,9 +184,18 @@ export function initialWeekHours(restaurant: RestaurantDto): WeekHours {
  * missing one as "up to close", which is also what null means, so the two never disagree.
  */
 function dayEntry(day: number, hours: DayHoursState): DayHoursDto {
-  return hours.lastBooking
-    ? { day, open: hours.open, close: hours.close, lastBooking: hours.lastBooking }
-    : { day, open: hours.open, close: hours.close };
+  if (hours.periods) {
+    const periods = inOpeningOrder(hours.periods).map((p) => ({
+      name: p.name.trim(),
+      ...windowOf(p),
+    }));
+    return { day, ...windowOf(hoursSpanning(hours.periods)), periods };
+  }
+  return { day, ...windowOf(hours) };
+}
+
+function windowOf({ open, close, lastBooking }: Omit<DayHoursState, "periods">) {
+  return lastBooking ? { open, close, lastBooking } : { open, close };
 }
 
 export function buildOpenHoursPayload(
@@ -201,6 +217,7 @@ export function weekHoursFromPayload(openHours: DayHoursDto[]): WeekHours {
       open: entry.open,
       close: entry.close,
       lastBooking: entry.lastBooking ?? null,
+      periods: entry.periods?.map((p) => ({ ...p, lastBooking: p.lastBooking ?? null })) ?? null,
     };
   }
   return restored;
@@ -213,6 +230,8 @@ export interface RestaurantValidationInput {
   emailAddress: string;
   turnTimes: TurnTimeDto[];
   lastBookingWithinHours: boolean;
+  /** Why the service periods can't be saved, or null. */
+  periodsProblem: string | null;
   maxCoversPerSlot: number | null;
   maxBookingDaysAhead: number | null;
   minBookingNoticeMinutes: number | null;
@@ -247,6 +266,7 @@ export function getRestaurantBlockedReason(
   if (hasDuplicateTurnTimes(input.turnTimes)) {
     return t("admin.settings.restaurantInfo.blockedDuplicateTurnTimes");
   }
+  if (input.periodsProblem) return input.periodsProblem;
   if (!input.lastBookingWithinHours) {
     return t("admin.settings.restaurantInfo.blockedLastBookingOutsideHours");
   }

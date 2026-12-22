@@ -1,6 +1,9 @@
 import { setActiveLocale } from "@/utils/locale";
 import {
   bookingTimePickerBounds,
+  bookingTimeWindows,
+  formatHoursForDate,
+  getPeriodsForDate,
   getHoursForDay,
   getHoursForDate,
   getIsoDayFromDateString,
@@ -418,5 +421,63 @@ describe("localized weekday labels", () => {
         new Date(Date.UTC(2026, 0, 8))
       )
     );
+  });
+});
+
+describe("a day split into periods", () => {
+  const lunch = { name: "Lunch", open: "12:00", close: "14:30", lastBooking: "14:00" };
+  const dinner = { name: "Dinner", open: "17:30", close: "01:00" };
+  // 2026-01-01 is a Thursday.
+  const split = {
+    openDays: "4",
+    timezone: "UTC",
+    openHours: [{ day: 4, open: "12:00", close: "01:00", periods: [lunch, dinner] }],
+  };
+
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  it.each([
+    ["2026-01-01T13:00:00Z", true],
+    ["2026-01-01T14:30:00Z", false],
+    ["2026-01-01T17:00:00Z", false],
+    ["2026-01-01T17:30:00Z", true],
+    ["2026-01-02T00:30:00Z", true],
+    ["2026-01-02T01:00:00Z", false],
+  ])("at %s isOpenNow is %s", (now, open) => {
+    jest.setSystemTime(new Date(now));
+    expect(isOpenNow(split)).toBe(open);
+  });
+
+  it("lists its periods for the date", () => {
+    expect(getPeriodsForDate(split, "2026-01-01")).toEqual([
+      lunch,
+      { ...dinner, lastBooking: null },
+    ]);
+    expect(formatHoursForDate(split, "2026-01-01")).toBe("12:00 – 14:30, 17:30 – 01:00");
+  });
+
+  it("is one window on a special-hours date", () => {
+    const special = {
+      ...split,
+      dateExceptions: [
+        { date: "2026-01-01", type: "specialHours" as const, open: "13:00", close: "18:00" },
+      ],
+    };
+    expect(getPeriodsForDate(special, "2026-01-01")).toEqual([
+      { name: null, open: "13:00", close: "18:00", lastBooking: null },
+    ]);
+  });
+
+  it("offers starts up to the cutoff, or a quarter-hour before close without one", () => {
+    expect(bookingTimeWindows(getPeriodsForDate(split, "2026-01-01"))).toEqual([
+      { min: "12:00", max: "14:00" },
+      { min: "17:30", max: "00:45" },
+    ]);
+  });
+
+  it("makes the week custom when only one day is split", () => {
+    const span = { open: "12:00", close: "01:00" };
+    expect(hasCustomHours({ openHours: [{ day: 1, ...span }, split.openHours[0]] })).toBe(true);
   });
 });

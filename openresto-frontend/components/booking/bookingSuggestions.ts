@@ -2,9 +2,10 @@ import { formatTimeMinutes, MINUTES_PER_DAY, parseTimeMinutes } from "@/utils/cl
 import { getNowInTimezone } from "@/utils/date";
 import {
   getHoursForDate,
-  getLastBookingForDate,
+  getPeriodsForDate,
   isOpenOnDate,
-  HoursSource,
+  type HoursSource,
+  type ServicePeriod,
 } from "@/utils/openingHours";
 import { isWalkInOnlyOnDate, type WalkInSource } from "@/utils/walkIn";
 
@@ -15,7 +16,7 @@ function addDays(dateStr: string, n: number): string {
 }
 
 /**
- * The latest useful start on `dateStr`, in minutes from `dateStr`'s midnight: the day's last
+ * The latest useful start in a period, in minutes from midnight on the day it opens: its last
  * booking time when it has one, otherwise 15 minutes before close (21:45 for a 22:00 close).
  * After-midnight booking times are offset by 24 hours so they stay ordered relative to
  * the opening time.
@@ -24,10 +25,8 @@ function addDays(dateStr: string, n: number): string {
  * — pins that a last booking time replaces the before-close margin and that overnight services
  * extend past midnight.
  */
-export function latestStartMinutes(restaurant: HoursSource, dateStr: string): number {
-  const { open, close } = getHoursForDate(restaurant, dateStr);
+export function latestStartMinutes({ open, close, lastBooking }: ServicePeriod): number {
   const opening = parseTimeMinutes(open);
-  const lastBooking = getLastBookingForDate(restaurant, dateStr);
   if (lastBooking) {
     const cutoff = parseTimeMinutes(lastBooking);
     return cutoff < opening ? cutoff + MINUTES_PER_DAY : cutoff;
@@ -65,17 +64,13 @@ export function suggestNextBooking(
   for (let day = 0; day <= ahead; day++) {
     const date = addDays(now.dateStr, day);
     if (!isOpenOnDate(restaurant, date) || isWalkInOnlyOnDate(restaurant, date)) continue;
-    const { open } = getHoursForDate(restaurant, date);
-    const [openHour, openMinute] = open.split(":").map(Number);
-    const opening = openHour * 60 + openMinute;
-    const earliest = Math.max(opening, startMinute + notice + 1 - day * 1440);
-    const index = Math.max(0, Math.ceil((earliest - opening) / interval));
-    const slot = opening + index * interval;
-    if (slot <= latestStartMinutes(restaurant, date)) {
-      return {
-        date,
-        time: formatTimeMinutes(slot),
-      };
+    for (const period of getPeriodsForDate(restaurant, date)) {
+      const opening = parseTimeMinutes(period.open);
+      const earliest = Math.max(opening, startMinute + notice + 1 - day * MINUTES_PER_DAY);
+      const slot = opening + Math.ceil((earliest - opening) / interval) * interval;
+      if (slot <= latestStartMinutes(period)) {
+        return { date, time: formatTimeMinutes(slot) };
+      }
     }
   }
   return null;
