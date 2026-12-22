@@ -2,8 +2,8 @@
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
 import React from "react";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react-native";
-import { RestaurantInfoForm } from "@/components/admin/settings/RestaurantInfoForm";
+import { configure, render, screen, fireEvent, act, waitFor } from "@testing-library/react-native";
+import { RestaurantInfoForm as TabbedForm } from "@/components/admin/settings/RestaurantInfoForm";
 import * as restaurantsApi from "@/api/restaurants";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 
@@ -100,6 +100,15 @@ const flushAutosave = async () => {
     await new Promise((resolve) => setTimeout(resolve, 900));
   });
 };
+
+// These tests are about the fields and what they save, whichever tab holds them; which panel is
+// showing is LocationTabs.test.tsx's subject.
+configure({ defaultIncludeHiddenElements: true });
+
+type FormProps = React.ComponentProps<typeof TabbedForm>;
+const RestaurantInfoForm = (props: Omit<FormProps, "tab" | "onSelectTab"> & Partial<FormProps>) => (
+  <TabbedForm tab="details" onSelectTab={jest.fn()} {...props} />
+);
 
 describe("RestaurantInfoForm", () => {
   const onSaved = jest.fn();
@@ -730,6 +739,7 @@ describe("RestaurantInfoForm", () => {
   it("withholds the save and says why when the hours move past the last booking time", async () => {
     render(
       <RestaurantInfoForm
+        tab="hours"
         restaurant={{ ...mockRestaurant, lastBookingTime: "21:00" }}
         onSaved={onSaved}
       />
@@ -748,6 +758,7 @@ describe("RestaurantInfoForm", () => {
     const cutoffWeek = customWeek.map((h) => (h.day === 1 ? { ...h, lastBooking: "21:00" } : h));
     render(
       <RestaurantInfoForm
+        tab="hours"
         restaurant={{ ...mockRestaurant, openHours: cutoffWeek }}
         onSaved={onSaved}
       />
@@ -936,6 +947,7 @@ describe("RestaurantInfoForm", () => {
   it("holds the save while two rules start at the same party size", async () => {
     render(
       <RestaurantInfoForm
+        tab="bookings"
         restaurant={{
           ...mockRestaurant,
           turnTimes: [

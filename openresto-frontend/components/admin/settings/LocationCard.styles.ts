@@ -2,24 +2,6 @@ import { StyleSheet } from "react-native";
 import { theme } from "@/theme/theme";
 
 export const styles = StyleSheet.create({
-  statChip: {
-    borderWidth: 1,
-    borderRadius: theme.borderRadius.lg,
-    paddingHorizontal: 14,
-    paddingVertical: theme.spacing.sm,
-    minWidth: 72,
-    alignItems: "flex-start",
-  },
-  statValue: {
-    fontSize: 20,
-    fontWeight: "600",
-    letterSpacing: -0.5,
-    lineHeight: 24,
-    marginBottom: 3,
-  },
-  statLabel: { fontSize: 11, textTransform: "uppercase", letterSpacing: 0.7 },
-  statsRow: { flexDirection: "row", gap: theme.spacing.xxs },
-
   imageRow: {
     flexDirection: "row",
     gap: theme.spacing.lg,

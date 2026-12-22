@@ -1245,12 +1245,12 @@
       "pauseButton": {
         "resumeLabel": "Reprendre les réservations de {{name}}",
         "pauseLabel": "Suspendre la prochaine heure de réservations à {{name}}",
-        "resumeUntil": "Reprendre les nouvelles réservations maintenant (suspendues jusqu'à {{time}})",
-        "pauseFor60": "Suspendre les nouvelles réservations pendant les 60 prochaines minutes",
-        "pauseRestOfToday": "Suspendre les nouvelles réservations pour le reste de la journée",
+        "pauseFor60": "Suspendre 60 min",
+        "pauseRestOfToday": "Suspendre pour le reste de la journée",
         "pauseRestOfTodayLabel": "Suspendre les réservations à {{name}} pour le reste de la journée",
         "noServiceLeft": "Plus aucun service à suspendre aujourd'hui.",
-        "pauseFailed": "Impossible de suspendre les réservations. Veuillez réessayer."
+        "pauseFailed": "Impossible de suspendre les réservations. Veuillez réessayer.",
+        "resume": "Reprendre maintenant"
       },
       "extendButton": {
         "a11yLabel": "Prolonger toutes les réservations actives de {{name}} d'une heure",
@@ -1335,6 +1335,20 @@
         "guestCount_other": "{{count}} convives",
         "openLabel": "Ouvrir",
         "openBookingLabel": "Ouvrir la réservation {{ref}}"
+      },
+      "tabs": {
+        "label": "Paramètres de l'établissement",
+        "details": "Informations",
+        "hours": "Horaires",
+        "bookings": "Réservations",
+        "tables": "Tables",
+        "needsAttentionLabel": "{{tab}}, à corriger",
+        "blockedElsewhere": "Onglet {{tab}} : {{reason}}"
+      },
+      "serviceBar": {
+        "title": "Nouvelles réservations",
+        "notPaused": "Non suspendues",
+        "pausedUntil": "Suspendues jusqu'à {{time}}"
       }
     },
     "login": {
@@ -1784,14 +1798,11 @@
         "imageRemoved": "Image supprimée.",
         "imageRemoveFailed": "Échec de la suppression de l'image.",
         "noSectionsSubtitle": "Aucune section pour l'instant",
-        "sectionsSubtitle": "{{sections}} · {{tables}}",
+        "sectionsSubtitle": "{{sections}} · {{tables}} · {{seats}}",
         "sectionsCount_one": "{{count}} section",
         "sectionsCount_other": "{{count}} sections",
         "tablesCount_one": "{{count}} table",
         "tablesCount_other": "{{count}} tables",
-        "sectionsStat": "Sections",
-        "tablesStat": "Tables",
-        "seatsStat": "Places",
         "imageTitle": "Image du lieu",
         "imageSet": "Image définie",
         "noImageSet": "Aucune image définie",
@@ -2081,7 +2092,7 @@
         "menuLinkSet": "Lien défini",
         "menuNotSet": "Non défini",
         "contactUsesBrandWide": "Utilise les coordonnées globales de la marque",
-        "bookingSubtitle": "{{timezone}} · réservations de {{duration}}",
+        "bookingSubtitle": "Réservations de {{duration}} · un départ toutes les {{interval}}",
         "basicInfoTitle": "Informations de base",
         "nameLabel": "Nom du restaurant",
         "namePlaceholder": "Nom du restaurant",
@@ -2106,10 +2117,8 @@
         "emailPlaceholder": "p. ex. bookings@example.com",
         "contactHint": "Affiché aux clients qui doivent organiser une réservation directement (ex. grand groupe). Laissez vide pour utiliser les coordonnées globales de la marque depuis les Paramètres.",
         "bookingSettingsTitle": "Paramètres de réservation",
-        "tablesGroupTitle": "Tables et références",
         "onlineGroupHint": "S'appliquent aux clients qui réservent en ligne. Les réservations de l'équipe et la liste d'attente ne sont pas limitées.",
         "onlineGroupTitle": "Limites des réservations en ligne",
-        "timingGroupTitle": "Horaires",
         "timezoneLabel": "Fuseau horaire",
         "timezoneHint": "Les clients dans un autre fuseau horaire voient une note sur la page de réservation.",
         "durationLabel": "Durée de réservation par défaut",
@@ -2154,7 +2163,9 @@
         "onlinePartyHint": "Les groupes hors de cette plage sont invités à vous contacter.",
         "blockedInvalidHorizon": "Les jours à l'avance doivent être un nombre entier de 0 à 365.",
         "blockedInvalidNotice": "Le préavis minimum doit être un nombre entier de minutes de 1 à 10080.",
-        "blockedInvalidPartyRange": "La taille des groupes en ligne doit aller d'au moins 1 à au plus 50, le plus petit en premier."
+        "blockedInvalidPartyRange": "La taille des groupes en ligne doit aller d'au moins 1 à au plus 50, le plus petit en premier.",
+        "tableAssignmentTitle": "Attribution des tables",
+        "tableAssignmentSubtitle": "Comment une table est attribuée aux réservations en ligne"
       },
       "accountRoute": {
         "title": "Compte",

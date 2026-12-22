@@ -1245,12 +1245,12 @@
       "pauseButton": {
         "resumeLabel": "Reserveringen hervatten voor {{name}}",
         "pauseLabel": "Reserveringen voor het komende uur pauzeren bij {{name}}",
-        "resumeUntil": "Nieuwe reserveringen nu hervatten (gepauzeerd tot {{time}})",
-        "pauseFor60": "Nieuwe reserveringen 60 min pauzeren",
-        "pauseRestOfToday": "Nieuwe reserveringen voor de rest van vandaag pauzeren",
+        "pauseFor60": "60 min pauzeren",
+        "pauseRestOfToday": "Rest van vandaag pauzeren",
         "pauseRestOfTodayLabel": "Reserveringen bij {{name}} voor de rest van vandaag pauzeren",
         "noServiceLeft": "Vandaag geen resterende service om te pauzeren.",
-        "pauseFailed": "Reserveringen konden niet worden gepauzeerd. Probeer het opnieuw."
+        "pauseFailed": "Reserveringen konden niet worden gepauzeerd. Probeer het opnieuw.",
+        "resume": "Nu hervatten"
       },
       "extendButton": {
         "a11yLabel": "Alle actieve reserveringen bij {{name}} met een uur verlengen",
@@ -1335,6 +1335,20 @@
         "guestCount_other": "{{count}} gasten",
         "openLabel": "Openen",
         "openBookingLabel": "Reservering {{ref}} openen"
+      },
+      "tabs": {
+        "label": "Locatie-instellingen",
+        "details": "Gegevens",
+        "hours": "Openingstijden",
+        "bookings": "Reserveringen",
+        "tables": "Tafels",
+        "needsAttentionLabel": "{{tab}}, vraagt aandacht",
+        "blockedElsewhere": "Tabblad {{tab}}: {{reason}}"
+      },
+      "serviceBar": {
+        "title": "Nieuwe reserveringen",
+        "notPaused": "Niet gepauzeerd",
+        "pausedUntil": "Gepauzeerd tot {{time}}"
       }
     },
     "login": {
@@ -1784,14 +1798,11 @@
         "imageRemoved": "Afbeelding verwijderd.",
         "imageRemoveFailed": "Afbeelding verwijderen mislukt.",
         "noSectionsSubtitle": "Nog geen ruimtes",
-        "sectionsSubtitle": "{{sections}} · {{tables}}",
+        "sectionsSubtitle": "{{sections}} · {{tables}} · {{seats}}",
         "sectionsCount_one": "{{count}} ruimte",
         "sectionsCount_other": "{{count}} ruimtes",
         "tablesCount_one": "{{count}} tafel",
         "tablesCount_other": "{{count}} tafels",
-        "sectionsStat": "Ruimtes",
-        "tablesStat": "Tafels",
-        "seatsStat": "Zitplaatsen",
         "imageTitle": "Locatieafbeelding",
         "imageSet": "Afbeelding ingesteld",
         "noImageSet": "Geen afbeelding ingesteld",
@@ -2081,7 +2092,7 @@
         "menuLinkSet": "Link ingesteld",
         "menuNotSet": "Niet ingesteld",
         "contactUsesBrandWide": "Gebruikt algemene contactgegevens",
-        "bookingSubtitle": "{{timezone}} · reserveringsduur {{duration}}",
+        "bookingSubtitle": "Reserveringsduur {{duration}} · start elke {{interval}}",
         "basicInfoTitle": "Basisgegevens",
         "nameLabel": "Naam restaurant",
         "namePlaceholder": "Naam restaurant",
@@ -2106,10 +2117,8 @@
         "emailPlaceholder": "Bijv. bookings@example.com",
         "contactHint": "Zichtbaar voor gasten die rechtstreeks moeten reserveren (bijv. grote groepen). Laat leeg om de algemene contactgegevens uit Instellingen te gebruiken.",
         "bookingSettingsTitle": "Reserveringsinstellingen",
-        "tablesGroupTitle": "Tafels & referenties",
         "onlineGroupHint": "Geldt voor online reserveringen door gasten. Medewerkers en de wachtlijst zijn niet beperkt.",
         "onlineGroupTitle": "Limieten online reserveren",
-        "timingGroupTitle": "Tijdinstellingen",
         "timezoneLabel": "Tijdzone",
         "timezoneHint": "Gasten in een andere tijdzone zien een melding op de reserveringspagina.",
         "durationLabel": "Standaard reserveringsduur",
@@ -2154,7 +2163,9 @@
         "onlinePartyHint": "Groepen buiten dit bereik wordt gevraagd contact op te nemen.",
         "blockedInvalidHorizon": "Aantal dagen vooruit moet een geheel getal van 0 t/m 365 zijn.",
         "blockedInvalidNotice": "Minimale voorbereidingstijd moet een geheel aantal minuten van 1 t/m 10080 zijn.",
-        "blockedInvalidPartyRange": "Online groepsgrootte moet tussen 1 en 50 liggen, met het minimum eerst."
+        "blockedInvalidPartyRange": "Online groepsgrootte moet tussen 1 en 50 liggen, met het minimum eerst.",
+        "tableAssignmentTitle": "Tafeltoewijzing",
+        "tableAssignmentSubtitle": "Hoe online reserveringen een tafel krijgen"
       },
       "accountRoute": {
         "title": "Account",

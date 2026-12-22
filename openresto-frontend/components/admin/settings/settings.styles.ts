@@ -43,10 +43,6 @@ export const styles = StyleSheet.create({
   asideStack: { gap: theme.spacing.lg },
   splitForm: { flex: 1, minWidth: 0 },
   splitAside: { width: 500, flexShrink: 0 },
-  // The pair of location-wide bulk actions (pause bookings, extend bookings) under the page
-  // header: two equal columns rather than a right-aligned cluster, because neither is secondary.
-  bulkActions: { flexDirection: "row", gap: theme.spacing.sm },
-  bulkAction: { flex: 1 },
   sectionHeading: {
     ...theme.typography.labelSmall,
     letterSpacing: 0.8,

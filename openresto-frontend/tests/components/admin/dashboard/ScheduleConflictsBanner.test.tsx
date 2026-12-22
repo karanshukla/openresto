@@ -40,7 +40,7 @@ describe("ScheduleConflictsBanner", () => {
 
     expect(mockPush).toHaveBeenCalledWith({
       pathname: "/admin/locations",
-      params: { location: "7" },
+      params: { location: "7", tab: "hours" },
     });
   });
 
@@ -49,7 +49,10 @@ describe("ScheduleConflictsBanner", () => {
 
     fireEvent.press(screen.getByTestId("dashboard-schedule-conflicts"));
 
-    expect(mockPush).toHaveBeenCalledWith("/admin/locations");
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: "/admin/locations",
+      params: { tab: "hours" },
+    });
   });
 
   it("treats a negative count as nothing to report", () => {

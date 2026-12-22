@@ -2,6 +2,8 @@ import { Platform, StyleSheet } from "react-native";
 import { theme } from "@/theme/theme";
 
 export const styles = StyleSheet.create({
+  panel: { gap: theme.spacing.lg },
+  panelHidden: { display: "none" },
   field: { gap: theme.spacing.xxs },
   fieldHint: { fontSize: 12, lineHeight: 16 },
   descriptionInput: { height: 96, paddingTop: theme.spacing.xsm, paddingBottom: theme.spacing.xsm },
@@ -25,16 +27,12 @@ export const styles = StyleSheet.create({
   },
   menuMsg: { fontSize: 12 },
 
-  // The booking settings are a few titled groups of fields rather than one wrapped run: the
-  // groups are what give nine near-identical dropdowns and number fields any hierarchy.
   fieldGroup: { gap: theme.spacing.xsm },
   fieldGroupDivided: {
     borderTopWidth: 1,
     marginTop: theme.spacing.xs,
     paddingTop: theme.spacing.lg,
   },
-  fieldGroupHeader: { gap: 2 },
-  fieldGroupTitle: { fontSize: 13, fontWeight: "600", lineHeight: 18 },
   // Capped at two columns (2 × gridField.maxWidth + the gap): a wide admin window used to lay
   // the fields four across, each with a hint wrapped under it, which read as a wall of text.
   // flexBasis is what stops a third column from fitting before the cap is reached.

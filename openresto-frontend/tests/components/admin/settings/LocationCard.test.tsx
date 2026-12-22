@@ -38,9 +38,23 @@ jest.mock("@/hooks/use-persisted-state", () => ({
 }));
 
 jest.mock("@/components/admin/settings/RestaurantInfoForm", () => ({
-  RestaurantInfoForm: ({ restaurant }: { restaurant: { name: string } }) => {
-    const { Text } = require("react-native");
-    return <Text testID="restaurant-info-form">{restaurant.name}</Text>;
+  RestaurantInfoForm: ({
+    restaurant,
+    imageCard,
+    sectionsCard,
+  }: {
+    restaurant: { name: string };
+    imageCard: React.ReactNode;
+    sectionsCard: React.ReactNode;
+  }) => {
+    const { Text, View } = require("react-native");
+    return (
+      <View>
+        <Text testID="restaurant-info-form">{restaurant.name}</Text>
+        {imageCard}
+        {sectionsCard}
+      </View>
+    );
   },
 }));
 
@@ -179,7 +193,8 @@ const baseProps = {
   isDark: false,
   borderColor: "#ddd",
   mutedColor: "#888",
-  cardBg: "#fff",
+  tab: "details" as const,
+  onSelectTab: jest.fn(),
 };
 
 describe("LocationCard", () => {
@@ -192,11 +207,9 @@ describe("LocationCard", () => {
     expect(screen.getAllByText("Test Restaurant").length).toBeGreaterThan(0);
   });
 
-  it("shows section and table counts as stats", () => {
+  it("sums up sections, tables and seats under the card title", () => {
     render(<LocationCard {...baseProps} />);
-    expect(screen.getByText("Sections")).toBeTruthy();
-    expect(screen.getByText("Tables")).toBeTruthy();
-    expect(screen.getByText("Seats")).toBeTruthy();
+    expect(screen.getByText("2 sections · 2 tables · 6 seats")).toBeTruthy();
   });
 
   it("renders RestaurantInfoForm", () => {

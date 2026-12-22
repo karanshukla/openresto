@@ -28,7 +28,7 @@ jest.mock("@/api/admin", () => ({
   PAUSE_REST_OF_TODAY: "endOfService",
 }));
 const mockPush = jest.fn();
-const mockSearchParams: { location?: string } = {};
+const mockSearchParams: { location?: string; tab?: string } = {};
 jest.mock("expo-router", () => ({
   Stack: { Screen: () => null },
   useRouter: () => ({ push: mockPush }),
@@ -51,13 +51,19 @@ jest.mock("@/components/admin/bookings/BookingDetailPopup", () => ({
 }));
 
 jest.mock("@/components/admin/settings/LocationCard", () => ({
-  LocationCard: ({ onSaved }: any) => {
+  LocationCard: ({ onSaved, tab, onSelectTab, scheduleNotice, archiveCard }: any) => {
     const { View, Pressable, Text } = require("react-native");
     return (
       <View>
         <Pressable testID="trigger-save" onPress={() => onSaved?.({ name: "Patched Name" })}>
           <Text>Save</Text>
         </Pressable>
+        <Text testID="current-tab">{tab}</Text>
+        <Pressable testID="pick-tables-tab" onPress={() => onSelectTab("tables")}>
+          <Text>Tables</Text>
+        </Pressable>
+        {scheduleNotice}
+        {archiveCard}
       </View>
     );
   },
@@ -213,9 +219,7 @@ describe("AdminLocationsScreen", () => {
 
   it("renders booking action buttons when a location is selected", async () => {
     renderScreen();
-    await waitFor(() =>
-      expect(screen.getByText("Pause New Bookings for the next 60m")).toBeTruthy()
-    );
+    await waitFor(() => expect(screen.getByText("Pause for 60m")).toBeTruthy());
     expect(screen.getByText("Extend 2 active Bookings by 60m")).toBeTruthy();
   });
 
@@ -236,16 +240,14 @@ describe("AdminLocationsScreen", () => {
       { id: 1, name: "Resto 1", bookingsPausedUntil: futureDate },
     ]);
     renderScreen();
-    await waitFor(() => expect(screen.getByText(/Resume New Bookings now/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
   });
 
-  it("pauses bookings when Pause New Bookings for the next 60m is pressed", async () => {
+  it("pauses bookings when Pause for 60m is pressed", async () => {
     renderScreen();
-    await waitFor(() =>
-      expect(screen.getByText("Pause New Bookings for the next 60m")).toBeTruthy()
-    );
+    await waitFor(() => expect(screen.getByText("Pause for 60m")).toBeTruthy());
     await act(async () => {
-      fireEvent.press(screen.getByText("Pause New Bookings for the next 60m"));
+      fireEvent.press(screen.getByText("Pause for 60m"));
     });
     expect(pauseRestaurantBookings).toHaveBeenCalledWith(1, 60);
   });
@@ -256,14 +258,13 @@ describe("AdminLocationsScreen", () => {
       bookingsPausedUntil: new Date(Date.now() + 5 * 60 * 60 * 1000).toISOString(),
     });
     renderScreen();
-    await waitFor(() =>
-      expect(screen.getByText("Pause New Bookings for the rest of today")).toBeTruthy()
-    );
+    await waitFor(() => expect(screen.getByText("Pause for the rest of today")).toBeTruthy());
     await act(async () => {
-      fireEvent.press(screen.getByText("Pause New Bookings for the rest of today"));
+      fireEvent.press(screen.getByText("Pause for the rest of today"));
     });
     expect(pauseRestaurantBookings).toHaveBeenCalledWith(1, "endOfService");
-    await waitFor(() => expect(screen.getByText(/Resume New Bookings now/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
+    expect(screen.getByTestId("service-status")).toHaveTextContent(/^Paused until /);
   });
 
   it("says so when nothing of today is left to pause", async () => {
@@ -272,18 +273,16 @@ describe("AdminLocationsScreen", () => {
       code: "restaurant.no_service_left_today",
     });
     renderScreen();
-    await waitFor(() =>
-      expect(screen.getByText("Pause New Bookings for the rest of today")).toBeTruthy()
-    );
+    await waitFor(() => expect(screen.getByText("Pause for the rest of today")).toBeTruthy());
     await act(async () => {
-      fireEvent.press(screen.getByText("Pause New Bookings for the rest of today"));
+      fireEvent.press(screen.getByText("Pause for the rest of today"));
     });
     await waitFor(() =>
       expect(screen.getByTestId("pause-error").props.children).toBe(
         "No service left today to pause."
       )
     );
-    expect(screen.getByText("Pause New Bookings for the rest of today")).toBeTruthy();
+    expect(screen.getByText("Pause for the rest of today")).toBeTruthy();
   });
 
   it("resumes bookings when Resume button is pressed", async () => {
@@ -292,9 +291,9 @@ describe("AdminLocationsScreen", () => {
       { id: 1, name: "Resto 1", bookingsPausedUntil: futureDate },
     ]);
     renderScreen();
-    await waitFor(() => expect(screen.getByText(/Resume New Bookings now/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText("Resume now")).toBeTruthy());
     await act(async () => {
-      fireEvent.press(screen.getByText(/Resume New Bookings now/));
+      fireEvent.press(screen.getByText("Resume now"));
     });
     expect(unpauseRestaurantBookings).toHaveBeenCalledWith(1);
   });
@@ -598,6 +597,7 @@ describe("AdminLocationsScreen selected-location persistence", () => {
     Object.defineProperty(Platform, "OS", { value: "web", configurable: true });
     localStorage.clear();
     delete mockSearchParams.location;
+    delete mockSearchParams.tab;
     (fetchRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
     (adminGetRestaurants as jest.Mock).mockResolvedValue(twoRestaurants);
     (pauseRestaurantBookings as jest.Mock).mockResolvedValue(true);
@@ -649,6 +649,31 @@ describe("AdminLocationsScreen selected-location persistence", () => {
     await waitFor(() =>
       expect(JSON.parse(localStorage.getItem("locations:selectedId") as string)).toBe(2)
     );
+  });
+
+  it("opens on the tab last used, and remembers a new choice", async () => {
+    localStorage.setItem("locations:tab", JSON.stringify("hours"));
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId("current-tab")).toHaveTextContent("hours"));
+
+    fireEvent.press(screen.getByTestId("pick-tables-tab"));
+
+    expect(screen.getByTestId("current-tab")).toHaveTextContent("tables");
+    expect(JSON.parse(localStorage.getItem("locations:tab") as string)).toBe("tables");
+  });
+
+  it("opens on the tab the link named, over the one it remembered", async () => {
+    localStorage.setItem("locations:tab", JSON.stringify("tables"));
+    mockSearchParams.tab = "hours";
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId("current-tab")).toHaveTextContent("hours"));
+  });
+
+  it("falls back to Details when neither names a tab that exists", async () => {
+    localStorage.setItem("locations:tab", JSON.stringify("retired"));
+    mockSearchParams.tab = "nonsense";
+    renderScreen();
+    await waitFor(() => expect(screen.getByTestId("current-tab")).toHaveTextContent("details"));
   });
 
   it("keeps an archived location selectable from the one pill row", async () => {

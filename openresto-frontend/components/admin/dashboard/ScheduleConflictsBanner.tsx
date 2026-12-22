@@ -18,8 +18,8 @@ import { styles } from "./ScheduleConflictsBanner.styles";
  * Renders nothing at zero: an all-clear shown every day trains the eye to skip the row this
  * needs to be noticed in.
  *
- * The link carries the location, because the locations screen remembers the last one selected and
- * would otherwise open on a location with nothing wrong with it — a control that lands you
+ * The link carries the location and the tab, because the locations screen remembers the last of
+ * each and would otherwise open on one with nothing wrong with it — a control that lands you
  * somewhere reporting an all-clear reads as a broken count rather than a wrong destination.
  *
  * @see [ScheduleConflictsBanner.test.tsx](../../../tests/components/admin/dashboard/ScheduleConflictsBanner.test.tsx)
@@ -41,8 +41,8 @@ export function ScheduleConflictsBanner({
 
   const target: Href =
     locationIds.length > 0
-      ? { pathname: "/admin/locations", params: { location: String(locationIds[0]) } }
-      : "/admin/locations";
+      ? { pathname: "/admin/locations", params: { location: String(locationIds[0]), tab: "hours" } }
+      : { pathname: "/admin/locations", params: { tab: "hours" } };
 
   return (
     <Pressable
