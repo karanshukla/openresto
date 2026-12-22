@@ -320,10 +320,12 @@ describe("ServiceView", () => {
 
 describe("ServiceView on the location's today", () => {
   /** Today in the location's zone, which is the only day the floor has a "now" to follow. */
-  const today = new Date().toISOString().slice(0, 10);
+  const today = "2026-08-24";
+  // Midday, so a party seated a quarter hour ago was seated on the same day.
+  const now = new Date(`${today}T12:00:00Z`);
 
   function bookingToday(id: number, minutesFromNow: number, minutes: number, tableId = 101) {
-    const start = new Date(Date.now() + minutesFromNow * 60000);
+    const start = new Date(now.getTime() + minutesFromNow * 60000);
     return {
       id,
       tableId,
@@ -343,7 +345,13 @@ describe("ServiceView on the location's today", () => {
     bookings: [bookingToday(20, -15, 90)] as never,
   };
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.useFakeTimers();
+    jest.setSystemTime(now);
+  });
+
+  afterEach(() => jest.useRealTimers());
 
   it("follows the clock, so a party seated a quarter hour ago reads as seated", () => {
     render(<ServiceView {...liveProps} />);
