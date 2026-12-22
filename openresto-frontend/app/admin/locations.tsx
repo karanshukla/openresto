@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, ScrollView, View, Platform } from "react-native";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
@@ -20,7 +20,8 @@ import { useCan } from "@/context/AuthContext";
 import { LocationCard } from "@/components/admin/settings/LocationCard";
 import { LOCATION_TABS } from "@/components/admin/settings/locationTabs";
 import { AddLocationForm } from "@/components/admin/locations/AddLocationForm";
-import { LocationServiceBar } from "@/components/admin/locations/LocationServiceBar";
+import { ServiceControls, type ServiceNotice } from "@/components/admin/service/ServiceControls";
+import { UndoBar } from "@/components/admin/tonight/UndoBar";
 import { LocationPills } from "@/components/admin/locations/LocationPills";
 import { ArchiveLocationRow } from "@/components/admin/locations/ArchiveLocationRow";
 import { ArchivedLocationPanel } from "@/components/admin/locations/ArchivedLocationPanel";
@@ -66,6 +67,7 @@ export default function AdminLocationsScreen() {
   // every committed patch is what makes the schedule-conflict panel reflect the edit just made.
   const [scheduleRevision, setScheduleRevision] = useState(0);
   const [conflictBookingId, setConflictBookingId] = useState<number | null>(null);
+  const [serviceNotice, setServiceNotice] = useState<ServiceNotice | null>(null);
   const [dragSpacerHeight, setDragSpacerHeight] = useState(0);
 
   const { colors, isDark, primaryColor } = useAppTheme();
@@ -120,6 +122,8 @@ export default function AdminLocationsScreen() {
     ? null
     : (restaurants.find((r) => r.id === selectedId) ?? null);
   const archivedCount = allRestaurants.filter((r) => r.isArchived).length;
+
+  const dismissServiceNotice = useCallback(() => setServiceNotice(null), []);
 
   const selectAndRemember = (id: number | null) => {
     setSelectedId(id);
@@ -243,11 +247,17 @@ export default function AdminLocationsScreen() {
         )}
 
         {selectedRestaurant && selectedSummary && (
-          <LocationServiceBar
-            key={selectedSummary.id}
-            location={selectedSummary}
-            onPausedUntilChange={(until) => setPausedUntil(selectedSummary.id, until)}
-          />
+          <View
+            style={[styles.secCard, styles.serviceCard, { backgroundColor: cardBg, borderColor }]}
+          >
+            <ServiceControls
+              key={selectedSummary.id}
+              location={selectedSummary}
+              heading={t("admin.service.cardTitle")}
+              onPausedUntilChange={(until) => setPausedUntil(selectedSummary.id, until)}
+              onNotice={setServiceNotice}
+            />
+          </View>
         )}
 
         {allRestaurants.length === 0 ? (
@@ -340,6 +350,13 @@ export default function AdminLocationsScreen() {
         ) : null}
         <View style={{ height: dragSpacerHeight }} />
       </ScrollView>
+      {serviceNotice && (
+        <UndoBar
+          message={serviceNotice.message}
+          onUndo={serviceNotice.undo}
+          onDismiss={dismissServiceNotice}
+        />
+      )}
       <BookingDetailPopup
         bookingId={conflictBookingId}
         onClose={() => setConflictBookingId(null)}

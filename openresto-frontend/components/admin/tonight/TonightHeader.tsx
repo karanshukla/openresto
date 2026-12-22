@@ -15,6 +15,7 @@ export function TonightHeader({
   hasData,
   counts,
   waitingCount,
+  controls,
   error,
   isDark,
   primaryColor,
@@ -28,6 +29,8 @@ export function TonightHeader({
   hasData: boolean;
   counts: { free: number; seated: number; overdue: number };
   waitingCount: number;
+  /** Pause and extend for the location on screen. */
+  controls?: React.ReactNode;
   error: string | null;
   isDark: boolean;
   primaryColor: string;
@@ -73,11 +76,14 @@ export function TonightHeader({
         />
       )}
       {hasData && (
-        <View style={styles.summary}>
-          {summaryChip("free", counts.free, toneText("free"))}
-          {summaryChip("seated", counts.seated, toneText("seated"))}
-          {counts.overdue > 0 && summaryChip("overdue", counts.overdue, toneText("overdue"))}
-          {summaryChip("waiting", waitingCount, primaryColor)}
+        <View style={styles.summaryRow}>
+          <View style={styles.summary}>
+            {summaryChip("free", counts.free, toneText("free"))}
+            {summaryChip("seated", counts.seated, toneText("seated"))}
+            {counts.overdue > 0 && summaryChip("overdue", counts.overdue, toneText("overdue"))}
+            {summaryChip("waiting", waitingCount, primaryColor)}
+          </View>
+          {controls}
         </View>
       )}
       {error && (

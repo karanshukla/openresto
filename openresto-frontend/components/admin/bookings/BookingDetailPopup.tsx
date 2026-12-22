@@ -34,6 +34,7 @@ import { bookingDetailStyles as styles } from "./booking-detail.styles";
 import { BookingDetailsCard } from "./BookingDetailsCard";
 import { BookingDetailHeader } from "./BookingDetailHeader";
 import { EditBookingForm } from "./EditBookingForm";
+import { fmtTimeInZone } from "@/utils/formatters";
 import { ExtendBookingActions } from "./ExtendBookingActions";
 import { BookingStatusActions } from "./BookingStatusActions";
 import { BookingPaymentActions } from "./BookingPaymentActions";
@@ -68,6 +69,7 @@ export function BookingDetailPopup({
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [extending, setExtending] = useState(false);
+  const [runsInto, setRunsInto] = useState<string | null>(null);
   const [settingStatus, setSettingStatus] = useState(false);
   const [settlingPayment, setSettlingPayment] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -152,6 +154,7 @@ export function BookingDetailPopup({
     setDeleting(false);
     setUncancelling(false);
     setExtending(false);
+    setRunsInto(null);
     setSettingStatus(false);
     setErrorMessage(null);
     if (bookingId === null) {
@@ -205,7 +208,8 @@ export function BookingDetailPopup({
     if (!booking) return;
     setExtending(true);
     try {
-      const { endTime } = await adminExtendBooking(booking.id, minutes);
+      const { endTime, nextBookingAt } = await adminExtendBooking(booking.id, minutes);
+      setRunsInto(nextBookingAt ?? null);
       setBooking((prev) => (prev ? { ...prev, endTime } : prev));
       onMutated?.();
     } catch (err) {
@@ -404,6 +408,9 @@ export function BookingDetailPopup({
                             borderColor={borderColor}
                             mutedColor={mutedColor}
                             extending={extending}
+                            nextBookingTime={
+                              runsInto && fmtTimeInZone(runsInto, booking.timezone ?? "UTC")
+                            }
                             onExtend={handleExtend}
                           />
                         </View>

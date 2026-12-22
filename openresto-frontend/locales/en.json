@@ -876,7 +876,8 @@
         "pluginDeliveryUncertain": "Plugin delivery uncertain",
         "pluginDeliveryFailed": "Plugin delivery failed",
         "pluginDeliveryExpired": "Plugin deliveries expired",
-        "pluginAutoPaused": "Auto-paused plugin"
+        "pluginAutoPaused": "Auto-paused plugin",
+        "restaurantUndoExtendBookings": "Undid a booking extension"
       },
       "days": {
         "today": "Today",
@@ -1095,7 +1096,8 @@
           "confirmCharge": "Charge {{amount}} to the guest's card?",
           "confirmRefund": "Refund the {{amount}} deposit?",
           "confirmWaive": "Waive the fee and release the card?"
-        }
+        },
+        "extendOverrun": "Now runs into the {{time}} booking on this table."
       },
       "newBookingModal": {
         "closeFormLabel": "Close the new booking form",
@@ -1107,43 +1109,6 @@
         "overCapacityMessage": "This table only seats {{tableSeats}} but you're booking for {{guests}}. Continue anyway?",
         "bookAnyway": "Book Anyway",
         "createError": "Failed to create booking."
-      },
-      "restaurantAction": {
-        "title": {
-          "extended": "Bookings Extended",
-          "pause": "Pause Bookings",
-          "extend": "Extend Bookings"
-        },
-        "a11y": {
-          "extended": "Bookings extended",
-          "pause": "Pause bookings",
-          "extend": "Extend bookings"
-        },
-        "pauseSubtitle": "Pausing turns away new bookings for the next hour of service. Later times stay bookable.",
-        "extendSubtitle": "Select a restaurant to extend all active bookings by 1 hour.",
-        "extendedSubtitle_one": "The following {{count}} booking has been extended by 1 hour:",
-        "extendedSubtitle_other": "The following {{count}} bookings have been extended by 1 hour:",
-        "loadingRestaurants": "Loading restaurants",
-        "noRestaurants": "No restaurants found.",
-        "pausedBadge": "PAUSED",
-        "resumeLabel": "Resume bookings for {{name}}",
-        "pauseLabel": "Pause bookings for {{name}}",
-        "pausedUntil": "Bookings up to {{time}} are paused",
-        "willPauseUntil": "Will pause bookings up to {{time}}",
-        "activeBookingsCount_one": "{{count}} active booking",
-        "activeBookingsCount_other": "{{count}} active bookings",
-        "extendedFallback": "Extended",
-        "noActiveToExtend": "No active bookings found to extend for {{name}}.",
-        "resumedSuccess": "Bookings for {{name}} have been resumed.",
-        "pausedSuccess": "Bookings for {{name}} up to {{time}} are paused. Later times stay open.",
-        "doneAction": "Done",
-        "durationLabel": "Pause for",
-        "durationHour": "1 hour",
-        "durationRestOfToday": "Rest of today",
-        "pauseSubtitleRestOfToday": "Pausing turns away new bookings until today's service closes. Tomorrow stays bookable.",
-        "willPauseRestOfToday": "Will pause bookings until today's service closes",
-        "noServiceLeft": "{{name}} has no service left today to pause.",
-        "pauseFailed": "Couldn't pause bookings for {{name}}. Please try again."
       },
       "lookup": {
         "placeholder": "Name, email or reference…",
@@ -1157,7 +1122,6 @@
       "nativeTitle": "Admin Dashboard",
       "title": "Dashboard",
       "welcomeSubtitle": "Welcome back. Here is what's happening today.",
-      "successTitle": "Success",
       "metrics": {
         "todayBookings": {
           "label": "Today's Bookings",
@@ -1173,14 +1137,6 @@
         "activeHolds": {
           "label": "Active Holds",
           "sub": "Tables currently being held"
-        },
-        "restaurantStatus": {
-          "label": "Restaurant Status",
-          "active": "Active",
-          "paused": "Paused",
-          "subActive": "All venues are accepting bookings",
-          "subPaused_one": "{{count}} venue is currently paused",
-          "subPaused_other": "{{count}} venues are currently paused"
         }
       },
       "chart": {
@@ -1234,26 +1190,6 @@
       "empty": {
         "title": "No locations yet",
         "subtitle": "Add your first location to start accepting bookings."
-      },
-      "pauseButton": {
-        "resumeLabel": "Resume bookings for {{name}}",
-        "pauseLabel": "Pause the next hour of bookings at {{name}}",
-        "pauseFor60": "Pause for 60m",
-        "pauseRestOfToday": "Pause for the rest of today",
-        "pauseRestOfTodayLabel": "Pause bookings at {{name}} for the rest of today",
-        "noServiceLeft": "No service left today to pause.",
-        "pauseFailed": "Couldn't pause bookings. Please try again.",
-        "resume": "Resume now"
-      },
-      "extendButton": {
-        "a11yLabel": "Extend all active bookings at {{name}} by an hour",
-        "extending": "Extending…",
-        "noActiveToExtend": "No active bookings to extend",
-        "noActive": "No active bookings",
-        "extend_one": "Extend {{count}} active Booking by 60m",
-        "extend_other": "Extend {{count}} active Bookings by 60m",
-        "extended_one": "Extended {{count}} active booking +60m",
-        "extended_other": "Extended {{count}} active bookings +60m"
       },
       "addForm": {
         "namePlaceholder": "Location name (e.g. Downtown, Westside)",
@@ -1337,11 +1273,6 @@
         "tables": "Tables",
         "needsAttentionLabel": "{{tab}}, needs attention",
         "blockedElsewhere": "{{tab}} tab: {{reason}}"
-      },
-      "serviceBar": {
-        "title": "New bookings",
-        "notPaused": "Not paused",
-        "pausedUntil": "Paused until {{time}}"
       }
     },
     "login": {
@@ -2632,6 +2563,55 @@
       "removeTitle": "Remove Party",
       "removeConfirm": "Remove {{name}} from the waitlist?",
       "loadFailed": "Couldn't load the waitlist."
+    },
+    "service": {
+      "cardTitle": "Service now",
+      "noneInProgress": "No bookings in progress",
+      "inProgress_one": "{{count}} booking in progress",
+      "inProgress_other": "{{count}} bookings in progress",
+      "pause": {
+        "title": "Pause new bookings",
+        "until": "Paused until {{time}}",
+        "hour": "1 hour",
+        "hourLabel": "Pause bookings at {{name}} for 1 hour",
+        "restOfToday": "Rest of today",
+        "restOfTodayLabel": "Pause bookings at {{name}} for the rest of today",
+        "addHour": "+1 hour",
+        "addHourLabel": "Pause bookings at {{name}} for 1 more hour",
+        "resume": "Resume",
+        "resumeLabel": "Resume bookings at {{name}}",
+        "short": "Pause"
+      },
+      "extend": {
+        "title": "Extend bookings in progress",
+        "halfHour": "+30 min",
+        "halfHourLabel": "Extend bookings in progress at {{name}} by 30 minutes",
+        "hour": "+1 hour",
+        "hourLabel": "Extend bookings in progress at {{name}} by 1 hour",
+        "short": "Extend"
+      },
+      "done": {
+        "paused": "{{name}}: bookings paused until {{time}}",
+        "resumed": "{{name}}: taking bookings again",
+        "nothingToExtend": "{{name}}: no bookings were extended",
+        "partlyUndone": "Undone for {{restored}} of {{total}} bookings. The others have changed since.",
+        "extended_one": "{{name}}: {{count}} booking extended by {{minutes}} min",
+        "extended_other": "{{name}}: {{count}} bookings extended by {{minutes}} min"
+      },
+      "error": {
+        "pause": "Couldn't pause bookings. Please try again.",
+        "noServiceLeft": "No service left today to pause.",
+        "resume": "Couldn't resume bookings. Please try again.",
+        "extend": "Couldn't extend bookings. Please try again.",
+        "undo": "Couldn't undo that. Please try again."
+      },
+      "outcome": {
+        "overruns": "Now running into the next booking: {{tables}}",
+        "table": "{{table}} ({{time}})",
+        "unnamedTable": "Unnamed table",
+        "skipped_one": "{{count}} booking is at the 24-hour limit and was not extended.",
+        "skipped_other": "{{count}} bookings are at the 24-hour limit and were not extended."
+      }
     }
   }
 }

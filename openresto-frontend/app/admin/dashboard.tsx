@@ -1,6 +1,6 @@
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ActivityIndicator,
@@ -14,13 +14,12 @@ import { useRouter, Stack } from "expo-router";
 import { getAdminDashboardStats, AdminDashboardStats, BookingSummaryDto } from "@/api/admin";
 import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPopup";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { theme } from "@/theme/theme";
-import RestaurantActionModal from "@/components/admin/bookings/RestaurantActionModal";
-import AlertModal from "@/components/common/AlertModal";
+import type { ServiceNotice } from "@/components/admin/service/ServiceControls";
+import { UndoBar } from "@/components/admin/tonight/UndoBar";
 import { styles } from "@/styles/admin/dashboard.styles";
 import Button from "@/components/common/Button";
-import { ButtonRow } from "@/components/common/ButtonRow";
 import { CoverPacingCard } from "@/components/admin/dashboard/CoverPacingCard";
+import { ServiceCard } from "@/components/admin/dashboard/ServiceCard";
 import { ScheduleConflictsBanner } from "@/components/admin/dashboard/ScheduleConflictsBanner";
 import { MetricCard, type DashboardMetricStat } from "@/components/admin/dashboard/MetricCard";
 import { OccupancyChart } from "@/components/admin/dashboard/OccupancyChart";
@@ -36,10 +35,7 @@ export default function AdminDashboardScreen() {
   const { colors, primaryColor, isDark } = useAppTheme();
 
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
-  const [actionModalVisible, setActionModalVisible] = useState(false);
-  const [actionType, setActionType] = useState<"pause" | "extend">("pause");
-  const [alertVisible, setAlertVisible] = useState(false);
-  const [alertMessage, setAlertMessage] = useState("");
+  const [notice, setNotice] = useState<ServiceNotice | null>(null);
 
   const isWide = Platform.OS === "web" && width >= 1024;
 
@@ -82,28 +78,19 @@ export default function AdminDashboardScreen() {
           icon: "book-outline",
           accent: primaryColor,
         },
-        {
-          label: t("admin.dashboard.metrics.restaurantStatus.label"),
-          value:
-            stats.pausedCount > 0
-              ? t("admin.dashboard.metrics.restaurantStatus.paused")
-              : t("admin.dashboard.metrics.restaurantStatus.active"),
-          sub:
-            stats.pausedCount > 0
-              ? t("admin.dashboard.metrics.restaurantStatus.subPaused", {
-                  count: stats.pausedCount,
-                })
-              : t("admin.dashboard.metrics.restaurantStatus.subActive"),
-          icon: stats.pausedCount > 0 ? "pause-circle-outline" : "checkmark-circle-outline",
-          accent: stats.pausedCount > 0 ? theme.colors.error : theme.colors.success,
-        },
       ]
     : [];
 
-  const openAction = (type: "pause" | "extend") => {
-    setActionType(type);
-    setActionModalVisible(true);
-  };
+  const setPausedUntil = (id: number, bookingsPausedUntil: string | undefined) =>
+    setStats(
+      (prev) =>
+        prev && {
+          ...prev,
+          locations: prev.locations.map((l) => (l.id === id ? { ...l, bookingsPausedUntil } : l)),
+        }
+    );
+
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   return (
     <ThemedView style={styles.root}>
@@ -118,33 +105,13 @@ export default function AdminDashboardScreen() {
               {t("admin.dashboard.welcomeSubtitle")}
             </ThemedText>
           </View>
-          <ButtonRow style={styles.headerActions}>
-            <Button
-              variant="secondary"
-              tone="neutral"
-              size="md"
-              icon="time-outline"
-              onPress={() => openAction("extend")}
-            >
-              {t("admin.bookings.restaurantAction.title.extend")}
-            </Button>
-            <Button
-              variant="secondary"
-              tone="neutral"
-              size="md"
-              icon="pause-circle-outline"
-              onPress={() => openAction("pause")}
-            >
-              {t("admin.bookings.restaurantAction.title.pause")}
-            </Button>
-            <Button
-              size="md"
-              icon="add"
-              onPress={() => router.push({ pathname: "/admin/bookings", params: { create: "1" } })}
-            >
-              {t("admin.bookings.newBooking")}
-            </Button>
-          </ButtonRow>
+          <Button
+            size="md"
+            icon="add"
+            onPress={() => router.push({ pathname: "/admin/bookings", params: { create: "1" } })}
+          >
+            {t("admin.bookings.newBooking")}
+          </Button>
         </View>
 
         {loading ? (
@@ -159,6 +126,12 @@ export default function AdminDashboardScreen() {
             <ScheduleConflictsBanner
               count={stats?.scheduleConflictsCount ?? 0}
               locationIds={stats?.scheduleConflictLocationIds ?? []}
+            />
+            <ServiceCard
+              locations={stats?.locations ?? []}
+              onPausedUntilChange={setPausedUntil}
+              onExtended={loadStats}
+              onNotice={setNotice}
             />
             <View style={[styles.metricsGrid, isWide && styles.metricsGridWide]}>
               {metricCards.map((stat) => (
@@ -238,25 +211,9 @@ export default function AdminDashboardScreen() {
         )}
       </ScrollView>
 
-      <RestaurantActionModal
-        visible={actionModalVisible}
-        actionType={actionType}
-        onClose={() => {
-          setActionModalVisible(false);
-          loadStats();
-        }}
-        onSuccess={(msg) => {
-          setAlertMessage(msg);
-          setAlertVisible(true);
-        }}
-      />
-
-      <AlertModal
-        visible={alertVisible}
-        title={t("admin.dashboard.successTitle")}
-        message={alertMessage}
-        onClose={() => setAlertVisible(false)}
-      />
+      {notice && (
+        <UndoBar message={notice.message} onUndo={notice.undo} onDismiss={dismissNotice} />
+      )}
 
       <BookingDetailPopup
         bookingId={selectedBookingId}

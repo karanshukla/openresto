@@ -141,6 +141,17 @@ Pausing closes sittings that **start** inside the pause window (stopping new arr
 - The response returns `bookingsPausedUntil` (UTC).
 - **Error codes:** `restaurant.pause_request_invalid` (neither or both fields supplied), `restaurant.no_service_left_today` (`400`, when today is closed or service has already ended).
 - **CLI:** `openresto locations pause <id> --rest-of-today`.
+- **Admin:** the pause buttons are on **Overview**, **Tonight** and **Locations**. Each takes one press and can be undone.
+
+## Extending bookings
+
+Extending pushes back the end of every booking in progress at a location, for a service that is running late. The buttons are on **Overview**, **Tonight** and **Locations**, for 30 minutes or 1 hour, with an undo. One booking can be extended from its details.
+
+- An extension is never refused because of the next booking, since the guests are still at the table. The admin names the tables that now run into their next booking so staff can move it.
+- **API:** `POST /api/admin/restaurants/{id}/extend` with `{ "minutes": n }` (`1–1440`) returns `extendedBookings`, `overruns` (each with `tableName` and `nextBookingAt`) and `skippedCount`, the bookings left alone because they would pass 24 hours in total.
+- `POST /api/admin/restaurants/{id}/extend/undo` takes one extension back. Send the same `minutes` and `bookings` as `[{ "id", "endTime" }]` from the response. A booking finished, cancelled or changed since is left alone, and `restoredCount` says how many were put back.
+- `POST /api/admin/bookings/{id}/extend` returns `endTime`, and `nextBookingAt` when the booking now runs into the next one on its table.
+- **CLI:** `openresto locations extend <id> --minutes 30`.
 
 ## Tables and combinable groups
 

@@ -876,7 +876,8 @@
         "pluginDeliveryUncertain": "Plugin-bezorging onzeker",
         "pluginDeliveryFailed": "Plugin-bezorging mislukt",
         "pluginDeliveryExpired": "Plugin-bezorgingen verlopen",
-        "pluginAutoPaused": "Plugin automatisch gepauzeerd"
+        "pluginAutoPaused": "Plugin automatisch gepauzeerd",
+        "restaurantUndoExtendBookings": "Verlenging van reserveringen ongedaan gemaakt"
       },
       "days": {
         "today": "Vandaag",
@@ -1095,7 +1096,8 @@
           "confirmCharge": "{{amount}} van de kaart van de gast afschrijven?",
           "confirmRefund": "De aanbetaling van {{amount}} terugbetalen?",
           "confirmWaive": "Vergoeding kwijtschelden en de kaart vrijgeven?"
-        }
+        },
+        "extendOverrun": "Loopt nu door in de reservering van {{time}} aan deze tafel."
       },
       "newBookingModal": {
         "closeFormLabel": "Formulier voor nieuwe reservering sluiten",
@@ -1107,43 +1109,6 @@
         "overCapacityMessage": "Deze tafel heeft maar {{tableSeats}} zitplaatsen, maar je reserveert voor {{guests}} gasten. Toch doorgaan?",
         "bookAnyway": "Toch reserveren",
         "createError": "De reservering kon niet worden aangemaakt."
-      },
-      "restaurantAction": {
-        "title": {
-          "extended": "Reserveringen verlengd",
-          "pause": "Reserveringen pauzeren",
-          "extend": "Reserveringen verlengen"
-        },
-        "a11y": {
-          "extended": "Reserveringen verlengd",
-          "pause": "Reserveringen pauzeren",
-          "extend": "Reserveringen verlengen"
-        },
-        "pauseSubtitle": "Nieuwe reserveringen voor het komende uur worden geblokkeerd. Latere tijden blijven beschikbaar.",
-        "extendSubtitle": "Kies een restaurant om alle actieve reserveringen met 1 uur te verlengen.",
-        "extendedSubtitle_one": "De volgende {{count}} reservering is met 1 uur verlengd:",
-        "extendedSubtitle_other": "De volgende {{count}} reserveringen zijn met 1 uur verlengd:",
-        "loadingRestaurants": "Restaurants laden",
-        "noRestaurants": "Geen restaurants gevonden.",
-        "pausedBadge": "GEPAUZEERD",
-        "resumeLabel": "Reserveringen hervatten voor {{name}}",
-        "pauseLabel": "Reserveringen pauzeren voor {{name}}",
-        "pausedUntil": "Reserveringen tot {{time}} zijn gepauzeerd",
-        "willPauseUntil": "Pauzeert reserveringen tot {{time}}",
-        "activeBookingsCount_one": "{{count}} actieve reservering",
-        "activeBookingsCount_other": "{{count}} actieve reserveringen",
-        "extendedFallback": "Verlengd",
-        "noActiveToExtend": "Geen actieve reserveringen om te verlengen bij {{name}}.",
-        "resumedSuccess": "Reserveringen voor {{name}} zijn hervat.",
-        "pausedSuccess": "Reserveringen voor {{name}} zijn gepauzeerd tot {{time}}. Latere tijden blijven beschikbaar.",
-        "doneAction": "Gereed",
-        "durationLabel": "Pauzeren voor",
-        "durationHour": "1 uur",
-        "durationRestOfToday": "Rest van vandaag",
-        "pauseSubtitleRestOfToday": "Nieuwe reserveringen voor de rest van vandaag worden geblokkeerd. Morgen blijft beschikbaar.",
-        "willPauseRestOfToday": "Pauzeert reserveringen tot het einde van de service vandaag",
-        "noServiceLeft": "{{name}} heeft vandaag geen resterende service om te pauzeren.",
-        "pauseFailed": "Reserveringen voor {{name}} konden niet worden gepauzeerd. Probeer het opnieuw."
       },
       "lookup": {
         "placeholder": "Naam, e-mailadres of referentie…",
@@ -1157,7 +1122,6 @@
       "nativeTitle": "Beheer",
       "title": "Overzicht",
       "welcomeSubtitle": "Welkom terug. Dit staat er vandaag op de planning.",
-      "successTitle": "Gelukt",
       "metrics": {
         "todayBookings": {
           "label": "Reserveringen vandaag",
@@ -1173,14 +1137,6 @@
         "activeHolds": {
           "label": "Tafels tijdelijk vastgehouden",
           "sub": "Tafels die tijdelijk worden vastgehouden"
-        },
-        "restaurantStatus": {
-          "label": "Status restaurant",
-          "active": "Actief",
-          "paused": "Gepauzeerd",
-          "subActive": "Alle locaties nemen reserveringen aan",
-          "subPaused_one": "{{count}} locatie is tijdelijk gepauzeerd",
-          "subPaused_other": "{{count}} locaties zijn tijdelijk gepauzeerd"
         }
       },
       "chart": {
@@ -1234,26 +1190,6 @@
       "empty": {
         "title": "Nog geen locaties",
         "subtitle": "Voeg je eerste locatie toe om reserveringen te ontvangen."
-      },
-      "pauseButton": {
-        "resumeLabel": "Reserveringen hervatten voor {{name}}",
-        "pauseLabel": "Reserveringen voor het komende uur pauzeren bij {{name}}",
-        "pauseFor60": "60 min pauzeren",
-        "pauseRestOfToday": "Rest van vandaag pauzeren",
-        "pauseRestOfTodayLabel": "Reserveringen bij {{name}} voor de rest van vandaag pauzeren",
-        "noServiceLeft": "Vandaag geen resterende service om te pauzeren.",
-        "pauseFailed": "Reserveringen konden niet worden gepauzeerd. Probeer het opnieuw.",
-        "resume": "Nu hervatten"
-      },
-      "extendButton": {
-        "a11yLabel": "Alle actieve reserveringen bij {{name}} met een uur verlengen",
-        "extending": "Verlengen…",
-        "noActiveToExtend": "Geen actieve reserveringen om te verlengen",
-        "noActive": "Geen actieve reserveringen",
-        "extend_one": "{{count}} actieve reservering 60 min verlengen",
-        "extend_other": "{{count}} actieve reserveringen 60 min verlengen",
-        "extended_one": "{{count}} actieve reservering 60 min verlengd",
-        "extended_other": "{{count}} actieve reserveringen 60 min verlengd"
       },
       "addForm": {
         "namePlaceholder": "Naam locatie (bijv. Centrum, Haven)",
@@ -1337,11 +1273,6 @@
         "tables": "Tafels",
         "needsAttentionLabel": "{{tab}}, vraagt aandacht",
         "blockedElsewhere": "Tabblad {{tab}}: {{reason}}"
-      },
-      "serviceBar": {
-        "title": "Nieuwe reserveringen",
-        "notPaused": "Niet gepauzeerd",
-        "pausedUntil": "Gepauzeerd tot {{time}}"
       }
     },
     "login": {
@@ -2632,6 +2563,55 @@
       "removeTitle": "Gasten verwijderen",
       "removeConfirm": "{{name}} van de wachtlijst verwijderen?",
       "loadFailed": "De wachtlijst kon niet worden geladen."
+    },
+    "service": {
+      "cardTitle": "Service nu",
+      "noneInProgress": "Geen lopende reserveringen",
+      "inProgress_one": "{{count}} lopende reservering",
+      "inProgress_other": "{{count}} lopende reserveringen",
+      "pause": {
+        "title": "Nieuwe reserveringen pauzeren",
+        "until": "Gepauzeerd tot {{time}}",
+        "hour": "1 uur",
+        "hourLabel": "Reserveringen bij {{name}} 1 uur pauzeren",
+        "restOfToday": "Rest van vandaag",
+        "restOfTodayLabel": "Reserveringen bij {{name}} voor de rest van vandaag pauzeren",
+        "addHour": "+1 uur",
+        "addHourLabel": "Reserveringen bij {{name}} 1 uur langer pauzeren",
+        "resume": "Hervatten",
+        "resumeLabel": "Reserveringen bij {{name}} hervatten",
+        "short": "Pauzeren"
+      },
+      "extend": {
+        "title": "Lopende reserveringen verlengen",
+        "halfHour": "+30 min",
+        "halfHourLabel": "Lopende reserveringen bij {{name}} met 30 minuten verlengen",
+        "hour": "+1 uur",
+        "hourLabel": "Lopende reserveringen bij {{name}} met 1 uur verlengen",
+        "short": "Verlengen"
+      },
+      "done": {
+        "paused": "{{name}}: reserveringen gepauzeerd tot {{time}}",
+        "resumed": "{{name}}: neemt weer reserveringen aan",
+        "nothingToExtend": "{{name}}: geen reserveringen verlengd",
+        "partlyUndone": "Ongedaan gemaakt voor {{restored}} van {{total}} reserveringen. De andere zijn sindsdien gewijzigd.",
+        "extended_one": "{{name}}: {{count}} reservering {{minutes}} min verlengd",
+        "extended_other": "{{name}}: {{count}} reserveringen {{minutes}} min verlengd"
+      },
+      "error": {
+        "pause": "Reserveringen konden niet worden gepauzeerd. Probeer het opnieuw.",
+        "noServiceLeft": "Vandaag geen resterende service om te pauzeren.",
+        "resume": "Reserveringen konden niet worden hervat. Probeer het opnieuw.",
+        "extend": "Reserveringen konden niet worden verlengd. Probeer het opnieuw.",
+        "undo": "Ongedaan maken is niet gelukt. Probeer het opnieuw."
+      },
+      "outcome": {
+        "overruns": "Loopt nu door in de volgende reservering: {{tables}}",
+        "table": "{{table}} ({{time}})",
+        "unnamedTable": "Tafel zonder naam",
+        "skipped_one": "{{count}} reservering zit aan de limiet van 24 uur en is niet verlengd.",
+        "skipped_other": "{{count}} reserveringen zitten aan de limiet van 24 uur en zijn niet verlengd."
+      }
     }
   }
 }

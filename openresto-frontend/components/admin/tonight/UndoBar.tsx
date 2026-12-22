@@ -32,7 +32,7 @@ export function UndoBar({
   useEffect(() => {
     const timer = setTimeout(onDismiss, UNDO_BAR_MS);
     return () => clearTimeout(timer);
-  }, [message, onDismiss]);
+  }, [message, onUndo, onDismiss]);
 
   return (
     <View

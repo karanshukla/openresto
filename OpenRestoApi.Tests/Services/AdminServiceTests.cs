@@ -856,7 +856,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddHours(-1), BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        DateTime? newEnd = await svc.ExtendBookingAsync(1, 30);
+        DateTime? newEnd = (await svc.ExtendBookingAsync(1, 30))?.EndTime;
         Assert.Equal(date.AddMinutes(90).AddMinutes(30), newEnd);
     }
 
@@ -871,7 +871,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddMinutes(30), BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        DateTime? newEnd = await svc.ExtendBookingAsync(1, 15);
+        DateTime? newEnd = (await svc.ExtendBookingAsync(1, 15))?.EndTime;
 
         Assert.Equal(date.AddMinutes(45), newEnd);
     }
@@ -885,7 +885,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddMinutes(BookingDuration.MaxMinutes - 30), BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        Assert.Equal(date.AddMinutes(BookingDuration.MaxMinutes), await svc.ExtendBookingAsync(1, 30));
+        Assert.Equal(date.AddMinutes(BookingDuration.MaxMinutes), (await svc.ExtendBookingAsync(1, 30))?.EndTime);
     }
 
     [Fact]
@@ -939,7 +939,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 999, SectionId = null, TableId = null, Date = date, EndTime = date.AddHours(-1), BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        DateTime? newEnd = await svc.ExtendBookingAsync(1, 30);
+        DateTime? newEnd = (await svc.ExtendBookingAsync(1, 30))?.EndTime;
 
         Assert.Equal(date.AddMinutes(60).AddMinutes(30), newEnd);
     }
@@ -1361,7 +1361,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = nowUtc.AddMinutes(-90), EndTime = null, BookingRef = "ACTIVE1" });
         await _db.SaveChangesAsync();
 
-        List<BookingDetailDto>? result = await svc.ExtendAllActiveBookingsAsync(1, 15);
+        List<BookingDetailDto>? result = (await svc.ExtendAllActiveBookingsAsync(1, 15))?.ExtendedBookings;
 
         Assert.NotNull(result);
         Assert.Single(result);
@@ -1380,7 +1380,7 @@ public partial class AdminServiceTests : IDisposable
             new Booking { Id = 2, RestaurantId = 1, SectionId = 1, TableId = 1, Date = start, EndTime = start.AddMinutes(BookingDuration.MaxMinutes - 60), BookingRef = "FITS" });
         await _db.SaveChangesAsync();
 
-        List<BookingDetailDto>? result = await svc.ExtendAllActiveBookingsAsync(1, 60);
+        List<BookingDetailDto>? result = (await svc.ExtendAllActiveBookingsAsync(1, 60))?.ExtendedBookings;
 
         Assert.Equal("FITS", Assert.Single(result!).BookingRef);
         Assert.Equal(longEnd, (await _db.Bookings.SingleAsync(b => b.Id == 1)).EndTime);
@@ -1402,7 +1402,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = date.AddHours(-1), BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        DateTime? newEnd = await svc.ExtendBookingAsync(1, 30);
+        DateTime? newEnd = (await svc.ExtendBookingAsync(1, 30))?.EndTime;
         Assert.Equal(date.AddHours(1).AddMinutes(30), newEnd);
     }
 
@@ -1555,7 +1555,7 @@ public partial class AdminServiceTests : IDisposable
         _db.Bookings.Add(new Booking { Id = 1, RestaurantId = 1, SectionId = 1, TableId = 1, Date = date, EndTime = null, BookingRef = "B1" });
         await _db.SaveChangesAsync();
 
-        DateTime? newEnd = await svc.ExtendBookingAsync(1, 30);
+        DateTime? newEnd = (await svc.ExtendBookingAsync(1, 30))?.EndTime;
 
         Assert.Equal(date.AddMinutes(90).AddMinutes(30), newEnd);
     }
@@ -1750,7 +1750,7 @@ public partial class AdminServiceTests : IDisposable
         await _db.SaveChangesAsync();
 
         List<LookupDto> restaurantList = await svc.GetRestaurantsAsync();
-        List<BookingDetailDto>? extended = await svc.ExtendAllActiveBookingsAsync(1, 30);
+        List<BookingDetailDto>? extended = (await svc.ExtendAllActiveBookingsAsync(1, 30))?.ExtendedBookings;
 
         Assert.Equal(restaurantList[0].ActiveBookingsCount, extended!.Count);
     }
@@ -2332,7 +2332,7 @@ public partial class AdminServiceTests : IDisposable
 
         await _db.SaveChangesAsync();
 
-        List<BookingDetailDto>? results = await svc.ExtendAllActiveBookingsAsync(1, 60);
+        List<BookingDetailDto>? results = (await svc.ExtendAllActiveBookingsAsync(1, 60))?.ExtendedBookings;
 
         Assert.NotNull(results);
         Assert.Single(results);
@@ -2397,7 +2397,7 @@ public partial class AdminServiceTests : IDisposable
     public async Task ExtendAllActiveBookingsAsync_ReturnsNull_WhenRestaurantNotFound()
     {
         AdminService svc = CreateService();
-        List<BookingDetailDto>? result = await svc.ExtendAllActiveBookingsAsync(999, 30);
+        List<BookingDetailDto>? result = (await svc.ExtendAllActiveBookingsAsync(999, 30))?.ExtendedBookings;
         Assert.Null(result);
     }
 

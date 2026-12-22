@@ -615,6 +615,53 @@
         }
       }
     },
+    "/api/Admin/restaurants/{id}/extend/undo": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoExtendRestaurantRequest"
+              }
+            },
+            "text/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoExtendRestaurantRequest"
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "$ref": "#/components/schemas/UndoExtendRestaurantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/Admin/restaurants/{restaurantId}/sections": {
       "get": {
         "tags": [
@@ -5712,6 +5759,24 @@
           }
         }
       },
+      "ExtendedSittingDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "endTime": {
+            "type": "string",
+            "description": "The end the extension answered with. A booking whose end has changed since is left alone.",
+            "format": "date-time"
+          }
+        }
+      },
       "ExtendRestaurantRequest": {
         "type": "object",
         "properties": {
@@ -7182,6 +7247,32 @@
           }
         },
         "description": "A party of int TurnTimeDto.MinSeats or more holds its table for int TurnTimeDto.Minutes, up to the next rule."
+      },
+      "UndoExtendRestaurantRequest": {
+        "required": [
+          "bookings"
+        ],
+        "type": "object",
+        "properties": {
+          "minutes": {
+            "maximum": 1440,
+            "minimum": 1,
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "bookings": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ExtendedSittingDto"
+            }
+          }
+        },
+        "description": "Takes back one extension: the minutes it added and the end each booking was given."
       },
       "UpdateEmbedSettingsRequest": {
         "type": "object",

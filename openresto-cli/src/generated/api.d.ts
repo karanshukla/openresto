@@ -598,6 +598,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/Admin/restaurants/{id}/extend/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    id: number | string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["UndoExtendRestaurantRequest"];
+                    "text/json": components["schemas"]["UndoExtendRestaurantRequest"];
+                    "application/*+json": components["schemas"]["UndoExtendRestaurantRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/Admin/restaurants/{restaurantId}/sections": {
         parameters: {
             query?: never;
@@ -5432,6 +5473,15 @@ export interface components {
              */
             minutes?: number | string;
         };
+        ExtendedSittingDto: {
+            /** Format: int32 */
+            id?: number | string;
+            /**
+             * Format: date-time
+             * @description The end the extension answered with. A booking whose end has changed since is left alone.
+             */
+            endTime?: string;
+        };
         ExtendRestaurantRequest: {
             /** Format: int32 */
             minutes?: number | string;
@@ -5900,6 +5950,12 @@ export interface components {
             minSeats?: number | string;
             /** Format: int32 */
             minutes?: number | string;
+        };
+        /** @description Takes back one extension: the minutes it added and the end each booking was given. */
+        UndoExtendRestaurantRequest: {
+            /** Format: int32 */
+            minutes?: number | string;
+            bookings: components["schemas"]["ExtendedSittingDto"][];
         };
         UpdateEmbedSettingsRequest: {
             allowedOrigins?: string[];

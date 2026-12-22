@@ -9,6 +9,8 @@ interface ExtendBookingActionsProps {
   borderColor: string;
   mutedColor: string;
   extending: boolean;
+  /** Start of the next booking on this table, once an extension runs into it. */
+  nextBookingTime?: string | null;
   onExtend: (mins: number) => void;
 }
 
@@ -16,6 +18,7 @@ export function ExtendBookingActions({
   borderColor,
   mutedColor,
   extending,
+  nextBookingTime,
   onExtend,
 }: ExtendBookingActionsProps) {
   const { t } = useTranslation();
@@ -41,6 +44,11 @@ export function ExtendBookingActions({
           </Button>
         ))}
       </View>
+      {nextBookingTime && (
+        <ThemedText role="status" testID="extend-overrun" style={styles.extendOverrun}>
+          {t("admin.bookings.detail.extendOverrun", { time: nextBookingTime })}
+        </ThemedText>
+      )}
     </View>
   );
 }

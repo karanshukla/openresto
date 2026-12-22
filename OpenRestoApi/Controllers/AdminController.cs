@@ -64,8 +64,8 @@ public class AdminController(AdminService adminService) : ControllerBase
     [RequiresScope(ApiKeyScopes.Bookings, ApiKeyScopes.Write)]
     public async Task<IActionResult> ExtendBooking(int id, [FromBody] ExtendBookingRequest req)
     {
-        DateTime? endTime = await _adminService.ExtendBookingAsync(id, req.Minutes);
-        return endTime == null ? NotFound() : Ok(new { endTime });
+        ExtendBookingResponse? result = await _adminService.ExtendBookingAsync(id, req.Minutes);
+        return result == null ? NotFound() : Ok(result);
     }
 
     [HttpPost("bookings/{id}/status")]
@@ -152,10 +152,16 @@ public class AdminController(AdminService adminService) : ControllerBase
     [RequiresScope(ApiKeyScopes.Locations, ApiKeyScopes.Write)]
     public async Task<IActionResult> ExtendBookings(int id, [FromBody] ExtendRestaurantRequest req)
     {
-        List<BookingDetailDto>? extendedBookings = await _adminService.ExtendAllActiveBookingsAsync(id, req.Minutes);
-        return extendedBookings != null
-            ? Ok(new { Message = "Bookings extended successfully.", ExtendedBookings = extendedBookings })
-            : NotFound();
+        ExtendRestaurantResponse? result = await _adminService.ExtendAllActiveBookingsAsync(id, req.Minutes);
+        return result == null ? NotFound() : Ok(result);
+    }
+
+    [HttpPost("restaurants/{id}/extend/undo")]
+    [RequiresScope(ApiKeyScopes.Locations, ApiKeyScopes.Write)]
+    public async Task<IActionResult> UndoExtendBookings(int id, [FromBody] UndoExtendRestaurantRequest req)
+    {
+        int? restored = await _adminService.UndoExtendAsync(id, req);
+        return restored is int count ? Ok(new UndoExtendRestaurantResponse { RestoredCount = count }) : NotFound();
     }
 
     [HttpGet("restaurants")]

@@ -102,11 +102,18 @@ jest.mock("@/components/admin/bookings/EditBookingForm", () => ({
 }));
 
 jest.mock("@/components/admin/bookings/ExtendBookingActions", () => ({
-  ExtendBookingActions: ({ onExtend }: { onExtend: (m: number) => void }) => {
+  ExtendBookingActions: ({
+    onExtend,
+    nextBookingTime,
+  }: {
+    onExtend: (m: number) => void;
+    nextBookingTime?: string | null;
+  }) => {
     const { Text, Pressable } = require("react-native");
     return (
       <Pressable testID="extend-btn" onPress={() => onExtend(30)}>
         <Text>Extend</Text>
+        {nextBookingTime && <Text testID="runs-into">{nextBookingTime}</Text>}
       </Pressable>
     );
   },
@@ -610,6 +617,16 @@ describe("BookingDetailPopup", () => {
       fireEvent.press(screen.getByTestId("extend-btn"));
     });
     expect(adminApi.adminExtendBooking).toHaveBeenCalled();
+  });
+
+  it("passes on the next booking an extension runs into", async () => {
+    (adminApi.adminExtendBooking as jest.Mock).mockResolvedValue({
+      endTime: "2026-06-01T20:00:00Z",
+      nextBookingAt: "2026-06-01T19:30:00Z",
+    });
+    render(<BookingDetailPopup {...baseProps} />);
+    fireEvent.press(await screen.findByTestId("extend-btn"));
+    expect(await screen.findByTestId("runs-into")).toHaveTextContent(/30/);
   });
 
   it("renders null when bookingId is null", () => {

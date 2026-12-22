@@ -199,6 +199,50 @@ public class ExtendRestaurantRequest
     public int Minutes { get; set; }
 }
 
+public class ExtendRestaurantResponse
+{
+    public string Message { get; set; } = null!;
+    public List<BookingDetailDto> ExtendedBookings { get; set; } = [];
+
+    /// <summary>Extended sittings that now run into the next booking on their table.</summary>
+    public List<SittingOverrunDto> Overruns { get; set; } = [];
+
+    /// <summary>Sittings left alone because the extension would take them over the maximum length.</summary>
+    public int SkippedCount { get; set; }
+}
+
+public class SittingOverrunDto
+{
+    public int BookingId { get; set; }
+    public string? TableName { get; set; }
+    public int NextBookingId { get; set; }
+    public DateTime NextBookingAt { get; set; }
+}
+
+/// <summary>Takes back one extension: the minutes it added and the end each booking was given.</summary>
+public class UndoExtendRestaurantRequest
+{
+    [Range(1, BookingLimits.MaxExtensionMinutes)]
+    public int Minutes { get; set; }
+
+    [Required]
+    [MinLength(1)]
+    public List<ExtendedSittingDto> Bookings { get; set; } = [];
+}
+
+public class ExtendedSittingDto
+{
+    public int Id { get; set; }
+
+    /// <summary>The end the extension answered with. A booking whose end has changed since is left alone.</summary>
+    public DateTime EndTime { get; set; }
+}
+
+public class UndoExtendRestaurantResponse
+{
+    public int RestoredCount { get; set; }
+}
+
 public class CreateSectionRequest
 {
     public string Name { get; set; } = null!;

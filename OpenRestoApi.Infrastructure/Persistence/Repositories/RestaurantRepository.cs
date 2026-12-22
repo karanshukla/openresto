@@ -91,6 +91,7 @@ internal class RestaurantRepository(AppDbContext db) : IRestaurantRepository
             {
                 Id = r.Id,
                 Name = r.Name,
+                Timezone = r.Timezone,
                 BookingsPausedUntil = r.BookingsPausedUntil,
                 IsArchived = r.IsArchived,
                 ActiveBookingsCount = _db.Bookings.Count(b =>

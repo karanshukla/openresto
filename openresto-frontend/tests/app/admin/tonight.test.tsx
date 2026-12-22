@@ -23,7 +23,10 @@ jest.mock("@/utils/haptics", () => ({
 }));
 jest.mock("@/api/restaurants", () => ({ fetchRestaurants: jest.fn() }));
 jest.mock("@/components/common/ConfirmModal", () => require("../../../jest-mocks/ConfirmModal"));
-jest.mock("@/api/admin", () => ({ adminSetBookingStatus: jest.fn() }));
+jest.mock("@/api/admin", () => ({
+  adminSetBookingStatus: jest.fn(),
+  pauseRestaurantBookings: jest.fn(),
+}));
 jest.mock("@/api/waitlist", () => ({ actOnWaitlistEntry: jest.fn() }));
 jest.mock("@/api/tonight", () => ({
   getTonight: jest.fn(),
@@ -215,6 +218,21 @@ describe("admin tonight", () => {
     fireEvent.press(screen.getByRole("radio", { name: "Patio" }));
 
     await waitFor(() => expect(mockTonight).toHaveBeenLastCalledWith(2));
+  });
+
+  it("pauses bookings for the location on screen in one press", async () => {
+    const bookingsPausedUntil = new Date(Date.now() + 3_600_000).toISOString();
+    (adminApi.pauseRestaurantBookings as jest.Mock).mockResolvedValue({
+      ok: true,
+      bookingsPausedUntil,
+    });
+    await renderScreen();
+
+    fireEvent.press(screen.getByLabelText("Pause bookings at Flagship for 1 hour"));
+
+    expect(await screen.findByLabelText("Resume bookings at Flagship")).toBeTruthy();
+    expect(adminApi.pauseRestaurantBookings).toHaveBeenCalledWith(1, 60);
+    expect(screen.getByTestId("undo-bar-undo")).toBeTruthy();
   });
 
   it("finishes a table in one press and offers to undo it", async () => {
