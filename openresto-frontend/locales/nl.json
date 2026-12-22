@@ -2208,7 +2208,10 @@
             "pass": "Geslaagd",
             "fail": "Actie vereist",
             "skip": "Niet gecontroleerd"
-          }
+          },
+          "howToFix": "Zo los je het op",
+          "howToSetUp": "Zo stel je het in",
+          "howToLabel": "{{check}}: wat te doen"
         },
         "checks": {
           "https": {

@@ -2208,7 +2208,10 @@
             "pass": "Bestanden",
             "fail": "Handlung nötig",
             "skip": "Nicht geprüft"
-          }
+          },
+          "howToFix": "So beheben",
+          "howToSetUp": "So einrichten",
+          "howToLabel": "{{check}}: was zu tun ist"
         },
         "checks": {
           "https": {
