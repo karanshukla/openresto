@@ -220,13 +220,19 @@ describe("RestaurantCard", () => {
   });
 
   it("shows 'Open till' badge when restaurant is open", async () => {
-    render(
-      <RestaurantCard restaurant={{ ...mockRestaurant, openTime: "00:00", closeTime: "23:59" }} />
-    );
-    await waitFor(() => {
-      const el = screen.queryByText(/Open till/);
-      expect(el).toBeTruthy();
-    });
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+    try {
+      render(
+        <RestaurantCard restaurant={{ ...mockRestaurant, openTime: "00:00", closeTime: "23:59" }} />
+      );
+      await waitFor(() => {
+        const el = screen.queryByText(/Open till/);
+        expect(el).toBeTruthy();
+      });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it("handles null fetchAvailability response gracefully", async () => {
@@ -475,17 +481,21 @@ describe("RestaurantCard", () => {
   });
 
   describe("walk-in only", () => {
-    // Today's ISO day in UTC (the card's timezone in these fixtures).
-    const jsDay = new Date().getUTCDay();
-    const todayIso = jsDay === 0 ? 7 : jsDay;
+    // Midday, because the fixture closes at 23:59 and the card reads as closed in that last minute.
+    const today = "1";
+    const tomorrow = "2";
 
     beforeEach(() => {
+      jest.useFakeTimers();
+      jest.setSystemTime(new Date("2026-01-05T12:00:00Z")); // Monday
       (fetchAvailability as jest.Mock).mockResolvedValue({
         restaurantId: 1,
         date: "2026-05-25",
         slots: [{ time: "19:00", isAvailable: true, availableTableIds: [1], category: "Dinner" }],
       });
     });
+
+    afterEach(() => jest.useRealTimers());
 
     it("shows an empty state instead of slots and skips availability", () => {
       render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInOnly: true }} />);
@@ -503,7 +513,7 @@ describe("RestaurantCard", () => {
     });
 
     it("offers the waitlist on a walk-in day that is today", () => {
-      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: String(todayIso) }} />);
+      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: today }} />);
       expect(screen.getByTestId("card-join-waitlist")).toBeTruthy();
     });
 
@@ -536,23 +546,21 @@ describe("RestaurantCard", () => {
     });
 
     it("shows an empty state when today is a walk-in day", () => {
-      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: String(todayIso) }} />);
+      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: today }} />);
       expect(screen.getByTestId("walk-in-slot-notice")).toBeTruthy();
       expect(screen.getByText("No reservations required")).toBeTruthy();
       expect(fetchAvailability).not.toHaveBeenCalled();
     });
 
     it("keeps normal slots when the walk-in day is not today", async () => {
-      const otherDay = todayIso === 7 ? 1 : todayIso + 1;
-      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: String(otherDay) }} />);
+      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: tomorrow }} />);
       await waitFor(() => expect(screen.getByText("Available slots")).toBeTruthy());
       expect(screen.queryByTestId("walk-in-slot-notice")).toBeNull();
       expect(fetchAvailability).toHaveBeenCalled();
     });
 
     it("always shows the walk-in badge, even on a non-walk-in day", async () => {
-      const otherDay = todayIso === 7 ? 1 : todayIso + 1;
-      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: String(otherDay) }} />);
+      render(<RestaurantCard restaurant={{ ...mockRestaurant, walkInDays: tomorrow }} />);
       expect(screen.getByTestId("walk-in-badge")).toBeTruthy();
       // Slots still render normally for today alongside the badge.
       await waitFor(() => expect(screen.getByText("Available slots")).toBeTruthy());
