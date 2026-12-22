@@ -115,6 +115,7 @@ describe("getAdminDashboardStats", () => {
       occupancyDates: [],
       occupancyCounts: [],
       pacing: [],
+      upcomingDays: [],
       recentBookings: [
         {
           id: 1,

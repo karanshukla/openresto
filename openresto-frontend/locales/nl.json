@@ -1168,6 +1168,14 @@
         "cap_other": "Max. {{count}} gasten",
         "empty": "Vandaag nog geen aankomsten.",
         "slotLabel": "{{time}}: {{covers}} van {{cap}} gasten"
+      },
+      "upcoming": {
+        "title": "Komende {{days}} dagen",
+        "bookings_one": "{{count}} reservering",
+        "bookings_other": "{{count}} reserveringen",
+        "none": "Geen reserveringen",
+        "summary": "{{bookings}} · {{guests}}",
+        "dayLabel": "{{day}}, {{summary}}"
       }
     },
     "layout": {

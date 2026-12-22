@@ -1168,6 +1168,14 @@
         "cap_other": "Límite {{count}} comensales",
         "empty": "Aún no hay llegadas hoy.",
         "slotLabel": "{{time}}: {{covers}} de {{cap}} comensales"
+      },
+      "upcoming": {
+        "title": "Próximos {{days}} días",
+        "bookings_one": "{{count}} reserva",
+        "bookings_other": "{{count}} reservas",
+        "none": "Sin reservas",
+        "summary": "{{bookings}} · {{guests}}",
+        "dayLabel": "{{day}}, {{summary}}"
       }
     },
     "layout": {

@@ -54,6 +54,8 @@ type ViewMode = BookingsViewMode;
  */
 const GRID_MODES: readonly ViewMode[] = ["timetable", "service"];
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
 function usesGrid(mode: ViewMode): boolean {
   return GRID_MODES.includes(mode);
 }
@@ -98,10 +100,12 @@ export default function AdminBookingsScreen() {
     create,
     query: queryParam,
     restaurantId: restaurantIdParam,
+    date: dateParam,
   } = useLocalSearchParams<{
     create?: string;
     query?: string;
     restaurantId?: string;
+    date?: string;
   }>();
   const searchQuery = queryParam || null;
 
@@ -129,6 +133,16 @@ export default function AdminBookingsScreen() {
     selectGridDate,
     resetToToday,
   } = useBookingsGrid({ restaurantId: selectedRestaurantId, viewMode: effectiveViewMode });
+
+  // The list has no single day to show, so a link to a date opens the timetable instead.
+  useEffect(() => {
+    if (!dateParam || !ISO_DATE.test(dateParam)) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setViewMode((mode) => (usesGrid(mode) ? mode : "timetable"));
+    selectGridDate(dateParam);
+    // Follows the link only; a later location switch must not jump back to its date.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dateParam]);
 
   const selectedRestaurant = restaurants.find((r) => r.id === selectedRestaurantId);
   const gridDayHours = getHoursForDate(selectedRestaurant ?? {}, isoDate(gridDate));
