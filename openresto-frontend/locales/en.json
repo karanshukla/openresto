@@ -877,7 +877,17 @@
         "pluginDeliveryFailed": "Plugin delivery failed",
         "pluginDeliveryExpired": "Plugin deliveries expired",
         "pluginAutoPaused": "Auto-paused plugin"
-      }
+      },
+      "days": {
+        "today": "Today",
+        "yesterday": "Yesterday"
+      },
+      "outcome": {
+        "warning": "Refused",
+        "danger": "Failed"
+      },
+      "signInRun_one": "Signed in {{count}} time",
+      "signInRun_other": "Signed in {{count}} times"
     },
     "bookings": {
       "pageTitle": "Bookings",

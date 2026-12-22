@@ -21,7 +21,9 @@ import {
   personLabel,
   toIdFilter,
 } from "@/utils/audit";
+import { auditDayLabel, toAuditDays } from "@/utils/auditTimeline";
 import { ActivityRow } from "@/components/admin/activity/ActivityRow";
+import { SignInRun } from "@/components/admin/activity/SignInRun";
 import { styles } from "@/styles/admin/activity.styles";
 
 /**
@@ -61,6 +63,7 @@ export default function ActivityScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [expandedRunId, setExpandedRunId] = useState<number | null>(null);
 
   useEffect(() => {
     if (!allowed) return;
@@ -131,6 +134,23 @@ export default function ActivityScreen() {
     { label: t("admin.activity.filters.anyone"), value: ANY_ID },
     ...actors.map((a) => ({ label: a.name, value: a.id })),
   ];
+
+  const days = toAuditDays(items);
+  const isLastEntry = (entry: AdminAuditEntryDto) => !hasMore && entry === items.at(-1);
+  const renderRow = (entry: AdminAuditEntryDto, isLast: boolean) => (
+    <ActivityRow
+      key={entry.id}
+      entry={entry}
+      expanded={expandedId === entry.id}
+      onToggle={toggleExpanded}
+      isLast={isLast}
+      borderColor={borderColor}
+      cardBg={colors.card}
+      detailBg={colors.surfaceAlt}
+      mutedColor={mutedColor}
+      textColor={colors.text}
+    />
+  );
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -212,19 +232,42 @@ export default function ActivityScreen() {
           testID="activity-list"
           style={[styles.listCard, { backgroundColor: colors.card, borderColor }]}
         >
-          {items.map((entry, index) => (
-            <ActivityRow
-              key={entry.id}
-              entry={entry}
-              expanded={expandedId === entry.id}
-              onToggle={toggleExpanded}
-              isLast={index === items.length - 1 && !hasMore}
-              borderColor={borderColor}
-              cardBg={colors.card}
-              detailBg={colors.surfaceAlt}
-              mutedColor={mutedColor}
-              textColor={colors.text}
-            />
+          {days.map((day) => (
+            <View key={day.date}>
+              <ThemedText
+                role="heading"
+                aria-level={2}
+                style={[
+                  styles.dayHeading,
+                  {
+                    color: mutedColor,
+                    backgroundColor: colors.surfaceAlt,
+                    borderBottomColor: borderColor,
+                  },
+                ]}
+              >
+                {auditDayLabel(day.date, t)}
+              </ThemedText>
+              {day.runs.map((run) =>
+                run.length === 1 ? (
+                  renderRow(run[0], isLastEntry(run[0]))
+                ) : (
+                  <SignInRun
+                    key={`run-${run[0].id}`}
+                    entries={run}
+                    expanded={expandedRunId === run[0].id}
+                    onToggle={() =>
+                      setExpandedRunId((prev) => (prev === run[0].id ? null : run[0].id))
+                    }
+                    isLast={isLastEntry(run[run.length - 1])}
+                    borderColor={borderColor}
+                    mutedColor={mutedColor}
+                  >
+                    {run.map((entry, index) => renderRow(entry, index === run.length - 1))}
+                  </SignInRun>
+                )
+              )}
+            </View>
           ))}
 
           {hasMore && (

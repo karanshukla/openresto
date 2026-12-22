@@ -877,7 +877,17 @@
         "pluginDeliveryFailed": "Entrega del plugin fallida",
         "pluginDeliveryExpired": "Entregas del plugin caducadas",
         "pluginAutoPaused": "Plugin pausado automáticamente"
-      }
+      },
+      "days": {
+        "today": "Hoy",
+        "yesterday": "Ayer"
+      },
+      "outcome": {
+        "warning": "Rechazado",
+        "danger": "Error"
+      },
+      "signInRun_one": "{{count}} inicio de sesión",
+      "signInRun_other": "{{count}} inicios de sesión"
     },
     "bookings": {
       "pageTitle": "Reservas",

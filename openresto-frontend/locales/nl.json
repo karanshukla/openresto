@@ -877,7 +877,17 @@
         "pluginDeliveryFailed": "Plugin-bezorging mislukt",
         "pluginDeliveryExpired": "Plugin-bezorgingen verlopen",
         "pluginAutoPaused": "Plugin automatisch gepauzeerd"
-      }
+      },
+      "days": {
+        "today": "Vandaag",
+        "yesterday": "Gisteren"
+      },
+      "outcome": {
+        "warning": "Geweigerd",
+        "danger": "Mislukt"
+      },
+      "signInRun_one": "{{count}} keer aangemeld",
+      "signInRun_other": "{{count}} keer aangemeld"
     },
     "bookings": {
       "pageTitle": "Reserveringen",

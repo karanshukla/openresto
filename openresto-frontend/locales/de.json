@@ -877,7 +877,17 @@
         "pluginDeliveryFailed": "Plugin-Zustellung fehlgeschlagen",
         "pluginDeliveryExpired": "Plugin-Zustellungen abgelaufen",
         "pluginAutoPaused": "Plugin automatisch pausiert"
-      }
+      },
+      "days": {
+        "today": "Heute",
+        "yesterday": "Gestern"
+      },
+      "outcome": {
+        "warning": "Abgelehnt",
+        "danger": "Fehlgeschlagen"
+      },
+      "signInRun_one": "{{count}}-mal angemeldet",
+      "signInRun_other": "{{count}}-mal angemeldet"
     },
     "bookings": {
       "pageTitle": "Buchungen",

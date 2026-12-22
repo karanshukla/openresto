@@ -40,6 +40,13 @@ export const styles = StyleSheet.create({
     ...theme.shadows.sm,
   },
 
+  dayHeading: {
+    ...theme.typography.label,
+    paddingHorizontal: theme.spacing.lg,
+    paddingVertical: theme.spacing.sm,
+    borderBottomWidth: 1,
+  },
+
   center: {
     alignItems: "center",
     justifyContent: "center",

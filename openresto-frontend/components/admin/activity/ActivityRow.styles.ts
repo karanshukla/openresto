@@ -39,6 +39,8 @@ export const styles = StyleSheet.create({
   },
   statusText: { fontSize: 11, fontWeight: "700" },
 
+  runEntries: { borderTopWidth: 1, paddingLeft: theme.spacing.xxl },
+
   detail: {
     borderTopWidth: 1,
     paddingHorizontal: theme.spacing.lg,
