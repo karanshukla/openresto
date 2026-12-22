@@ -76,7 +76,8 @@ const mockStats: AdminDashboardStats = {
   scheduleConflictsCount: 0,
   scheduleConflictLocationIds: [],
   pacing: [],
-  totalCovers: 100,
+  todayGuests: 100,
+  stillToCome: 4,
   occupancyData: [10, 20, 30, 40, 50, 60, 70],
   occupancyCounts: [1, 2, 3, 4, 5, 6, 12],
   occupancyDates: Array.from({ length: 7 }, (_, i) => {
@@ -117,6 +118,7 @@ describe("AdminDashboardScreen", () => {
     // ("1 venue", not "1 venues") — see admin.dashboard.metrics.restaurantStatus.subPaused_one.
     expect(screen.getByText("1 venue is currently paused")).toBeTruthy();
     expect(screen.getByText("100")).toBeTruthy();
+    expect(screen.getByText("4 still to come")).toBeTruthy();
   });
 
   it("names today's no-shows under today's bookings once there are any", async () => {
@@ -126,7 +128,7 @@ describe("AdminDashboardScreen", () => {
     await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
 
     expect(screen.getByText("2 no-shows today")).toBeTruthy();
-    expect(screen.queryByText("Total covers for today")).toBeNull();
+    expect(screen.queryByText("4 still to come")).toBeNull();
   });
 
   it("renders empty state when there are no recent bookings", async () => {
@@ -251,7 +253,7 @@ describe("AdminDashboardScreen", () => {
     expect(screen.queryByText("Cancelled")).toBeNull();
   });
 
-  it("navigates to quick action routes", async () => {
+  it("opens the new booking form from the header", async () => {
     const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
     await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
     await waitFor(() => screen.getByText("New Booking"));
@@ -261,19 +263,6 @@ describe("AdminDashboardScreen", () => {
       pathname: "/admin/bookings",
       params: { create: "1" },
     });
-
-    fireEvent.press(screen.getByText("Manage Settings"));
-    expect(mockPush).toHaveBeenCalledWith("/admin/settings/brand");
-  });
-
-  it("navigates to bookings list on View All Bookings press", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-    await waitFor(() => screen.getByText("View All Bookings"));
-
-    fireEvent.press(screen.getByText("View All Bookings"));
-
-    expect(mockPush).toHaveBeenCalledWith("/admin/bookings");
   });
 
   it("does not crash or navigate on Pause Bookings press", async () => {
@@ -378,82 +367,5 @@ describe("AdminDashboardScreen", () => {
     fireEvent.press(screen.getByTestId("action-modal-close"));
 
     await waitFor(() => expect(getAdminDashboardStats).toHaveBeenCalledTimes(2));
-  });
-
-  it("defaults to the T-x relative occupancy labels", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    expect(screen.getByText("T-6")).toBeTruthy();
-    expect(screen.getByText("Today")).toBeTruthy();
-  });
-
-  it("swaps to calendar date labels when the Dates toggle is pressed", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    // Sanity: relative label present before toggling
-    expect(screen.getByText("T-6")).toBeTruthy();
-
-    fireEvent.press(screen.getByTestId("occupancy-toggle-calendar"));
-
-    // T-6 should be replaced by the oldest calendar date; Today remains.
-    expect(screen.queryByText("T-6")).toBeNull();
-    expect(screen.getByText("Today")).toBeTruthy();
-    // The oldest bar's date (6 days ago) should render as a short month/day.
-    const oldest = new Date();
-    oldest.setDate(oldest.getDate() - 6);
-    const oldestLabel = oldest.toLocaleDateString(undefined, {
-      month: "short",
-      day: "numeric",
-    });
-    expect(screen.getByText(oldestLabel)).toBeTruthy();
-  });
-
-  it("restores T-x labels when switching back to relative mode", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    fireEvent.press(screen.getByTestId("occupancy-toggle-calendar"));
-    expect(screen.queryByText("T-6")).toBeNull();
-
-    fireEvent.press(screen.getByTestId("occupancy-toggle-relative"));
-    expect(screen.getByText("T-6")).toBeTruthy();
-  });
-
-  it("renders a summary line with total, average, and peak", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    // occupancyCounts = [1,2,3,4,5,6,12] → total 33, avg 33/7 = 4.7/day, peak = Today
-    const summary = screen.getByTestId("occupancy-summary");
-    expect(summary.props.children).toEqual(expect.stringContaining("33 bookings · 4.7/day · peak"));
-  });
-
-  it("shows the raw booking count above each bar", async () => {
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    // Peak bar (index 6, count 12)
-    expect(screen.getByTestId("occupancy-count-6").props.children).toBe(12);
-    // First bar (index 0, count 1)
-    expect(screen.getByTestId("occupancy-count-0").props.children).toBe(1);
-  });
-
-  it("renders the no-bookings summary and does not crash when counts are all zero", async () => {
-    (getAdminDashboardStats as jest.Mock).mockResolvedValue({
-      ...mockStats,
-      occupancyData: [0, 0, 0, 0, 0, 0, 0],
-      occupancyCounts: [0, 0, 0, 0, 0, 0, 0],
-    });
-
-    const { queryByTestId } = renderWithProviders(<AdminDashboardScreen />);
-    await waitFor(() => expect(queryByTestId("dashboard-spinner")).toBeNull());
-
-    expect(screen.getByTestId("occupancy-summary").props.children).toBe(
-      "No bookings in the last 7 days"
-    );
-    // Counts still render as 0 above each bar
-    expect(screen.getByTestId("occupancy-count-6").props.children).toBe(0);
   });
 });

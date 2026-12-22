@@ -1151,9 +1151,14 @@
       "metrics": {
         "todayBookings": {
           "label": "Heutige Buchungen",
-          "sub": "Gedecke insgesamt heute",
           "noShows_one": "{{count}} Gast heute nicht erschienen",
-          "noShows_other": "{{count}} Gäste heute nicht erschienen"
+          "noShows_other": "{{count}} Gäste heute nicht erschienen",
+          "stillToCome_one": "{{count}} noch ausstehend",
+          "stillToCome_other": "{{count}} noch ausstehend"
+        },
+        "todayGuests": {
+          "label": "Gäste heute",
+          "sub": "Für heute gebucht, ohne nicht erschienene Gäste"
         },
         "activeHolds": {
           "label": "Aktive Reservierungen",
@@ -1166,37 +1171,15 @@
           "subActive": "Alle Standorte nehmen Buchungen an",
           "subPaused_one": "{{count}} Standort ist derzeit pausiert",
           "subPaused_other": "{{count}} Standorte sind derzeit pausiert"
-        },
-        "totalCovers": {
-          "label": "Gedecke insgesamt",
-          "sub": "Insgesamt bediente Gäste (gesamter Zeitraum)"
         }
       },
-      "quickActions": {
-        "viewAllBookings": "Alle Buchungen anzeigen",
-        "manageSettings": "Einstellungen verwalten"
-      },
       "chart": {
-        "title": "Auslastungsübersicht",
+        "title": "Buchungen pro Tag",
         "last7Days": "Letzte 7 Tage",
-        "dayLabel": {
-          "tMinus6": "T-6",
-          "tMinus5": "T-5",
-          "tMinus4": "T-4",
-          "tMinus3": "T-3",
-          "tMinus2": "T-2",
-          "tMinus1": "T-1",
-          "today": "Heute"
-        },
-        "toggle": {
-          "relativeLabel": "Stunden relativ zu jetzt anzeigen",
-          "calendarLabel": "Stunden nach Uhrzeit anzeigen",
-          "relativeText": "T-x",
-          "datesText": "Daten"
-        },
         "summary_one": "{{count}} Buchung · {{perDay}}/Tag · Spitze {{weekday}}",
         "summary_other": "{{count}} Buchungen · {{perDay}}/Tag · Spitze {{weekday}}",
-        "summaryEmpty": "Keine Buchungen in den letzten 7 Tagen"
+        "summaryEmpty": "Keine Buchungen in den letzten 7 Tagen",
+        "today": "Heute"
       },
       "recentBookings": {
         "viewAll": "Alle anzeigen →",

@@ -108,7 +108,8 @@ describe("getAdminDashboardStats", () => {
       noShowCount: 0,
       scheduleConflictsCount: 0,
       scheduleConflictLocationIds: [],
-      totalCovers: 100,
+      todayGuests: 2,
+      stillToCome: 1,
       occupancyData: [],
       occupancyDates: [],
       occupancyCounts: [],
@@ -240,10 +241,10 @@ describe("getAdminDashboardStats", () => {
     expect(result?.recentBookings[1].isCancelled).toBe(true);
   });
 
-  it("filters out past bookings and caps at 5", async () => {
+  it("filters out past bookings and caps at 8", async () => {
     const now = Date.now();
     const pastDate = new Date(now - 3 * 60 * 60 * 1000).toISOString();
-    const futureBookings = Array.from({ length: 6 }, (_, i) => ({
+    const futureBookings = Array.from({ length: 9 }, (_, i) => ({
       id: i + 1,
       date: new Date(now + (i + 1) * 60 * 60 * 1000).toISOString(),
       customerEmail: `guest${i + 1}@test.com`,
@@ -262,7 +263,7 @@ describe("getAdminDashboardStats", () => {
 
     const result = await getAdminDashboardStats();
 
-    expect(result?.recentBookings).toHaveLength(5);
+    expect(result?.recentBookings).toHaveLength(8);
     expect(result?.recentBookings.every((b) => new Date(b.date) > new Date(pastDate))).toBe(true);
   });
 
@@ -270,6 +271,27 @@ describe("getAdminDashboardStats", () => {
     mockFetch.mockRejectedValueOnce(new Error("network error"));
     const result = await getAdminDashboardStats();
     expect(result).toBeNull();
+  });
+
+  it("counts guests expected today, leaving out cancellations and no-shows", async () => {
+    const hour = 60 * 60 * 1000;
+    const at = (hours: number) => new Date(Date.now() + hours * hour).toISOString();
+    const overview = {
+      todayBookings: 4,
+      totalSeats: 500,
+      todayBookingsList: [
+        { id: 1, date: at(-3), seats: 2, status: "Finished" },
+        { id: 2, date: at(-1), seats: 7, status: "NoShow" },
+        { id: 3, date: at(1), seats: 4, status: "Booked" },
+        { id: 4, date: at(2), seats: 9, status: "Booked", isCancelled: true },
+      ],
+    };
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => overview });
+
+    const result = await getAdminDashboardStats();
+
+    expect(result?.todayGuests).toBe(6);
+    expect(result?.stillToCome).toBe(1);
   });
 
   it("uses empty array when todayBookingsList is absent from overview", async () => {

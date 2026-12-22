@@ -60,14 +60,13 @@ test.describe("Admin locale (French)", () => {
     await expect(page.getByText("Réservations du jour", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("Réservations temporaires actives", { exact: true })).toBeVisible();
     await expect(page.getByText("Statut de l'établissement", { exact: true })).toBeVisible();
-    await expect(page.getByText("Total des couverts", { exact: true })).toBeVisible();
-    await expect(page.getByText("Aperçu de l'occupation")).toBeVisible();
+    await expect(page.getByText("Couverts du jour", { exact: true })).toBeVisible();
+    await expect(page.getByText("Réservations par jour")).toBeVisible();
     await expect(page.getByText("7 derniers jours", { exact: true })).toBeVisible();
     await expect(page.getByText("Aujourd'hui", { exact: true })).toBeVisible();
 
-    // Quick actions render and navigate in French.
-    await expect(page.getByText("Voir toutes les réservations")).toBeVisible();
-    await page.getByText("Gérer les paramètres").click();
-    await page.waitForURL(/.*\/settings/, { timeout: 15_000 });
+    // The list's link renders and navigates in French.
+    await page.getByRole("link", { name: "Voir toutes les réservations", exact: true }).click();
+    await page.waitForURL(/.*\/bookings/, { timeout: 15_000 });
   });
 });
