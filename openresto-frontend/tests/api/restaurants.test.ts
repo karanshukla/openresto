@@ -90,6 +90,41 @@ describe("updateRestaurant", () => {
     expect(JSON.parse(opts.body)).toEqual(data);
   });
 
+  it("clears a null address, cap or limit, and leaves out what was not given", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1 }) });
+
+    await updateRestaurant(1, {
+      name: "Bistro",
+      address: null,
+      maxTableOversizeSeats: null,
+      maxCoversPerSlot: null,
+      maxBookingDaysAhead: null,
+      minBookingNoticeMinutes: null,
+      minOnlinePartySize: null,
+      maxOnlinePartySize: 8,
+    });
+
+    const body = JSON.parse(mockFetch.mock.calls[0][1].body);
+    expect(body).toMatchObject({
+      address: "",
+      clearMaxTableOversizeSeats: true,
+      clearMaxCoversPerSlot: true,
+      clearMaxBookingDaysAhead: true,
+      clearMinBookingNoticeMinutes: true,
+      clearMinOnlinePartySize: true,
+      maxOnlinePartySize: 8,
+    });
+    expect(body).not.toHaveProperty("clearMaxOnlinePartySize");
+
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: 1 }) });
+    await updateRestaurant(1, { name: "Bistro", maxOnlinePartySize: null });
+    expect(JSON.parse(mockFetch.mock.calls[1][1].body)).toEqual({
+      name: "Bistro",
+      maxOnlinePartySize: null,
+      clearMaxOnlinePartySize: true,
+    });
+  });
+
   it("returns null on failure", async () => {
     mockFetch.mockResolvedValueOnce({ ok: false });
     expect(await updateRestaurant(1, data)).toBeNull();

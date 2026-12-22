@@ -137,8 +137,11 @@ create, the waitlist or `ScheduleConflictHelper`: staff can always record what h
   per slot; `IsPaused()` is for badges. "Rest of today" is resolved server-side
   (`EndOfServiceToday`) and ends at closing time, not the last booking time, which would leave the
   cutoff slot open.
-- **Online booking limits** (horizon, notice, party min/max) are nullable and assigned unconditionally on
-  update. `OnlineBookingLimits` answers, `BookingLimitsHelper.RejectionFor` words the refusals.
+- **Online booking limits** (horizon, notice, party min/max) are nullable. `OnlineBookingLimits` answers,
+  `BookingLimitsHelper.RejectionFor` words the refusals.
+- **Location update** reads null or a missing field as unchanged. `""` clears a string; the caps and limits
+  need their `Clear*` flag, because null is a real stored value ("no cap"). The frontend's
+  `updateRestaurant` turns a caller's null into the flag.
 - **Host view** (`/admin/tonight`) derives every tile from bookings on read (`FloorState.Read`); never
   store floor state. Offer "Seat here" only on `SeatableNow` candidates, since a tile free now may not be
   free for a whole sitting.

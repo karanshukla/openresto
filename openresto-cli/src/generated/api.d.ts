@@ -5908,6 +5908,7 @@ export interface components {
         };
         UpdateRestaurantRequest: {
             name?: string;
+            /** @description Empty string clears the field; null leaves it untouched. */
             address?: null | string;
             openTime?: null | string;
             closeTime?: null | string;
@@ -5962,16 +5963,20 @@ export interface components {
             /**
              * Format: int32
              * @description Max allowed `table.Seats - partySize` before a table is considered too large to
-             *     offer/book. Null clears the setting (unrestricted). Always assigned from the settings
-             *     form so "Off" can be re-saved; validated server-side as non-negative.
+             *     offer/book; validated server-side as non-negative. Null leaves it untouched;
+             *     bool UpdateRestaurantRequest.ClearMaxTableOversizeSeats removes it.
              */
             maxTableOversizeSeats?: null | number | string;
+            /** @description Removes the cap. Wins over int? UpdateRestaurantRequest.MaxTableOversizeSeats when both are sent. */
+            clearMaxTableOversizeSeats?: boolean;
             /**
              * Format: int32
-             * @description Most guests whose online bookings may start in one slot. Null clears the cap. Always
-             *     assigned from the settings form, like int? UpdateRestaurantRequest.MaxTableOversizeSeats; validated as 1 or more.
+             * @description Most guests whose online bookings may start in one slot; validated as 1 or more. Null
+             *     leaves it untouched; bool UpdateRestaurantRequest.ClearMaxCoversPerSlot removes it.
              */
             maxCoversPerSlot?: null | number | string;
+            /** @description Removes the cap. Wins over int? UpdateRestaurantRequest.MaxCoversPerSlot when both are sent. */
+            clearMaxCoversPerSlot?: boolean;
             /** @description False lets guests choose only a section, never a table. Null leaves it untouched. */
             guestsChooseTable?: null | boolean;
             /**
@@ -5992,28 +5997,37 @@ export interface components {
             dateExceptions?: null | components["schemas"]["DateExceptionDto"][];
             /**
              * Format: int32
-             * @description How many days ahead guests may book online (0 is today only). Null clears the limit. Always
-             *     assigned from the settings form, like int? UpdateRestaurantRequest.MaxCoversPerSlot; validated as 0–365.
+             * @description How many days ahead guests may book online (0 is today only); validated as 0–365. Null
+             *     leaves it untouched; bool UpdateRestaurantRequest.ClearMaxBookingDaysAhead removes it.
              */
             maxBookingDaysAhead?: null | number | string;
+            /** @description Removes the limit. Wins over int? UpdateRestaurantRequest.MaxBookingDaysAhead when both are sent. */
+            clearMaxBookingDaysAhead?: boolean;
             /**
              * Format: int32
-             * @description Least notice, in minutes, an online booking must give. Null clears it. Always assigned
-             *     from the settings form; validated as 1 minute to 7 days.
+             * @description Least notice, in minutes, an online booking must give; validated as 1 minute to 7 days.
+             *     Null leaves it untouched; bool UpdateRestaurantRequest.ClearMinBookingNoticeMinutes removes it.
              */
             minBookingNoticeMinutes?: null | number | string;
+            /** @description Removes the limit. Wins over int? UpdateRestaurantRequest.MinBookingNoticeMinutes when both are sent. */
+            clearMinBookingNoticeMinutes?: boolean;
             /**
              * Format: int32
-             * @description Smallest party that may book online. Null clears it (1). Always assigned from the settings form.
+             * @description Smallest party that may book online. Null leaves it untouched;
+             *     bool UpdateRestaurantRequest.ClearMinOnlinePartySize removes it.
              */
             minOnlinePartySize?: null | number | string;
+            /** @description Removes the limit. Wins over int? UpdateRestaurantRequest.MinOnlinePartySize when both are sent. */
+            clearMinOnlinePartySize?: boolean;
             /**
              * Format: int32
-             * @description Largest party that may book online; bigger parties are asked to get in touch. Null clears
-             *     it. Always assigned from the settings form; validated as at least the minimum and at most
-             *     int BookingLimits.MaxSeats.
+             * @description Largest party that may book online; bigger parties are asked to get in touch. Validated
+             *     as at least the minimum and at most int BookingLimits.MaxSeats. Null leaves it
+             *     untouched; bool UpdateRestaurantRequest.ClearMaxOnlinePartySize removes it.
              */
             maxOnlinePartySize?: null | number | string;
+            /** @description Removes the limit. Wins over int? UpdateRestaurantRequest.MaxOnlinePartySize when both are sent. */
+            clearMaxOnlinePartySize?: boolean;
         };
         UpdateSectionRequest: {
             name?: string;

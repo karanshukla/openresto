@@ -448,41 +448,93 @@ public class RestaurantManagementServiceTests
         Assert.Equal(1, entity.MaxTableOversizeSeats);
     }
 
-    [Fact]
-    public async Task UpdateAsync_ClearsMaxTableOversizeSeats_WhenRequestIsNull()
+    private static Restaurant WithEveryOptionalSetting() => new()
     {
-        // The settings form always sends the field (number or null); null must clear a
-        // previously-set cap so the admin can toggle the setting "Off".
-        using AppDbContext db = TestDbFactory.Create(
-            nameof(UpdateAsync_ClearsMaxTableOversizeSeats_WhenRequestIsNull));
-        db.Restaurants.Add(new Restaurant { Id = 1, Name = "R", Timezone = "UTC", MaxTableOversizeSeats = 2 });
+        Id = 1,
+        Name = "R",
+        Address = "1 High St",
+        Timezone = "UTC",
+        MaxTableOversizeSeats = 2,
+        MaxCoversPerSlot = 20,
+        MaxBookingDaysAhead = 30,
+        MinBookingNoticeMinutes = 60,
+        MinOnlinePartySize = 2,
+        MaxOnlinePartySize = 8
+    };
+
+    [Fact]
+    public async Task UpdateAsync_KeepsEverySetting_WhenOnlyTheNameIsSent()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdateAsync_KeepsEverySetting_WhenOnlyTheNameIsSent));
+        db.Restaurants.Add(WithEveryOptionalSetting());
         await db.SaveChangesAsync();
-        var svc = CreateService(db);
 
-        RestaurantDto? result = await svc.UpdateAsync(1, new UpdateRestaurantRequest
-        {
-            Name = "R",
-            MaxTableOversizeSeats = null
-        });
+        await CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest { Name = "Renamed" });
 
-        Assert.Null(result!.MaxTableOversizeSeats);
-        Restaurant entity = await db.Restaurants.SingleAsync();
-        Assert.Null(entity.MaxTableOversizeSeats);
+        Restaurant r = await db.Restaurants.SingleAsync();
+        Assert.Equal("Renamed", r.Name);
+        Assert.Equal("1 High St", r.Address);
+        Assert.Equal(2, r.MaxTableOversizeSeats);
+        Assert.Equal(20, r.MaxCoversPerSlot);
+        Assert.Equal(30, r.MaxBookingDaysAhead);
+        Assert.Equal(60, r.MinBookingNoticeMinutes);
+        Assert.Equal(2, r.MinOnlinePartySize);
+        Assert.Equal(8, r.MaxOnlinePartySize);
     }
 
-    [Theory]
-    [InlineData(1)]
-    [InlineData(null)]
-    public async Task UpdateAsync_SetsOrClearsMaxCoversPerSlot(int? cap)
+    [Fact]
+    public async Task UpdateAsync_ClearsTheCapsAndLimits_WhenFlagged()
     {
-        using AppDbContext db = TestDbFactory.Create(nameof(UpdateAsync_SetsOrClearsMaxCoversPerSlot) + cap);
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdateAsync_ClearsTheCapsAndLimits_WhenFlagged));
+        db.Restaurants.Add(WithEveryOptionalSetting());
+        await db.SaveChangesAsync();
+
+        await CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest
+        {
+            Name = "R",
+            Address = "",
+            ClearMaxTableOversizeSeats = true,
+            ClearMaxCoversPerSlot = true,
+            ClearMaxBookingDaysAhead = true,
+            ClearMinBookingNoticeMinutes = true,
+            ClearMinOnlinePartySize = true,
+            ClearMaxOnlinePartySize = true
+        });
+
+        Restaurant r = await db.Restaurants.SingleAsync();
+        Assert.Null(r.Address);
+        Assert.Null(r.MaxTableOversizeSeats);
+        Assert.Null(r.MaxCoversPerSlot);
+        Assert.Null(r.MaxBookingDaysAhead);
+        Assert.Null(r.MinBookingNoticeMinutes);
+        Assert.Null(r.MinOnlinePartySize);
+        Assert.Null(r.MaxOnlinePartySize);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_ChecksANewMinimumAgainstTheStoredMaximum()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdateAsync_ChecksANewMinimumAgainstTheStoredMaximum));
+        db.Restaurants.Add(WithEveryOptionalSetting());
+        await db.SaveChangesAsync();
+
+        ValidationException ex = await Assert.ThrowsAsync<ValidationException>(
+            () => CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest { Name = "R", MinOnlinePartySize = 9 }));
+
+        Assert.Equal(ErrorCodes.RestaurantOnlinePartySizeInvalid, ex.Code);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_SetsMaxCoversPerSlot()
+    {
+        using AppDbContext db = TestDbFactory.Create(nameof(UpdateAsync_SetsMaxCoversPerSlot));
         db.Restaurants.Add(new Restaurant { Id = 1, Name = "R", Timezone = "UTC", MaxCoversPerSlot = 20 });
         await db.SaveChangesAsync();
 
-        RestaurantDto? result = await CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest { Name = "R", MaxCoversPerSlot = cap });
+        RestaurantDto? result = await CreateService(db).UpdateAsync(1, new UpdateRestaurantRequest { Name = "R", MaxCoversPerSlot = 1 });
 
-        Assert.Equal(cap, result!.MaxCoversPerSlot);
-        Assert.Equal(cap, (await db.Restaurants.SingleAsync()).MaxCoversPerSlot);
+        Assert.Equal(1, result!.MaxCoversPerSlot);
+        Assert.Equal(1, (await db.Restaurants.SingleAsync()).MaxCoversPerSlot);
     }
 
     [Fact]

@@ -7251,7 +7251,8 @@
             "type": [
               "null",
               "string"
-            ]
+            ],
+            "description": "Empty string clears the field; null leaves it untouched."
           },
           "openTime": {
             "type": [
@@ -7364,8 +7365,12 @@
               "integer",
               "string"
             ],
-            "description": "Max allowed \u0060table.Seats - partySize\u0060 before a table is considered too large to\noffer/book. Null clears the setting (unrestricted). Always assigned from the settings\nform so \u0022Off\u0022 can be re-saved; validated server-side as non-negative.",
+            "description": "Max allowed \u0060table.Seats - partySize\u0060 before a table is considered too large to\noffer/book; validated server-side as non-negative. Null leaves it untouched;\nbool UpdateRestaurantRequest.ClearMaxTableOversizeSeats removes it.",
             "format": "int32"
+          },
+          "clearMaxTableOversizeSeats": {
+            "type": "boolean",
+            "description": "Removes the cap. Wins over int? UpdateRestaurantRequest.MaxTableOversizeSeats when both are sent."
           },
           "maxCoversPerSlot": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -7374,8 +7379,12 @@
               "integer",
               "string"
             ],
-            "description": "Most guests whose online bookings may start in one slot. Null clears the cap. Always\nassigned from the settings form, like int? UpdateRestaurantRequest.MaxTableOversizeSeats; validated as 1 or more.",
+            "description": "Most guests whose online bookings may start in one slot; validated as 1 or more. Null\nleaves it untouched; bool UpdateRestaurantRequest.ClearMaxCoversPerSlot removes it.",
             "format": "int32"
+          },
+          "clearMaxCoversPerSlot": {
+            "type": "boolean",
+            "description": "Removes the cap. Wins over int? UpdateRestaurantRequest.MaxCoversPerSlot when both are sent."
           },
           "guestsChooseTable": {
             "type": [
@@ -7422,8 +7431,12 @@
               "integer",
               "string"
             ],
-            "description": "How many days ahead guests may book online (0 is today only). Null clears the limit. Always\nassigned from the settings form, like int? UpdateRestaurantRequest.MaxCoversPerSlot; validated as 0\u2013365.",
+            "description": "How many days ahead guests may book online (0 is today only); validated as 0\u2013365. Null\nleaves it untouched; bool UpdateRestaurantRequest.ClearMaxBookingDaysAhead removes it.",
             "format": "int32"
+          },
+          "clearMaxBookingDaysAhead": {
+            "type": "boolean",
+            "description": "Removes the limit. Wins over int? UpdateRestaurantRequest.MaxBookingDaysAhead when both are sent."
           },
           "minBookingNoticeMinutes": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -7432,8 +7445,12 @@
               "integer",
               "string"
             ],
-            "description": "Least notice, in minutes, an online booking must give. Null clears it. Always assigned\nfrom the settings form; validated as 1 minute to 7 days.",
+            "description": "Least notice, in minutes, an online booking must give; validated as 1 minute to 7 days.\nNull leaves it untouched; bool UpdateRestaurantRequest.ClearMinBookingNoticeMinutes removes it.",
             "format": "int32"
+          },
+          "clearMinBookingNoticeMinutes": {
+            "type": "boolean",
+            "description": "Removes the limit. Wins over int? UpdateRestaurantRequest.MinBookingNoticeMinutes when both are sent."
           },
           "minOnlinePartySize": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -7442,8 +7459,12 @@
               "integer",
               "string"
             ],
-            "description": "Smallest party that may book online. Null clears it (1). Always assigned from the settings form.",
+            "description": "Smallest party that may book online. Null leaves it untouched;\nbool UpdateRestaurantRequest.ClearMinOnlinePartySize removes it.",
             "format": "int32"
+          },
+          "clearMinOnlinePartySize": {
+            "type": "boolean",
+            "description": "Removes the limit. Wins over int? UpdateRestaurantRequest.MinOnlinePartySize when both are sent."
           },
           "maxOnlinePartySize": {
             "pattern": "^-?(?:0|[1-9]\\d*)$",
@@ -7452,8 +7473,12 @@
               "integer",
               "string"
             ],
-            "description": "Largest party that may book online; bigger parties are asked to get in touch. Null clears\nit. Always assigned from the settings form; validated as at least the minimum and at most\nint BookingLimits.MaxSeats.",
+            "description": "Largest party that may book online; bigger parties are asked to get in touch. Validated\nas at least the minimum and at most int BookingLimits.MaxSeats. Null leaves it\nuntouched; bool UpdateRestaurantRequest.ClearMaxOnlinePartySize removes it.",
             "format": "int32"
+          },
+          "clearMaxOnlinePartySize": {
+            "type": "boolean",
+            "description": "Removes the limit. Wins over int? UpdateRestaurantRequest.MaxOnlinePartySize when both are sent."
           }
         }
       },
