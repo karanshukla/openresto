@@ -3,13 +3,11 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { theme } from "@/theme/theme";
 import type { BookingStatusFilter } from "@/api/admin";
-import { styles } from "./bookings.styles";
+import { segmentedControl } from "@/components/admin/segmentedControl.styles";
 
 /**
- * Which set of bookings the list shows. It belongs to the list rather than to the screen's
- * toolbar: the grid fetch ignores it entirely, so a toolbar that carried it had to drop it in the
- * timetable and service views, and a control appearing and vanishing beside the view toggle reads
- * as the toolbar rearranging itself rather than as a filter that only applies to one view.
+ * Which set of bookings the list shows. Only the list has one, since the grid fetch ignores it, so
+ * it follows the view switch on its row: appearing there moves nothing already on screen.
  */
 export function BookingStatusTabs({
   value,
@@ -29,7 +27,7 @@ export function BookingStatusTabs({
   const { t } = useTranslation();
 
   return (
-    <View style={[styles.modeToggle, styles.statusTabs, { borderColor, backgroundColor: cardBg }]}>
+    <View style={[segmentedControl.group, { borderColor, backgroundColor: cardBg }]}>
       {(
         [
           { key: "active", label: t("admin.bookings.tabs.active"), color: primaryColor },
@@ -49,13 +47,15 @@ export function BookingStatusTabs({
         <Pressable
           key={key}
           testID={`status-tab-${key}`}
-          style={[styles.modeBtn, value === key && { backgroundColor: color }]}
+          style={[segmentedControl.segment, value === key && { backgroundColor: color }]}
           onPress={() => onChange(key)}
           accessibilityRole="radio"
           accessibilityLabel={t("admin.bookings.tabs.showLabel", { tab: label.toLowerCase() })}
           accessibilityState={{ checked: value === key }}
         >
-          <ThemedText style={[styles.modeBtnText, { color: value === key ? "#fff" : mutedColor }]}>
+          <ThemedText
+            style={[segmentedControl.label, { color: value === key ? "#fff" : mutedColor }]}
+          >
             {label}
           </ThemedText>
         </Pressable>

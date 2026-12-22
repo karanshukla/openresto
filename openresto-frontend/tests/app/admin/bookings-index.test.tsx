@@ -994,17 +994,23 @@ describe("AdminBookingsScreen toolbar", () => {
     Object.defineProperty(Platform, "OS", { value: originalPlatform, configurable: true });
   });
 
-  // The toolbar used to carry the status tabs, which only apply to the list, so switching view
-  // rearranged it. It now holds the same controls in every mode.
-  it("keeps the status tabs out of the toolbar", async () => {
+  it("puts the list's status tabs on the toolbar, beside the view toggle", async () => {
     localStorage.setItem("bookings:viewMode", JSON.stringify("list"));
     render(<AdminBookingsScreen />);
 
     await waitFor(() => expect(screen.getByTestId("status-tab-active")).toBeTruthy());
     const toolbar = screen.getByTestId("bookings-toolbar");
 
-    expect(within(toolbar).queryByTestId("status-tab-active")).toBeNull();
+    expect(within(toolbar).getByTestId("status-tab-active")).toBeTruthy();
     expect(within(toolbar).getByTestId("view-toggle-list")).toBeTruthy();
+  });
+
+  it.each(["timetable", "service"])("offers no status tabs in the %s view", async (mode) => {
+    localStorage.setItem("bookings:viewMode", JSON.stringify(mode));
+    render(<AdminBookingsScreen />);
+
+    await waitFor(() => expect(screen.getByTestId("bookings-toolbar")).toBeTruthy());
+    expect(screen.queryByTestId("status-tab-active")).toBeNull();
   });
 
   it("offers the same view toggle in every mode", async () => {
@@ -1021,7 +1027,7 @@ describe("AdminBookingsScreen toolbar", () => {
     }
   });
 
-  it("filters the list by status from below the toolbar", async () => {
+  it("filters the list by status", async () => {
     localStorage.setItem("bookings:viewMode", JSON.stringify("list"));
     render(<AdminBookingsScreen />);
 
