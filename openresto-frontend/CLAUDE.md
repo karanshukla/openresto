@@ -10,7 +10,7 @@ npm run web                                  # Expo web on :8081
 npm test                                     # Jest, iOS platform
 npm run test:android                         # the same suite on the Android platform
 npm test -- --testPathPattern=BookingForm    # one file
-npm run test:e2e                             # Playwright (stack setup: root CLAUDE.md)
+npm run test:e2e                             # Playwright (stack setup: E2E below)
 npm run check                                # prettier + oxlint, what CI runs
 npm run routes:check                         # diff built routes against routes.snapshot.txt
 ```
@@ -92,6 +92,25 @@ catches a web-only import reaching the guest routes. Admin redirects to `/` off 
 - The hold-expiry notification never prompts, never blocks a booking, and is withdrawn on every path that
   ends a hold.
 - Build numbers are EAS-managed and outside `check-release-version.sh`.
+
+## E2E (Playwright)
+
+```bash
+# from the repo root
+docker compose -f docker-compose.yml -f docker-compose.e2e.yml up -d --build
+npm run test:e2e --prefix openresto-frontend
+```
+
+The e2e override sets `ASPNETCORE_ENVIRONMENT=Testing`, which lifts the rate limits. Against plain
+`docker compose up` (Development) the suite fails with 429s that look like selector bugs. To check
+the environment, pass both `-f` flags to `exec` as well, or use `docker inspect`: under
+podman-compose a bare `docker compose exec` re-injects `Development` and reports it for a container
+that is really running `Testing`.
+
+Every spec runs under Chromium and WebKit (`--project=webkit` narrows a run). Write admin auth state
+through `saveAdminState`, never `storageState({ path })`: outside Development the cookie is Secure,
+and WebKit won't send it to `http://localhost`. PRs run only `@smoke` specs; the rest run on pushes to
+`main`. Tag a new spec `@smoke` only if a broken deploy could not ship without that path.
 
 ## Tests
 
