@@ -2,7 +2,8 @@
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
 import React from "react";
-import { screen, waitFor, fireEvent } from "@testing-library/react-native";
+import { Platform } from "react-native";
+import { screen, waitFor, fireEvent, within } from "@testing-library/react-native";
 import AdminDashboardScreen from "@/app/admin/dashboard";
 import {
   getAdminDashboardStats,
@@ -286,6 +287,8 @@ describe("AdminDashboardScreen", () => {
   describe("service controls", () => {
     const until = new Date(Date.now() + 60 * 60 * 1000).toISOString();
 
+    afterEach(() => jest.restoreAllMocks());
+
     beforeEach(() => {
       (pauseRestaurantBookings as jest.Mock).mockResolvedValue({
         ok: true,
@@ -319,6 +322,29 @@ describe("AdminDashboardScreen", () => {
 
       expect(await screen.findByTestId("undo-bar-undo")).toBeTruthy();
       expect(getAdminDashboardStats).toHaveBeenCalledTimes(2);
+    });
+
+    it("collapses, says what is still paused, and stays collapsed on the next visit", async () => {
+      // Storage only persists on web, the one platform the admin ships on.
+      jest.replaceProperty(Platform, "OS", "web");
+      localStorage.clear();
+      const first = renderWithProviders(<AdminDashboardScreen />);
+      fireEvent.press(await screen.findByLabelText("Pause bookings at Resto B for 1 hour"));
+      await screen.findByLabelText("Resume bookings at Resto B");
+      const toggle = screen.getByTestId("service-card-toggle");
+      expect(within(toggle).queryByText(/Resto B/)).toBeNull();
+
+      fireEvent.press(toggle);
+      expect(screen.queryByTestId("service-card-rows")).toBeNull();
+      expect(within(toggle).getByText(/^Resto B: Paused until/)).toBeTruthy();
+
+      first.unmount();
+      renderWithProviders(<AdminDashboardScreen />);
+      const reopened = await screen.findByTestId("service-card-toggle");
+      expect(screen.queryByTestId("service-card-rows")).toBeNull();
+
+      fireEvent.press(reopened);
+      expect(screen.getByTestId("service-card-rows")).toBeTruthy();
     });
   });
 });
