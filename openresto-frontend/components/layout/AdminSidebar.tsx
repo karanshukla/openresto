@@ -194,7 +194,7 @@ export default function AdminSidebar() {
           ? ({
               position: "sticky",
               top: 0,
-              height: "100vh",
+              height: "100%",
               overflowY: "auto",
             } as unknown as ViewStyle)
           : { height: "100%" },
