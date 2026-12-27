@@ -7,6 +7,7 @@ const ADMIN_STATE_FILE = path.join(__dirname, "e2e/.auth/admin.json");
 const ADMIN_SPECS = [
   "**/admin-activity.spec.ts",
   "**/admin-pause.spec.ts",
+  "**/admin-phone.spec.ts",
   "**/admin-extend.spec.ts",
   "**/brand-colour.spec.ts",
   "**/lookup.spec.ts",
