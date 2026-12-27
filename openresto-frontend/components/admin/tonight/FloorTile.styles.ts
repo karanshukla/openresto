@@ -17,6 +17,7 @@ export const styles = StyleSheet.create({
     padding: theme.spacing.md,
     gap: theme.spacing.sm,
   },
+  tilePhone: { flexBasis: "100%", maxWidth: "100%", minHeight: 0 },
   target: { borderWidth: 2, borderLeftWidth: 5 },
   dimmed: { opacity: 0.5 },
   head: { flexDirection: "row", alignItems: "flex-start", gap: theme.spacing.sm },

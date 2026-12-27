@@ -11,6 +11,7 @@ export const bookingDetailStyles = StyleSheet.create({
     gap: theme.spacing.lg,
     alignItems: "flex-start",
   },
+  twoColPhone: { flexDirection: "column", alignItems: "stretch" },
   colLeft: { flex: 1 },
   colRight: { flex: 1 },
 

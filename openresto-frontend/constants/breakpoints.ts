@@ -15,6 +15,8 @@ export const BREAKPOINTS = {
    * width as well as (or instead of) platform.
    */
   mobile: 768,
+  /** Below this the admin swaps its sidebar for a tab bar and keeps to the screens a shift needs. */
+  adminPhone: 600,
 } as const;
 
 export const MOBILE_BREAKPOINT = BREAKPOINTS.mobile;

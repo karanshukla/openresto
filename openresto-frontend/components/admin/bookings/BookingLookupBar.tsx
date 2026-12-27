@@ -60,6 +60,7 @@ export function BookingLookupBar({
               borderColor,
               backgroundColor: inputBg,
               color: textColor,
+              flex: 1,
               minWidth: 180,
             },
           ]}

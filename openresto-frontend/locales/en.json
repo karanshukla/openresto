@@ -1178,12 +1178,6 @@
         "dayLabel": "{{day}}, {{summary}}"
       }
     },
-    "layout": {
-      "desktopWall": {
-        "title": "Screen too small",
-        "body": "The admin dashboard requires a wider screen.\nTry rotating your device or using a larger screen."
-      }
-    },
     "locations": {
       "pageTitle": "Locations",
       "addLocation": "Add location",
@@ -2419,7 +2413,8 @@
           "nativeApp": "Native app",
           "account": "Account",
           "waitlist": "Waitlist",
-          "embed": "Website widget"
+          "embed": "Website widget",
+          "more": "More"
         },
         "unreadLabel_one": "{{label}}, {{count}} unread",
         "unreadLabel_other": "{{label}}, {{count}} unread"

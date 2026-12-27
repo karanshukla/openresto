@@ -1178,12 +1178,6 @@
         "dayLabel": "{{day}}, {{summary}}"
       }
     },
-    "layout": {
-      "desktopWall": {
-        "title": "Bildschirm zu klein",
-        "body": "Das Admin-Dashboard benötigt einen breiteren Bildschirm.\nDrehen Sie Ihr Gerät oder verwenden Sie einen größeren Bildschirm."
-      }
-    },
     "locations": {
       "pageTitle": "Standorte",
       "addLocation": "Standort hinzufügen",
@@ -2419,7 +2413,8 @@
           "nativeApp": "Native App",
           "account": "Konto",
           "waitlist": "Warteliste",
-          "embed": "Website-Widget"
+          "embed": "Website-Widget",
+          "more": "Mehr"
         },
         "unreadLabel_one": "{{label}}, {{count}} ungelesen",
         "unreadLabel_other": "{{label}}, {{count}} ungelesen"

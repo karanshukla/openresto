@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { LocationPills } from "@/components/admin/locations/LocationPills";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { theme } from "@/theme/theme";
 import { fmtTime } from "@/utils/formatters";
 import { styles } from "@/styles/admin/tonight.styles";
@@ -37,6 +38,7 @@ export function TonightHeader({
   colors: { muted: string; error: string; surfaceAlt: string };
 }) {
   const { t } = useTranslation();
+  const isPhone = useAdminPhone();
 
   const toneText = (state: "free" | "seated" | "overdue") =>
     isDark ? theme.floor[state].text.dark : theme.floor[state].text.light;
@@ -55,7 +57,7 @@ export function TonightHeader({
   );
 
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, isPhone && styles.headerPhone]}>
       <View style={styles.titleRow}>
         <ThemedText type="h1">{t("admin.tonight.title")}</ThemedText>
         {fetchedAt !== null && (

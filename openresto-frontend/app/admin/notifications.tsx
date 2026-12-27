@@ -3,6 +3,7 @@ import { ActivityIndicator, ScrollView, View, Platform } from "react-native";
 import { Stack, useRouter } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useToast } from "@/hooks/use-toast";
@@ -30,6 +31,7 @@ export default function NotificationsScreen() {
   const { t } = useTranslation();
   const { colors, primaryColor, isDark } = useAppTheme();
   const router = useRouter();
+  const isPhone = useAdminPhone();
   const typeFilters = getTypeFilters(t);
 
   const [restaurants, setRestaurants] = useState<{ id: number; name: string }[]>([]);
@@ -83,15 +85,26 @@ export default function NotificationsScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // A phone shows no filter bar, so a filter remembered from a wider window must not apply unseen.
+  const filters = useMemo(
+    () =>
+      isPhone
+        ? {}
+        : {
+            restaurantId: selectedRestaurantId ?? undefined,
+            type: selectedType || undefined,
+            unreadOnly: unreadOnly || undefined,
+          },
+    [isPhone, selectedRestaurantId, selectedType, unreadOnly]
+  );
+
   const loadPage = useCallback(
     async (pageNum: number, replace: boolean) => {
       if (replace) setLoading(true);
       else setLoadingMore(true);
       setError(false);
       const result = await getNotifications({
-        restaurantId: selectedRestaurantId ?? undefined,
-        type: selectedType || undefined,
-        unreadOnly: unreadOnly || undefined,
+        ...filters,
         page: pageNum,
         pageSize: PAGE_SIZE,
       });
@@ -111,14 +124,12 @@ export default function NotificationsScreen() {
       else setItems((prev) => [...prev, ...applyOverrides(result.items)]);
       setTotalCount(result.totalCount ?? 0);
     },
-    [selectedRestaurantId, selectedType, unreadOnly]
+    [filters]
   );
 
   const silentRefresh = useCallback(async () => {
     const result = await getNotifications({
-      restaurantId: selectedRestaurantId ?? undefined,
-      type: selectedType || undefined,
-      unreadOnly: unreadOnly || undefined,
+      ...filters,
       page: 1,
       pageSize: PAGE_SIZE,
     });
@@ -133,7 +144,7 @@ export default function NotificationsScreen() {
         : merged;
     });
     setTotalCount(result.totalCount ?? 0);
-  }, [selectedRestaurantId, selectedType, unreadOnly]);
+  }, [filters]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -327,7 +338,7 @@ export default function NotificationsScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={styles.container}>
+      <ScrollView contentContainerStyle={[styles.container, isPhone && styles.containerPhone]}>
         {Platform.OS !== "web" && (
           <Stack.Screen options={{ title: t("admin.notifications.pageTitle") }} />
         )}
@@ -350,19 +361,21 @@ export default function NotificationsScreen() {
 
         <PushBanner primaryColor={primaryColor} isDark={isDark} />
 
-        <NotificationsFilterBar
-          restaurants={restaurants}
-          selectedRestaurantId={selectedRestaurantId}
-          onSelectRestaurant={setSelectedRestaurantId}
-          typeFilters={typeFilters}
-          selectedType={selectedType}
-          onSelectType={setSelectedType}
-          unreadOnly={unreadOnly}
-          onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
-          borderColor={borderColor}
-          mutedColor={mutedColor}
-          primaryColor={primaryColor}
-        />
+        {!isPhone && (
+          <NotificationsFilterBar
+            restaurants={restaurants}
+            selectedRestaurantId={selectedRestaurantId}
+            onSelectRestaurant={setSelectedRestaurantId}
+            typeFilters={typeFilters}
+            selectedType={selectedType}
+            onSelectType={setSelectedType}
+            unreadOnly={unreadOnly}
+            onToggleUnreadOnly={() => setUnreadOnly((v) => !v)}
+            borderColor={borderColor}
+            mutedColor={mutedColor}
+            primaryColor={primaryColor}
+          />
+        )}
 
         {loading ? (
           <View style={styles.center}>

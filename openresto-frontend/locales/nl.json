@@ -1178,12 +1178,6 @@
         "dayLabel": "{{day}}, {{summary}}"
       }
     },
-    "layout": {
-      "desktopWall": {
-        "title": "Scherm te klein",
-        "body": "Voor het beheerscherm is een breder scherm nodig.\nDraai je apparaat of gebruik een groter scherm."
-      }
-    },
     "locations": {
       "pageTitle": "Locaties",
       "addLocation": "Locatie toevoegen",
@@ -2419,7 +2413,8 @@
           "nativeApp": "Mobiele app",
           "account": "Account",
           "waitlist": "Wachtlijst",
-          "embed": "Reserveringswidget"
+          "embed": "Reserveringswidget",
+          "more": "Meer"
         },
         "unreadLabel_one": "{{label}}, {{count}} ongelezen",
         "unreadLabel_other": "{{label}}, {{count}} ongelezen"

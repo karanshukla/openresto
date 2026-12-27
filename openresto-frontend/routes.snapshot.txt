@@ -35,6 +35,7 @@
 /admin/dashboard
 /admin/locations
 /admin/login
+/admin/more
 /admin/notifications
 /admin/settings/account
 /admin/settings/api-keys

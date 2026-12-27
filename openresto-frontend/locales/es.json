@@ -1178,12 +1178,6 @@
         "dayLabel": "{{day}}, {{summary}}"
       }
     },
-    "layout": {
-      "desktopWall": {
-        "title": "Pantalla demasiado pequeña",
-        "body": "El panel de administración requiere una pantalla más ancha.\nIntenta girar tu dispositivo o usar una pantalla más grande."
-      }
-    },
     "locations": {
       "pageTitle": "Locales",
       "addLocation": "Agregar local",
@@ -2419,7 +2413,8 @@
           "nativeApp": "Aplicación nativa",
           "account": "Cuenta",
           "waitlist": "Lista de espera",
-          "embed": "Widget para la web"
+          "embed": "Widget para la web",
+          "more": "Más"
         },
         "unreadLabel_one": "{{label}}, {{count}} no leída",
         "unreadLabel_other": "{{label}}, {{count}} no leídas"

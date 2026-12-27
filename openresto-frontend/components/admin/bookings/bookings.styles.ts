@@ -10,6 +10,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
   },
+  containerPhone: { padding: theme.spacing.lg, paddingTop: theme.spacing.lg },
   pageHeader: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -61,6 +62,7 @@ export const styles = StyleSheet.create({
     overflow: "hidden",
     ...theme.shadows.sm,
   },
+  dayEmpty: { ...theme.typography.body, textAlign: "center", padding: theme.spacing.xxxl },
   gridDateBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -141,7 +143,13 @@ export const styles = StyleSheet.create({
     paddingVertical: theme.spacing.sm,
   },
   sortControlLabel: { ...theme.typography.caption, fontWeight: "600" as const },
-  sortControlChips: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
+  sortControlChips: {
+    flexShrink: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    flexWrap: "wrap",
+  },
   sortChip: {
     flexDirection: "row",
     alignItems: "center",

@@ -7,6 +7,7 @@ import { Platform } from "react-native";
 import NotificationsScreen from "@/app/admin/notifications";
 import * as notificationsApi from "@/api/notifications";
 import * as restaurantsApi from "@/api/restaurants";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { PIN_STORAGE_KEY } from "@/utils/notifications";
 import { setActiveLocale } from "@/utils/locale";
 
@@ -54,6 +55,8 @@ jest.mock("@/hooks/use-app-theme", () => ({
 }));
 
 const mockPush = jest.fn();
+jest.mock("@/hooks/use-admin-phone", () => ({ useAdminPhone: jest.fn() }));
+
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush, replace: jest.fn() }),
   Stack: { Screen: () => null },
@@ -141,6 +144,7 @@ const mockNotificationsPage = {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  (useAdminPhone as jest.Mock).mockReturnValue(false);
   jest.spyOn(console, "error").mockImplementation(() => {});
   // Rows render `relativeTime`, which follows the device when no locale is set — see
   // tests/utils/formatters.test.ts for why an unpinned assertion only holds in en-US.
@@ -1048,5 +1052,19 @@ describe("NotificationsScreen filter persistence", () => {
     await waitFor(() => expect(screen.getByText("Notifications")).toBeTruthy());
     // unreadOnly is transient by design — no storage key is ever written for it.
     expect(localStorage.getItem("notifications:unreadOnly")).toBeNull();
+  });
+});
+
+describe("NotificationsScreen on a phone", () => {
+  it("ignores a remembered filter it has no control for, and drops the bulk deletes", async () => {
+    localStorage.setItem("notifications:type", JSON.stringify("BookingCancelled"));
+    (useAdminPhone as jest.Mock).mockReturnValue(true);
+    render(<NotificationsScreen />);
+
+    expect(await screen.findByText("Alice")).toBeTruthy();
+    expect(mockGetNotifications.mock.calls[0][0]).toEqual({ page: 1, pageSize: 20 });
+    expect(screen.getByText("Mark all read")).toBeTruthy();
+    expect(screen.queryByText("Delete all")).toBeNull();
+    expect(screen.queryByTestId("delete-notif-1")).toBeNull();
   });
 });

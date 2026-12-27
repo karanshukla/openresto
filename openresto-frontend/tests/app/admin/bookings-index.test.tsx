@@ -5,6 +5,8 @@ import React from "react";
 import { Platform } from "react-native";
 import { render, screen, waitFor, fireEvent, act, within } from "@testing-library/react-native";
 import AdminBookingsScreen from "@/app/admin/bookings/index";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
+import { fetchRestaurants } from "@/api/restaurants";
 import {
   getAdminBookings,
   adminDeleteBooking,
@@ -31,6 +33,8 @@ jest.mock("expo-router", () => {
     useLocalSearchParams: () => mockSearchParams,
   };
 });
+
+jest.mock("@/hooks/use-admin-phone", () => ({ useAdminPhone: jest.fn() }));
 
 jest.mock("@/context/BrandContext", () => ({
   useBrand: () => ({ appName: "Test App", primaryColor: "#000" }),
@@ -128,6 +132,7 @@ describe("AdminBookingsScreen", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    (useAdminPhone as jest.Mock).mockReturnValue(false);
     (getAdminBookings as jest.Mock).mockResolvedValue(mockBookings);
     (adminLookupBookings as jest.Mock).mockResolvedValue([]);
     // Reset search params and router mock
@@ -827,6 +832,57 @@ describe("AdminBookingsScreen", () => {
       // NewBookingModal should become visible (onClose/onCreated buttons appear)
       await waitFor(() => expect(screen.getByTestId("newmodal-close")).toBeTruthy());
     }
+  });
+
+  describe("on a phone", () => {
+    beforeEach(() => (useAdminPhone as jest.Mock).mockReturnValue(true));
+    afterEach(() => (useAdminPhone as jest.Mock).mockReturnValue(false));
+
+    it("lists the day in time order, whichever view a wider window last used", async () => {
+      const day = new Date().toISOString().slice(0, 10);
+      (getAdminBookings as jest.Mock).mockResolvedValue([
+        { ...mockBookings[0], id: 2, date: `${day}T20:00:00Z`, customerName: "Late" },
+        { ...mockBookings[0], id: 3, date: `${day}T18:00:00Z`, customerName: "Early" },
+        { ...mockBookings[0], id: 4, date: `${day}T21:00:00Z`, customerEmail: null },
+      ]);
+      render(<AdminBookingsScreen />);
+
+      const rows = await screen.findAllByTestId(/^booking-row-/);
+      expect(rows.map((r) => r.props.testID)).toEqual([
+        "booking-row-3",
+        "booking-row-2",
+        "booking-row-4",
+      ]);
+      expect(screen.queryByTestId("bookings-toolbar")).toBeNull();
+      fireEvent.press(rows[0]);
+    });
+
+    it("says so when the day has no bookings", async () => {
+      (getAdminBookings as jest.Mock).mockResolvedValue([]);
+      render(<AdminBookingsScreen />);
+      expect(await screen.findByText("No bookings found")).toBeTruthy();
+    });
+
+    it("loads the day once a search is cleared", async () => {
+      mockSearchParams.query = "john";
+      const { rerender } = render(<AdminBookingsScreen />);
+      await waitFor(() => expect(getAdminBookings).toHaveBeenCalled());
+      expect(adminGetTables).not.toHaveBeenCalled();
+
+      delete mockSearchParams.query;
+      rerender(<AdminBookingsScreen />);
+      await waitFor(() => expect(adminGetTables).toHaveBeenCalledWith(1));
+    });
+
+    it("switches location from the pills", async () => {
+      (fetchRestaurants as jest.Mock).mockResolvedValueOnce([
+        { id: 1, name: "Resto 1" },
+        { id: 2, name: "Resto 2" },
+      ]);
+      render(<AdminBookingsScreen />);
+      fireEvent.press(await screen.findByText("Resto 2"));
+      await waitFor(() => expect(adminGetTables).toHaveBeenCalledWith(2));
+    });
   });
 });
 

@@ -11,6 +11,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
   },
+  outerPhone: { padding: theme.spacing.lg, paddingTop: theme.spacing.lg },
   header: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -19,6 +20,7 @@ export const styles = StyleSheet.create({
     gap: theme.spacing.lg,
     marginBottom: theme.spacing.xxl,
   },
+  headerPhone: { marginBottom: theme.spacing.lg },
   pageSub: { ...theme.typography.body, marginTop: theme.spacing.xs },
   spinner: { marginTop: 100 },
   metricsGrid: {
@@ -35,6 +37,7 @@ export const styles = StyleSheet.create({
     borderRadius: theme.borderRadius.card,
     borderWidth: 1,
   },
+  metricCardCompact: { minWidth: 0, padding: theme.spacing.lg },
   metricIconWrap: {
     width: 40,
     height: 40,

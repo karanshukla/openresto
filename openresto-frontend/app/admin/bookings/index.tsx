@@ -18,6 +18,7 @@ import { usePersistedState } from "@/hooks/use-persisted-state";
 import { useBookingsGrid } from "@/hooks/use-bookings-grid";
 import { ActivityIndicator, ScrollView, useWindowDimensions, View, Platform } from "react-native";
 import { useRouter, Stack, useLocalSearchParams } from "expo-router";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 
 import { AvailabilityGrid } from "@/components/admin/bookings/AvailabilityGrid";
@@ -27,6 +28,8 @@ import { BookingStatusTabs } from "@/components/admin/bookings/BookingStatusTabs
 import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPopup";
 import { BookingsWideTable } from "@/components/admin/bookings/BookingsWideTable";
 import { BookingsCardList } from "@/components/admin/bookings/BookingsCardList";
+import { BookingsDayList } from "@/components/admin/bookings/BookingsDayList";
+import { LocationPills } from "@/components/admin/locations/LocationPills";
 import { BookingLookupBar } from "@/components/admin/bookings/BookingLookupBar";
 import {
   defaultSortFor,
@@ -46,13 +49,14 @@ import { useErrorHandler } from "@/hooks/useErrorHandler";
 import { fmtDate, isoDate } from "@/utils/formatters";
 import { Icon } from "@/components/common/Icon";
 
-type ViewMode = BookingsViewMode;
+/** `day` is what a phone gets in place of the three views it has no room to switch between. */
+type ViewMode = BookingsViewMode | "day";
 
 /**
  * Modes drawn from the grid fetch (sections + that day's bookings) rather than the list fetch, so
  * both have to load the grid on entry, on a location switch and after a mutation.
  */
-const GRID_MODES: readonly ViewMode[] = ["timetable", "service"];
+const GRID_MODES: readonly ViewMode[] = ["timetable", "service", "day"];
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -70,7 +74,10 @@ export default function AdminBookingsScreen() {
   );
   const [bookings, setBookings] = useState<BookingDetailDto[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = usePersistedState<ViewMode>("bookings:viewMode", "timetable");
+  const [viewMode, setViewMode] = usePersistedState<BookingsViewMode>(
+    "bookings:viewMode",
+    "timetable"
+  );
   const [statusFilter, setStatusFilter] = usePersistedState<BookingStatusFilter>(
     "bookings:statusFilter",
     "active"
@@ -108,12 +115,13 @@ export default function AdminBookingsScreen() {
     date?: string;
   }>();
   const searchQuery = queryParam || null;
+  const isPhone = useAdminPhone();
 
   // A search matches across every location and every date, which is exactly what the timetable
   // cannot draw — it renders one location on one day. So a search forces the list regardless of
   // the persisted toggle, and the location chips, status tabs and view toggle come down with it:
   // the search fetch ignores all three, so leaving them up offers filters that do nothing.
-  const effectiveViewMode: ViewMode = searchQuery ? "list" : viewMode;
+  const effectiveViewMode: ViewMode = searchQuery ? "list" : isPhone ? "day" : viewMode;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -216,7 +224,6 @@ export default function AdminBookingsScreen() {
     if (id === selectedRestaurantId) return;
     setSelectedRestaurantId(id);
     setPersistedRestaurantId(id);
-    if (usesGrid(viewMode)) loadGrid(id, gridDate);
   };
 
   // When the user switches status filter, reset the sort to that tab's
@@ -232,11 +239,6 @@ export default function AdminBookingsScreen() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSort(defaultSortFor(statusFilter));
   }, [statusFilter, setSort]);
-
-  const switchToGridMode = (mode: ViewMode) => {
-    setViewMode(mode);
-    if (selectedRestaurantId) loadGrid(selectedRestaurantId, gridDate);
-  };
 
   const reconcileAfterBookingMutation = () => {
     setRefreshKey((key) => key + 1);
@@ -325,8 +327,48 @@ export default function AdminBookingsScreen() {
     );
   }).length;
 
+  const lookupBar = (
+    <BookingLookupBar
+      query={lookupQuery}
+      loading={lookupLoading}
+      status={lookupStatus}
+      onQueryChange={(t) => {
+        setLookupQuery(t);
+        if (lookupStatus !== "idle") setLookupStatus("idle");
+      }}
+      onSubmit={handleLookup}
+      borderColor={colors.border}
+      inputBg={colors.input}
+      textColor={colors.text}
+      placeholderColor={colors.muted}
+      primaryColor={PRIMARY}
+    />
+  );
+
+  const headerAction = searchQuery ? (
+    <Button
+      variant="secondary"
+      tone="neutral"
+      size="md"
+      icon="close-outline"
+      onPress={() => router.replace("/admin/bookings")}
+      accessibilityLabel={t("admin.bookings.clearSearchLabel")}
+    >
+      {t("admin.bookings.clearSearch")}
+    </Button>
+  ) : (
+    <Button
+      size="md"
+      icon="add-outline"
+      onPress={() => setShowNewModal(true)}
+      accessibilityLabel={t("admin.bookings.newBookingLabel")}
+    >
+      {t("admin.bookings.newBooking")}
+    </Button>
+  );
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView contentContainerStyle={[styles.container, isPhone && styles.containerPhone]}>
       {Platform.OS !== "web" && (
         <Stack.Screen
           options={{
@@ -348,63 +390,39 @@ export default function AdminBookingsScreen() {
           <ThemedText style={styles.pageTitle}>
             {searchQuery ? t("admin.bookings.searchResultsTitle") : t("admin.bookings.pageTitle")}
           </ThemedText>
-          <ThemedText style={[styles.pageSub, { color: mutedColor }]}>
-            {searchQuery
-              ? t("admin.bookings.searchResultsCount", {
-                  count: bookings.length,
-                  query: searchQuery,
-                })
-              : viewMode === "timetable"
-                ? fmtDate(gridDate)
-                : t("admin.bookings.totalTodaySummary", {
-                    total: bookings.length,
-                    today: todayCount,
-                  })}
-          </ThemedText>
+          {(searchQuery || !isPhone) && (
+            <ThemedText style={[styles.pageSub, { color: mutedColor }]}>
+              {searchQuery
+                ? t("admin.bookings.searchResultsCount", {
+                    count: bookings.length,
+                    query: searchQuery,
+                  })
+                : viewMode === "timetable"
+                  ? fmtDate(gridDate)
+                  : t("admin.bookings.totalTodaySummary", {
+                      total: bookings.length,
+                      today: todayCount,
+                    })}
+            </ThemedText>
+          )}
         </View>
 
         <View style={styles.headerControls}>
-          <BookingLookupBar
-            query={lookupQuery}
-            loading={lookupLoading}
-            status={lookupStatus}
-            onQueryChange={(t) => {
-              setLookupQuery(t);
-              if (lookupStatus !== "idle") setLookupStatus("idle");
-            }}
-            onSubmit={handleLookup}
-            borderColor={colors.border}
-            inputBg={colors.input}
-            textColor={colors.text}
-            placeholderColor={colors.muted}
-            primaryColor={PRIMARY}
-          />
-
-          {searchQuery ? (
-            <Button
-              variant="secondary"
-              tone="neutral"
-              size="md"
-              icon="close-outline"
-              onPress={() => router.replace("/admin/bookings")}
-              accessibilityLabel={t("admin.bookings.clearSearchLabel")}
-            >
-              {t("admin.bookings.clearSearch")}
-            </Button>
-          ) : (
-            <Button
-              size="md"
-              icon="add-outline"
-              onPress={() => setShowNewModal(true)}
-              accessibilityLabel={t("admin.bookings.newBookingLabel")}
-            >
-              {t("admin.bookings.newBooking")}
-            </Button>
-          )}
+          {!isPhone && lookupBar}
+          {headerAction}
         </View>
       </View>
+      {isPhone && lookupBar}
 
-      {!searchQuery && (
+      {!searchQuery && isPhone && restaurants.length > 1 && (
+        <LocationPills
+          restaurants={restaurants}
+          selectedId={selectedRestaurantId}
+          onSelect={handleSelectRestaurant}
+        />
+      )}
+
+      {!searchQuery && !isPhone && (
         <BookingsToolbar
           restaurants={restaurants}
           selectedRestaurantId={selectedRestaurantId}
@@ -415,7 +433,7 @@ export default function AdminBookingsScreen() {
           mutedColor={mutedColor}
           primaryColor={PRIMARY}
           onSelectRestaurant={handleSelectRestaurant}
-          onSelectViewMode={(key) => (usesGrid(key) ? switchToGridMode(key) : setViewMode(key))}
+          onSelectViewMode={setViewMode}
         >
           {effectiveViewMode === "list" && (
             <BookingStatusTabs
@@ -445,6 +463,18 @@ export default function AdminBookingsScreen() {
 
           {gridLoading ? (
             <ActivityIndicator style={{ padding: 40 }} size="large" color={PRIMARY} />
+          ) : effectiveViewMode === "day" ? (
+            gridBookings.length === 0 ? (
+              <ThemedText style={[styles.dayEmpty, { color: mutedColor }]}>
+                {t("admin.bookings.emptyState")}
+              </ThemedText>
+            ) : (
+              <BookingsDayList
+                bookings={sortBookings(gridBookings, { key: "date", dir: "asc" })}
+                timezone={timezone}
+                onOpenBooking={(id) => openBooking(id)}
+              />
+            )
           ) : effectiveViewMode === "service" ? (
             <ServiceView
               sections={gridSections}

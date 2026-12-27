@@ -1,32 +1,17 @@
 import { useEffect, useState } from "react";
-import { Platform, useWindowDimensions, View } from "react-native";
+import { Platform, View } from "react-native";
 import { Redirect, Slot, Stack, useRouter, usePathname, useSegments } from "expo-router";
-import { useTranslation } from "react-i18next";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { ThemedView } from "@/components/themed-view";
-import { ThemedText } from "@/components/themed-text";
 import AdminSidebar from "@/components/layout/AdminSidebar";
-import { theme } from "@/theme/theme";
+import AdminTabBar from "@/components/layout/AdminTabBar";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useBrand } from "@/context/BrandContext";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import PageLoader from "@/components/common/PageLoader";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { focusTarget } from "@/utils/focusRegistry";
 import KeyboardShortcutsHelp from "@/components/common/KeyboardShortcutsHelp";
-import { styles } from "@/styles/admin/layout.styles";
-import { Icon } from "@/components/common/Icon";
-
-const MIN_WIDTH = 600;
-
-function DesktopOnlyWall() {
-  const { t } = useTranslation();
-  return (
-    <ThemedView style={styles.wall}>
-      <Icon name="desktop-outline" size={48} color={theme.colors.primary} />
-      <ThemedText style={styles.wallTitle}>{t("admin.layout.desktopWall.title")}</ThemedText>
-      <ThemedText style={styles.wallBody}>{t("admin.layout.desktopWall.body")}</ThemedText>
-    </ThemedView>
-  );
-}
 
 /**
  * The admin is a web surface. The self-hoster's native build ships the guest routes only, so
@@ -38,30 +23,17 @@ function DesktopOnlyWall() {
  */
 export default function AdminLayout() {
   if (Platform.OS !== "web") return <Redirect href="/" />;
-  return <AdminLayoutWeb />;
-}
-
-function AdminLayoutWeb() {
-  const { width } = useWindowDimensions();
-  const showWall = width < MIN_WIDTH;
-
-  // AdminLayoutInner stays mounted even when the wall is shown so that auth
-  // state is preserved — unmounting it would reset the status to "loading" and
-  // trigger an unnecessary session re-check (which can bounce the user to login).
   return (
     <AuthProvider>
-      <View style={{ flex: 1 }}>
-        {showWall && <DesktopOnlyWall />}
-        <View style={[{ flex: 1 }, showWall && { display: "none" as const }]}>
-          <AdminLayoutInner />
-        </View>
-      </View>
+      <AdminLayoutInner />
     </AuthProvider>
   );
 }
 
 function AdminLayoutInner() {
   const router = useRouter();
+  const isPhone = useAdminPhone();
+  const insets = useSafeAreaInsets();
   const pathname = usePathname();
   const segments = useSegments();
   // useSegments() reflects the true current URL (a plain state read, no focus-
@@ -98,6 +70,7 @@ function AdminLayoutInner() {
       "/admin/waitlist": "Waitlist",
       "/admin/notifications": "Notifications",
       "/admin/activity": "Activity",
+      "/admin/more": "More",
       "/admin/login": "Admin Login",
     };
     /* istanbul ignore next */
@@ -180,11 +153,16 @@ function AdminLayoutInner() {
   /* istanbul ignore next */
   if (Platform.OS === "web") {
     return (
-      <ThemedView style={{ flex: 1, flexDirection: "row" }}>
-        <AdminSidebar />
+      <ThemedView
+        style={
+          isPhone ? { flex: 1, paddingTop: insets.top } : { flex: 1, flexDirection: "row" as const }
+        }
+      >
+        {!isPhone && <AdminSidebar />}
         <View style={{ flex: 1 }}>
           <Slot />
         </View>
+        {isPhone && <AdminTabBar />}
         <KeyboardShortcutsHelp
           visible={showShortcutsHelp}
           scope="admin"

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import Button from "@/components/common/Button";
 import { ButtonRow } from "@/components/common/ButtonRow";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { styles } from "./notifications.styles";
 
 export function NotificationsHeader({
@@ -35,6 +36,7 @@ export function NotificationsHeader({
   onMarkAllRead: () => void;
 }) {
   const { t } = useTranslation();
+  const isPhone = useAdminPhone();
 
   return (
     <View style={styles.pageHeader}>
@@ -53,37 +55,40 @@ export function NotificationsHeader({
         {/* One filled button per cluster: marking read is the routine action, so the two
             destructive ones sit at outlined weight beside it rather than shouting equally. */}
         <ButtonRow style={styles.headerActions}>
-          <Button
-            variant="secondary"
-            tone="danger"
-            size="md"
-            icon="trash-outline"
-            onPress={onDeleteAll}
-            disabled={deletingAll || !hasItems}
-            loading={deletingAll}
-            accessibilityLabel={t("admin.notifications.deleteAllLabel")}
-            accessibilityHint={t("admin.notifications.deleteAllHint")}
-          >
-            {deletingAll
-              ? t("admin.notifications.deletingAll")
-              : t("admin.notifications.deleteAll")}
-          </Button>
+          {!isPhone && (
+            <>
+              <Button
+                variant="secondary"
+                tone="danger"
+                size="md"
+                icon="trash-outline"
+                onPress={onDeleteAll}
+                disabled={deletingAll || !hasItems}
+                loading={deletingAll}
+                accessibilityLabel={t("admin.notifications.deleteAllLabel")}
+                accessibilityHint={t("admin.notifications.deleteAllHint")}
+              >
+                {deletingAll
+                  ? t("admin.notifications.deletingAll")
+                  : t("admin.notifications.deleteAll")}
+              </Button>
 
-          <Button
-            variant="secondary"
-            tone="danger"
-            size="md"
-            icon="checkmark-circle-outline"
-            onPress={onClearRead}
-            disabled={clearingRead || !hasClearableRead}
-            loading={clearingRead}
-            accessibilityLabel={t("admin.notifications.clearReadLabel")}
-          >
-            {clearingRead
-              ? t("admin.notifications.clearingRead")
-              : t("admin.notifications.clearRead")}
-          </Button>
-
+              <Button
+                variant="secondary"
+                tone="danger"
+                size="md"
+                icon="checkmark-circle-outline"
+                onPress={onClearRead}
+                disabled={clearingRead || !hasClearableRead}
+                loading={clearingRead}
+                accessibilityLabel={t("admin.notifications.clearReadLabel")}
+              >
+                {clearingRead
+                  ? t("admin.notifications.clearingRead")
+                  : t("admin.notifications.clearRead")}
+              </Button>
+            </>
+          )}
           <Button
             size="md"
             icon="checkmark-done-outline"
