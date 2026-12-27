@@ -2,6 +2,7 @@ import { Platform, Pressable, StyleSheet, View } from "react-native";
 import ReanimatedSwipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { hexToRgba } from "@/utils/colors";
 import { theme } from "@/theme/theme";
 import type { AdminNotificationDto } from "@/api/notifications";
@@ -51,6 +52,7 @@ export function NotificationRow({
   onSwipeDelete,
 }: NotificationRowProps) {
   const { t } = useTranslation();
+  const isPhone = useAdminPhone();
   const typeLabels = getTypeLabels(t);
   const typeIcon = TYPE_ICONS[n.type];
   const meta = [
@@ -146,46 +148,51 @@ export function NotificationRow({
         </View>
 
         {/* Row actions sit beside the row Pressable rather than inside it so web doesn't nest
-            <button> inside <button>. */}
-        <View style={styles.rowActions}>
-          <RowTextButton
-            label={isPinned ? t("admin.notifications.row.unpin") : t("admin.notifications.row.pin")}
-            icon={isPinned ? "bookmark" : "bookmark-outline"}
-            color={primaryColor}
-            selected={isPinned}
-            onPress={() => onTogglePin(n.id)}
-            accessibilityLabel={
-              isPinned
-                ? t("admin.notifications.row.unpinLabel")
-                : t("admin.notifications.row.pinLabel")
-            }
-          />
-          {n.isRead ? (
+            <button> inside <button>. A phone has no width for them: a tap opens and reads the
+            row, a swipe deletes it. */}
+        {!isPhone && (
+          <View style={styles.rowActions}>
             <RowTextButton
-              label={t("admin.notifications.row.markUnread")}
-              icon="mail-unread-outline"
-              color={mutedColor}
-              onPress={() => onMarkUnread(n.id)}
-              accessibilityLabel={t("admin.notifications.row.markUnreadLabel")}
+              label={
+                isPinned ? t("admin.notifications.row.unpin") : t("admin.notifications.row.pin")
+              }
+              icon={isPinned ? "bookmark" : "bookmark-outline"}
+              color={primaryColor}
+              selected={isPinned}
+              onPress={() => onTogglePin(n.id)}
+              accessibilityLabel={
+                isPinned
+                  ? t("admin.notifications.row.unpinLabel")
+                  : t("admin.notifications.row.pinLabel")
+              }
             />
-          ) : (
+            {n.isRead ? (
+              <RowTextButton
+                label={t("admin.notifications.row.markUnread")}
+                icon="mail-unread-outline"
+                color={mutedColor}
+                onPress={() => onMarkUnread(n.id)}
+                accessibilityLabel={t("admin.notifications.row.markUnreadLabel")}
+              />
+            ) : (
+              <RowTextButton
+                label={t("admin.notifications.row.markRead")}
+                icon="mail-open-outline"
+                color={mutedColor}
+                onPress={() => onMarkRead(n.id)}
+                accessibilityLabel={t("admin.notifications.row.markReadLabel")}
+              />
+            )}
             <RowTextButton
-              label={t("admin.notifications.row.markRead")}
-              icon="mail-open-outline"
-              color={mutedColor}
-              onPress={() => onMarkRead(n.id)}
-              accessibilityLabel={t("admin.notifications.row.markReadLabel")}
+              testID={`delete-notif-${n.id}`}
+              label={t("admin.notifications.row.delete")}
+              icon="trash-outline"
+              color={theme.colors.error}
+              onPress={() => onRequestDelete(n.id)}
+              accessibilityLabel={t("admin.notifications.row.deleteLabel")}
             />
-          )}
-          <RowTextButton
-            testID={`delete-notif-${n.id}`}
-            label={t("admin.notifications.row.delete")}
-            icon="trash-outline"
-            color={theme.colors.error}
-            onPress={() => onRequestDelete(n.id)}
-            accessibilityLabel={t("admin.notifications.row.deleteLabel")}
-          />
-        </View>
+          </View>
+        )}
         {(n.bookingId != null || n.type === "RestaurantNearlyFull") && (
           <View pointerEvents="none">
             <Icon name="chevron-forward" size={15} color={mutedColor} />

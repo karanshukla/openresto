@@ -10,6 +10,7 @@ export const styles = StyleSheet.create({
     width: "100%",
     alignSelf: "center",
   },
+  containerPhone: { padding: theme.spacing.lg, paddingTop: theme.spacing.lg },
 
   // ── Header
   pageHeader: { gap: 4 },

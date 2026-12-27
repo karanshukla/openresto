@@ -23,6 +23,7 @@ import { ServiceControls, type ServiceNotice } from "@/components/admin/service/
 import { UndoBar } from "@/components/admin/tonight/UndoBar";
 import { TonightHeader } from "@/components/admin/tonight/TonightHeader";
 import { TonightPickBanner } from "@/components/admin/tonight/TonightPickBanner";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { theme } from "@/theme/theme";
@@ -78,6 +79,7 @@ export default function TonightScreen() {
   const { t } = useTranslation();
   const { colors, primaryColor, isDark } = useAppTheme();
   const viewport = useWindowDimensions();
+  const isPhone = useAdminPhone();
 
   const [restaurants, setRestaurants] = useState<{ id: number; name: string }[] | null>(null);
   const [restaurantId, setRestaurantId] = usePersistedState<number | null>(
@@ -457,7 +459,13 @@ export default function TonightScreen() {
   const tabbedPane = (tabs: Pane[]) => {
     const active = tabs.includes(tab) ? tab : tabs[0];
     return (
-      <View style={[styles.pane, { borderColor: colors.border, backgroundColor: colors.card }]}>
+      <View
+        style={[
+          styles.pane,
+          isPhone && styles.panePhone,
+          { borderColor: colors.border, backgroundColor: colors.card },
+        ]}
+      >
         <View
           style={[styles.tabs, { borderBottomColor: colors.border }]}
           role="tablist"
@@ -505,7 +513,8 @@ export default function TonightScreen() {
         counts={counts}
         waitingCount={entries.length}
         controls={
-          data && (
+          data &&
+          !isPhone && (
             <ServiceControls
               key={data.restaurantId}
               layout="bar"
@@ -545,7 +554,10 @@ export default function TonightScreen() {
           </Button>
         </View>
       ) : (
-        <View style={styles.columns} testID={`tonight-layout-${layout}`}>
+        <View
+          style={[styles.columns, isPhone && styles.columnsPhone]}
+          testID={`tonight-layout-${layout}`}
+        >
           {layout === "three" ? (
             <>
               <View style={styles.floorColumn}>{pane("floor")}</View>

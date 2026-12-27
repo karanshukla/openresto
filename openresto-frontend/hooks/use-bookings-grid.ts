@@ -11,7 +11,7 @@ export interface UseBookingsGridOptions {
   /** Currently selected restaurant; the grid (re)loads when this changes. */
   restaurantId: number | null;
   /** Active view mode — the grid only loads on restaurant change for a grid-backed mode. */
-  viewMode: "timetable" | "service" | "list";
+  viewMode: "timetable" | "service" | "day" | "list";
 }
 
 export interface UseBookingsGridResult {
@@ -93,13 +93,15 @@ export function useBookingsGrid({
     if (restaurantId) loadGrid(restaurantId, today);
   }, [restaurantId, loadGrid]);
 
-  // Load the grid on mount / when the selected restaurant changes (grid-backed views only).
+  const gridBacked = viewMode !== "list";
+
+  // Only a grid-backed view loads, and one entered from the list has nothing to show yet.
   useEffect(() => {
-    if (restaurantId && viewMode !== "list") {
+    if (restaurantId && gridBacked) {
       loadGrid(restaurantId, gridDate);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [restaurantId]);
+  }, [restaurantId, gridBacked]);
 
   return {
     gridDate,

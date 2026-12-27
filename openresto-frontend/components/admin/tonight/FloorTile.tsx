@@ -4,6 +4,7 @@ import { ThemedText } from "@/components/themed-text";
 import Button from "@/components/common/Button";
 import ButtonRow from "@/components/common/ButtonRow";
 import { Icon } from "@/components/common/Icon";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { theme } from "@/theme/theme";
 import { fmtTimeInZone } from "@/utils/formatters";
@@ -50,6 +51,7 @@ export function FloorTile({
   onSeatHere: () => void;
 }) {
   const { t } = useTranslation();
+  const isPhone = useAdminPhone();
   const { colors, isDark, primaryColor } = useAppTheme();
   const tone = theme.floor[unit.state];
   const fg = isDark ? tone.text.dark : tone.text.light;
@@ -63,6 +65,7 @@ export function FloorTile({
       accessibilityLabel={`${label}, ${t(`admin.tonight.state.${unit.state}`)}`}
       style={[
         styles.tile,
+        isPhone && styles.tilePhone,
         { backgroundColor: colors.card, borderColor: colors.border, borderLeftColor: fg },
         pick && canTake && [styles.target, { borderColor: primaryColor, borderLeftColor: fg }],
         pick && !canTake && styles.dimmed,

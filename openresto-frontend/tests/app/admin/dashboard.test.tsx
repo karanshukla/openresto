@@ -12,6 +12,7 @@ import {
   pauseRestaurantBookings,
 } from "@/api/admin";
 import { renderWithProviders } from "@/tests/helpers/renderWithProviders";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 
 jest.mock("@/api/admin");
 jest.mock("@/components/admin/bookings/BookingDetailPopup", () => {
@@ -33,6 +34,8 @@ jest.mock("@/components/admin/bookings/BookingDetailPopup", () => {
   };
 });
 const mockPush = jest.fn();
+jest.mock("@/hooks/use-admin-phone", () => ({ useAdminPhone: jest.fn() }));
+
 jest.mock("expo-router", () => ({
   useRouter: () => ({ push: mockPush }),
   Stack: { Screen: () => null },
@@ -76,6 +79,7 @@ jest.setTimeout(15000);
 describe("AdminDashboardScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    (useAdminPhone as jest.Mock).mockReturnValue(false);
     (getAdminDashboardStats as jest.Mock).mockResolvedValue(mockStats);
   });
 
@@ -346,5 +350,15 @@ describe("AdminDashboardScreen", () => {
       fireEvent.press(reopened);
       expect(screen.getByTestId("service-card-rows")).toBeTruthy();
     });
+  });
+
+  it("keeps to today and the days ahead on a phone", async () => {
+    (useAdminPhone as jest.Mock).mockReturnValue(true);
+    renderWithProviders(<AdminDashboardScreen />);
+
+    expect(await screen.findByText("today@test.com")).toBeTruthy();
+    expect(screen.getByTestId("upcoming-days-card")).toBeTruthy();
+    expect(screen.queryByText("Active Holds")).toBeNull();
+    expect(screen.queryByText("Last 7 days")).toBeNull();
   });
 });

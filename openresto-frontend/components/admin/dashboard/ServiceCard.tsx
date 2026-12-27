@@ -7,6 +7,7 @@ import {
   type ServiceNotice,
 } from "@/components/admin/service/ServiceControls";
 import { Icon } from "@/components/common/Icon";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import { fmtPauseEnd, runningPause } from "@/utils/service";
@@ -29,7 +30,8 @@ export function ServiceCard({
 }) {
   const { t } = useTranslation();
   const { colors } = useAppTheme();
-  const [expanded, setExpanded] = usePersistedState("dashboard:service:expanded", true);
+  const isPhone = useAdminPhone();
+  const [expanded, setExpanded] = usePersistedState("dashboard:service:expanded", !isPhone);
   if (locations.length === 0) return null;
 
   const paused = locations.flatMap(({ name, timezone, bookingsPausedUntil }) => {

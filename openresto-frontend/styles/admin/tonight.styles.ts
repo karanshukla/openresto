@@ -13,6 +13,7 @@ export const styles = StyleSheet.create({
     paddingBottom: theme.spacing.md,
     gap: theme.spacing.md,
   },
+  headerPhone: { paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.lg },
   titleRow: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -45,6 +46,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: theme.spacing.xl,
     paddingBottom: theme.spacing.lg,
   },
+  columnsPhone: { paddingHorizontal: 0, paddingBottom: 0 },
   floorColumn: { flex: 3, minWidth: 0 },
   sideColumn: { flex: 2, minWidth: 0 },
   column: { flex: 2, minWidth: 0 },
@@ -54,6 +56,7 @@ export const styles = StyleSheet.create({
     borderWidth: 1,
     overflow: "hidden",
   },
+  panePhone: { borderRadius: 0, borderWidth: 0, borderTopWidth: 1 },
   paneHeader: {
     flexDirection: "row",
     alignItems: "center",

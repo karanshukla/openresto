@@ -3,6 +3,7 @@ import { ActivityIndicator, Platform, ScrollView, View } from "react-native";
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { usePersistedState } from "@/hooks/use-persisted-state";
 import Select from "@/components/common/Select";
@@ -38,6 +39,7 @@ const PARTY_SIZES = 12;
  * each row action, the refresh after an action, and the rejection message.
  */
 export default function WaitlistScreen() {
+  const isPhone = useAdminPhone();
   const { t } = useTranslation();
   const { colors, primaryColor } = useAppTheme();
 
@@ -116,7 +118,10 @@ export default function WaitlistScreen() {
   }));
 
   return (
-    <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+    <ScrollView
+      contentContainerStyle={[styles.container, isPhone && styles.containerPhone]}
+      keyboardShouldPersistTaps="handled"
+    >
       {Platform.OS !== "web" && <Stack.Screen options={{ title: t("admin.waitlist.title") }} />}
 
       <View style={styles.pageHeader}>

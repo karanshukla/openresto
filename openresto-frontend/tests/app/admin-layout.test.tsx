@@ -42,6 +42,16 @@ jest.mock("@/components/layout/AdminSidebar", () => {
   return () => React.createElement(View, { testID: "sidebar" });
 });
 
+jest.mock("@/components/layout/AdminTabBar", () => {
+  const { View } = require("react-native");
+  const React = require("react");
+  return () => React.createElement(View, { testID: "tab-bar" });
+});
+
+jest.mock("react-native-safe-area-context", () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
 jest.mock("@expo/vector-icons", () => ({
   Ionicons: () => null,
 }));
@@ -103,18 +113,24 @@ describe("AdminLayout", () => {
     expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 
-  it("renders screen-too-small wall on narrow web screens", async () => {
-    (checkSession as jest.Mock).mockResolvedValue({ user: "admin" });
-    (useWindowDimensions as jest.Mock).mockReturnValue({ width: 400, height: 700 });
-    render(<AdminLayout />);
-    await waitFor(() => expect(screen.getByText("Screen too small")).toBeTruthy());
-  });
+  it.each(["/admin/dashboard", "/admin/locations", "/admin/settings/brand"])(
+    "opens %s under a tab bar on a phone",
+    async (path) => {
+      (usePathname as jest.Mock).mockReturnValue(path);
+      (checkSession as jest.Mock).mockResolvedValue({ user: "admin" });
+      (useWindowDimensions as jest.Mock).mockReturnValue({ width: 599, height: 800 });
+      render(<AdminLayout />);
+      await waitFor(() => expect(screen.getByTestId("tab-bar")).toBeTruthy());
+      expect(screen.getByTestId("slot")).toBeTruthy();
+      expect(screen.queryByTestId("sidebar")).toBeNull();
+    }
+  );
 
-  it("does not show wall for tablet-portrait-width screens", async () => {
+  it("keeps the sidebar from 600 wide", async () => {
     (checkSession as jest.Mock).mockResolvedValue({ user: "admin" });
-    (useWindowDimensions as jest.Mock).mockReturnValue({ width: 768, height: 1024 });
+    (useWindowDimensions as jest.Mock).mockReturnValue({ width: 600, height: 1024 });
     render(<AdminLayout />);
     await waitFor(() => expect(screen.getByTestId("sidebar")).toBeTruthy());
-    expect(screen.queryByText("Screen too small")).toBeNull();
+    expect(screen.queryByTestId("tab-bar")).toBeNull();
   });
 });

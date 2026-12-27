@@ -1178,12 +1178,6 @@
         "dayLabel": "{{day}}, {{summary}}"
       }
     },
-    "layout": {
-      "desktopWall": {
-        "title": "Écran trop petit",
-        "body": "Le tableau de bord administrateur nécessite un écran plus large.\nEssayez de faire pivoter votre appareil ou d'utiliser un écran plus grand."
-      }
-    },
     "locations": {
       "pageTitle": "Établissements",
       "addLocation": "Ajouter un établissement",
@@ -2419,7 +2413,8 @@
           "nativeApp": "Application native",
           "account": "Compte",
           "waitlist": "Liste d'attente",
-          "embed": "Widget pour site web"
+          "embed": "Widget pour site web",
+          "more": "Plus"
         },
         "unreadLabel_one": "{{label}}, {{count}} non lue",
         "unreadLabel_other": "{{label}}, {{count}} non lues"

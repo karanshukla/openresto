@@ -26,6 +26,7 @@ import {
   type BookingStatus,
 } from "@/api/admin";
 import { useEffect, useRef, useState } from "react";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import ConfirmModal from "@/components/common/ConfirmModal";
 import AlertModal from "@/components/common/AlertModal";
@@ -64,6 +65,7 @@ export function BookingDetailPopup({
    * "open" (Enter). */
   initialFocus?: "extend";
 }) {
+  const isPhone = useAdminPhone();
   const { t } = useTranslation();
   const [booking, setBooking] = useState<BookingDetailDto | null>(null);
   const [loading, setLoading] = useState(false);
@@ -351,8 +353,8 @@ export function BookingDetailPopup({
               </ThemedText>
             ) : (
               <>
-                <View style={styles.twoCol}>
-                  <View style={styles.colLeft}>
+                <View style={[styles.twoCol, isPhone && styles.twoColPhone]}>
+                  <View style={!isPhone && styles.colLeft}>
                     <BookingDetailsCard
                       booking={booking}
                       borderColor={borderColor}
@@ -361,7 +363,7 @@ export function BookingDetailPopup({
                     />
                   </View>
 
-                  <View style={styles.colRight}>
+                  <View style={!isPhone && styles.colRight}>
                     {editForm.editing ? (
                       <EditBookingForm
                         borderColor={borderColor}

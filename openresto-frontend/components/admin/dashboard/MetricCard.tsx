@@ -12,12 +12,29 @@ export interface DashboardMetricStat {
   accent: string;
 }
 
-export function MetricCard({ stat, colors }: { stat: DashboardMetricStat; colors: ThemeColors }) {
+export function MetricCard({
+  stat,
+  colors,
+  compact = false,
+}: {
+  stat: DashboardMetricStat;
+  colors: ThemeColors;
+  /** Drops the icon and the minimum width, so two fit side by side on a phone. */
+  compact?: boolean;
+}) {
   return (
-    <View style={[styles.metricCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-      <View style={[styles.metricIconWrap, { backgroundColor: `${stat.accent}14` }]}>
-        <Icon name={stat.icon} size="xl" color={stat.accent} />
-      </View>
+    <View
+      style={[
+        styles.metricCard,
+        compact && styles.metricCardCompact,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
+      {!compact && (
+        <View style={[styles.metricIconWrap, { backgroundColor: `${stat.accent}14` }]}>
+          <Icon name={stat.icon} size="xl" color={stat.accent} />
+        </View>
+      )}
       <ThemedText style={styles.metricValue}>{stat.value}</ThemedText>
       <ThemedText style={[styles.metricLabel, { color: colors.muted }]}>{stat.label}</ThemedText>
       <ThemedText style={[styles.metricSub, { color: colors.muted }]}>{stat.sub}</ThemedText>

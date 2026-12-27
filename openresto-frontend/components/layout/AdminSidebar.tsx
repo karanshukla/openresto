@@ -1,153 +1,23 @@
 import { View, Pressable, Platform, type ViewStyle } from "react-native";
-import { usePathname, useRouter, type Href } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { ThemedView } from "@/components/themed-view";
 import { ThemedText } from "@/components/themed-text";
 import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
-import { roleDisplayLabel, type Capability } from "@/constants/roles";
+import { roleDisplayLabel } from "@/constants/roles";
 import { theme } from "@/theme/theme";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { hexToRgba } from "@/utils/colors";
 import { useEffect, useState } from "react";
 import { fetchRestaurants } from "@/api/restaurants";
-import { getUnreadCount } from "@/api/notifications";
+import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import { getNavSections } from "./adminNav";
 import { styles } from "./AdminSidebar.styles";
-import { Icon, type IconName } from "@/components/common/Icon";
+import { Icon } from "@/components/common/Icon";
 import { BrandGlyph } from "@/components/common/BrandGlyph";
-
-interface NavItem {
-  id: string;
-  label: string;
-  icon: IconName;
-  href: Href;
-  match: (p: string) => boolean;
-  /** When set, the entry only renders for a role that holds this capability. */
-  capability?: Capability;
-}
-
-/** Module-scope labels would resolve before `LocaleContext` picks a locale and never
- * re-render on a language switch, so the nav is built fresh from `t` on every render. */
-function getNavSections(t: TFunction): { heading: string; items: NavItem[] }[] {
-  return [
-    {
-      heading: t("admin.sidebar.nav.sections.manage"),
-      items: [
-        {
-          id: "overview",
-          label: t("admin.sidebar.nav.items.overview"),
-          icon: "grid-outline" as const,
-          href: "/admin/dashboard" as const,
-          match: (p: string) => p === "/admin/dashboard",
-        },
-        {
-          id: "bookings",
-          label: t("admin.sidebar.nav.items.bookings"),
-          icon: "calendar-outline" as const,
-          href: "/admin/bookings" as const,
-          match: (p: string) => p === "/admin/bookings" || p.startsWith("/admin/bookings/"),
-        },
-        {
-          id: "tonight",
-          label: t("admin.sidebar.nav.items.tonight"),
-          icon: "restaurant-outline" as const,
-          href: "/admin/tonight" as const,
-          match: (p: string) => p === "/admin/tonight",
-        },
-        {
-          id: "waitlist",
-          label: t("admin.sidebar.nav.items.waitlist"),
-          icon: "hourglass-outline" as const,
-          href: "/admin/waitlist" as const,
-          match: (p: string) => p === "/admin/waitlist",
-        },
-        {
-          id: "locations",
-          label: t("admin.sidebar.nav.items.locations"),
-          icon: "storefront-outline" as const,
-          href: "/admin/locations" as const,
-          match: (p: string) => p === "/admin/locations",
-        },
-        {
-          id: "notifications",
-          label: t("admin.sidebar.nav.items.notifications"),
-          icon: "notifications-outline" as const,
-          href: "/admin/notifications" as const,
-          match: (p: string) => p === "/admin/notifications",
-        },
-        {
-          id: "activity",
-          label: t("admin.sidebar.nav.items.activity"),
-          icon: "receipt-outline" as const,
-          href: "/admin/activity" as const,
-          match: (p: string) => p === "/admin/activity",
-          capability: "view:audit" as const,
-        },
-      ],
-    },
-    {
-      heading: t("admin.sidebar.nav.sections.configure"),
-      items: [
-        {
-          id: "brand",
-          label: t("admin.sidebar.nav.items.brand"),
-          icon: "color-palette-outline" as const,
-          // /admin/settings redirects here, so it owns the bare path's highlight too.
-          href: "/admin/settings/brand" as const,
-          match: (p: string) => p === "/admin/settings/brand" || p === "/admin/settings",
-        },
-        {
-          id: "emailPush",
-          label: t("admin.sidebar.nav.items.emailPush"),
-          icon: "mail-outline" as const,
-          href: "/admin/settings/email" as const,
-          match: (p: string) => p === "/admin/settings/email",
-        },
-        {
-          id: "users",
-          label: t("admin.sidebar.nav.items.users"),
-          icon: "people-outline" as const,
-          href: "/admin/settings/users" as const,
-          match: (p: string) => p === "/admin/settings/users",
-          capability: "manage:users" as const,
-        },
-        {
-          id: "apiKeys",
-          label: t("admin.sidebar.nav.items.apiKeys"),
-          icon: "key-outline" as const,
-          href: "/admin/settings/api-keys" as const,
-          match: (p: string) => p === "/admin/settings/api-keys" || p === "/admin/settings/plugins",
-          capability: "manage:api-keys" as const,
-        },
-        {
-          id: "embed",
-          label: t("admin.sidebar.nav.items.embed"),
-          icon: "code-slash-outline" as const,
-          href: "/admin/settings/embed" as const,
-          match: (p: string) => p === "/admin/settings/embed",
-          capability: "manage:embed" as const,
-        },
-        {
-          id: "nativeApp",
-          label: t("admin.sidebar.nav.items.nativeApp"),
-          icon: "phone-portrait-outline" as const,
-          href: "/admin/settings/native-app" as const,
-          match: (p: string) => p === "/admin/settings/native-app",
-        },
-        {
-          id: "account",
-          label: t("admin.sidebar.nav.items.account"),
-          icon: "person-circle-outline" as const,
-          href: "/admin/settings/account" as const,
-          match: (p: string) => p === "/admin/settings/account",
-        },
-      ],
-    },
-  ];
-}
 
 export default function AdminSidebar() {
   const { t } = useTranslation();
@@ -158,7 +28,7 @@ export default function AdminSidebar() {
   const { user, signOut, can } = useAuth();
   const navSections = getNavSections(t);
   const [locationCount, setLocationCount] = useState(0);
-  const [unreadNotifCount, setUnreadNotifCount] = useState(0);
+  const unreadNotifCount = useUnreadNotifications();
   const insets = useSafeAreaInsets();
 
   const hoverBg = isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)";
@@ -167,10 +37,6 @@ export default function AdminSidebar() {
   useEffect(() => {
     fetchRestaurants().then((data) => setLocationCount(data.length));
   }, []);
-
-  useEffect(() => {
-    getUnreadCount().then(setUnreadNotifCount);
-  }, [pathname]);
 
   const handleLogout = async () => {
     await signOut();

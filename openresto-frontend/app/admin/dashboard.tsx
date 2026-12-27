@@ -13,6 +13,7 @@ import {
 import { useRouter, Stack } from "expo-router";
 import { getAdminDashboardStats, AdminDashboardStats, BookingSummaryDto } from "@/api/admin";
 import { BookingDetailPopup } from "@/components/admin/bookings/BookingDetailPopup";
+import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import type { ServiceNotice } from "@/components/admin/service/ServiceControls";
 import { UndoBar } from "@/components/admin/tonight/UndoBar";
@@ -27,6 +28,9 @@ import { OccupancyChart } from "@/components/admin/dashboard/OccupancyChart";
 import { RecentBookingItem } from "@/components/admin/dashboard/RecentBookingItem";
 import { fmtNumber } from "@/utils/formatters";
 
+/** Bookings and guests; holds are not something a shift acts on. */
+const PHONE_METRICS = 2;
+
 export default function AdminDashboardScreen() {
   const { t } = useTranslation();
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
@@ -38,6 +42,7 @@ export default function AdminDashboardScreen() {
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
   const [notice, setNotice] = useState<ServiceNotice | null>(null);
 
+  const isPhone = useAdminPhone();
   const isWide = Platform.OS === "web" && width >= 1024;
 
   const loadStats = () => {
@@ -98,13 +103,18 @@ export default function AdminDashboardScreen() {
       {Platform.OS !== "web" && (
         <Stack.Screen options={{ title: t("admin.dashboard.nativeTitle") }} />
       )}
-      <ScrollView contentContainerStyle={styles.outer} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
+      <ScrollView
+        contentContainerStyle={[styles.outer, isPhone && styles.outerPhone]}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={[styles.header, isPhone && styles.headerPhone]}>
           <View>
             <ThemedText type="h1">{t("admin.dashboard.title")}</ThemedText>
-            <ThemedText style={[styles.pageSub, { color: colors.muted }]}>
-              {t("admin.dashboard.welcomeSubtitle")}
-            </ThemedText>
+            {!isPhone && (
+              <ThemedText style={[styles.pageSub, { color: colors.muted }]}>
+                {t("admin.dashboard.welcomeSubtitle")}
+              </ThemedText>
+            )}
           </View>
           <Button
             size="md"
@@ -135,8 +145,8 @@ export default function AdminDashboardScreen() {
               onNotice={setNotice}
             />
             <View style={[styles.metricsGrid, isWide && styles.metricsGridWide]}>
-              {metricCards.map((stat) => (
-                <MetricCard key={stat.label} stat={stat} colors={colors} />
+              {(isPhone ? metricCards.slice(0, PHONE_METRICS) : metricCards).map((stat) => (
+                <MetricCard key={stat.label} stat={stat} colors={colors} compact={isPhone} />
               ))}
             </View>
 
@@ -182,30 +192,34 @@ export default function AdminDashboardScreen() {
               </View>
 
               <View style={[styles.sideCol, isWide && styles.sideColWide]}>
-                <CoverPacingCard pacing={stats?.pacing ?? []} />
-                <View
-                  style={[
-                    styles.chartCard,
-                    { backgroundColor: colors.card, borderColor: colors.border },
-                  ]}
-                >
-                  <View style={styles.chartHeader}>
-                    <ThemedText style={styles.cardTitle}>
-                      {t("admin.dashboard.chart.title")}
-                    </ThemedText>
-                    <ThemedText style={[styles.chartSub, { color: colors.muted }]}>
-                      {t("admin.dashboard.chart.last7Days")}
-                    </ThemedText>
-                  </View>
-                  <OccupancyChart
-                    primaryColor={primaryColor}
-                    colors={colors}
-                    isDark={isDark}
-                    data={stats?.occupancyData ?? []}
-                    dates={stats?.occupancyDates ?? []}
-                    counts={stats?.occupancyCounts ?? []}
-                  />
-                </View>
+                {!isPhone && (
+                  <>
+                    <CoverPacingCard pacing={stats?.pacing ?? []} />
+                    <View
+                      style={[
+                        styles.chartCard,
+                        { backgroundColor: colors.card, borderColor: colors.border },
+                      ]}
+                    >
+                      <View style={styles.chartHeader}>
+                        <ThemedText style={styles.cardTitle}>
+                          {t("admin.dashboard.chart.title")}
+                        </ThemedText>
+                        <ThemedText style={[styles.chartSub, { color: colors.muted }]}>
+                          {t("admin.dashboard.chart.last7Days")}
+                        </ThemedText>
+                      </View>
+                      <OccupancyChart
+                        primaryColor={primaryColor}
+                        colors={colors}
+                        isDark={isDark}
+                        data={stats?.occupancyData ?? []}
+                        dates={stats?.occupancyDates ?? []}
+                        counts={stats?.occupancyCounts ?? []}
+                      />
+                    </View>
+                  </>
+                )}
                 <UpcomingDaysCard
                   days={stats?.upcomingDays ?? []}
                   onSelect={(date) =>
