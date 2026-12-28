@@ -366,8 +366,6 @@
       "language": "Taal",
       "moreOptions": "Meer opties",
       "openMenu": "Open het menu",
-      "switchToDarkMode": "Schakel naar donkere weergave",
-      "switchToLightMode": "Schakel naar lichte weergave",
       "viewKeyboardShortcuts": "Bekijk sneltoetsen",
       "visitWebsite": "Bekijk onze website"
     },
@@ -2423,12 +2421,6 @@
       "managingLocations_other": "Beheer van {{count}} locaties",
       "adminPanel": "Beheerpaneel",
       "backToSite": "Terug naar de website",
-      "themeToggle": {
-        "switchToLight": "Schakel naar lichte weergave",
-        "switchToDark": "Schakel naar donkere weergave",
-        "lightMode": "Lichte weergave",
-        "darkMode": "Donkere weergave"
-      },
       "logOut": "Uitloggen"
     },
     "tonight": {

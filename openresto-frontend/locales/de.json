@@ -366,8 +366,6 @@
       "language": "Sprache",
       "moreOptions": "Weitere Optionen",
       "openMenu": "Menü öffnen",
-      "switchToDarkMode": "Zum dunklen Modus wechseln",
-      "switchToLightMode": "Zum hellen Modus wechseln",
       "viewKeyboardShortcuts": "Tastenkombinationen anzeigen",
       "visitWebsite": "Unsere Website besuchen"
     },
@@ -2423,12 +2421,6 @@
       "managingLocations_other": "Verwaltung von {{count}} Standorten",
       "adminPanel": "Admin-Bereich",
       "backToSite": "Zurück zur Website",
-      "themeToggle": {
-        "switchToLight": "Zu hellem Modus wechseln",
-        "switchToDark": "Zu dunklem Modus wechseln",
-        "lightMode": "Heller Modus",
-        "darkMode": "Dunkler Modus"
-      },
       "logOut": "Abmelden"
     },
     "tonight": {

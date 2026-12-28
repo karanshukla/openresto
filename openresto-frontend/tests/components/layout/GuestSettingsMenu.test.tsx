@@ -35,7 +35,6 @@ beforeEach(() => {
     colorScheme: "light",
     preference: "system",
     setPreference: mockSetPreference,
-    toggle: jest.fn(),
   });
 });
 

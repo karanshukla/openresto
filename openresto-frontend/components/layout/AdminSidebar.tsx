@@ -4,7 +4,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTranslation } from "react-i18next";
 import { ThemedView } from "@/components/themed-view";
 import { ThemedText } from "@/components/themed-text";
-import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 import { roleDisplayLabel } from "@/constants/roles";
 import { theme } from "@/theme/theme";
@@ -14,6 +13,7 @@ import { useEffect, useState } from "react";
 import { fetchRestaurants } from "@/api/restaurants";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import ThemeSwitcher from "@/components/common/ThemeSwitcher";
 import { getNavSections } from "./adminNav";
 import { styles } from "./AdminSidebar.styles";
 import { Icon } from "@/components/common/Icon";
@@ -24,7 +24,6 @@ export default function AdminSidebar() {
   const pathname = usePathname();
   const router = useRouter();
   const { colors, isDark, brand, primaryColor: PRIMARY } = useAppTheme();
-  const { toggle } = useTheme();
   const { user, signOut, can } = useAuth();
   const navSections = getNavSections(t);
   const [locationCount, setLocationCount] = useState(0);
@@ -55,7 +54,7 @@ export default function AdminSidebar() {
         },
 
         // Sticky and self-scrolling: the nav is tall enough now that a short viewport
-        // would otherwise clip the footer (identity, theme toggle, log out).
+        // would otherwise clip the footer (theme, identity, log out).
         Platform.OS === "web"
           ? ({
               position: "sticky",
@@ -151,8 +150,9 @@ export default function AdminSidebar() {
       <View style={[styles.divider, { backgroundColor: colors.border }]} />
 
       <View style={styles.footer}>
-        <View style={styles.languageSwitcher}>
+        <View style={styles.switchers}>
           <LanguageSwitcher />
+          <ThemeSwitcher />
         </View>
 
         {user && (
@@ -179,26 +179,6 @@ export default function AdminSidebar() {
           <Icon name="arrow-back-outline" size={15} color={colors.muted} />
           <ThemedText style={[styles.footerText, { color: colors.muted }]}>
             {t("admin.sidebar.backToSite")}
-          </ThemedText>
-        </Pressable>
-        <Pressable
-          style={(state) => [
-            styles.footerItem,
-            (state as { hovered?: boolean }).hovered && { backgroundColor: hoverBg },
-          ]}
-          onPress={toggle}
-          accessibilityRole="button"
-          accessibilityLabel={
-            isDark
-              ? t("admin.sidebar.themeToggle.switchToLight")
-              : t("admin.sidebar.themeToggle.switchToDark")
-          }
-        >
-          <Icon name={isDark ? "sunny-outline" : "moon-outline"} size={15} color={colors.muted} />
-          <ThemedText style={[styles.footerText, { color: colors.muted }]}>
-            {isDark
-              ? t("admin.sidebar.themeToggle.lightMode")
-              : t("admin.sidebar.themeToggle.darkMode")}
           </ThemedText>
         </Pressable>
         <Pressable

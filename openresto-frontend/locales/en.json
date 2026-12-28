@@ -366,8 +366,6 @@
       "language": "Language",
       "moreOptions": "More options",
       "openMenu": "Open menu",
-      "switchToDarkMode": "Switch to dark mode",
-      "switchToLightMode": "Switch to light mode",
       "viewKeyboardShortcuts": "View keyboard shortcuts",
       "visitWebsite": "Visit our website"
     },
@@ -2423,12 +2421,6 @@
       "managingLocations_other": "Managing {{count}} locations",
       "adminPanel": "Admin Panel",
       "backToSite": "Back to site",
-      "themeToggle": {
-        "switchToLight": "Switch to light mode",
-        "switchToDark": "Switch to dark mode",
-        "lightMode": "Light mode",
-        "darkMode": "Dark mode"
-      },
       "logOut": "Log out"
     },
     "tonight": {

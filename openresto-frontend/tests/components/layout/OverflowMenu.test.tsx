@@ -8,7 +8,7 @@ import OverflowMenu from "@/components/layout/OverflowMenu";
 import { fetchSocialLinks } from "@/api/restaurants";
 import { useLocale } from "@/context/LocaleContext";
 
-const mockToggle = jest.fn();
+const mockSetPreference = jest.fn();
 const mockSetLocale = jest.fn();
 let mockBrand: Record<string, unknown> = { appName: "Test App" };
 
@@ -20,7 +20,7 @@ jest.mock("@/hooks/use-app-theme", () => ({
 }));
 
 jest.mock("@/context/ThemeContext", () => ({
-  useTheme: () => ({ toggle: mockToggle }),
+  useTheme: () => ({ preference: "system", setPreference: mockSetPreference }),
 }));
 
 jest.mock("@/context/BrandContext", () => ({
@@ -48,20 +48,26 @@ describe("OverflowMenu", () => {
     jest.spyOn(Linking, "openURL").mockResolvedValue(undefined as never);
   });
 
-  it("opens the panel with Help, dark-mode toggle, Language, and shortcuts rows", () => {
+  it("opens the panel with Help, Appearance, Language, and shortcuts rows", () => {
     render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
     fireEvent.press(screen.getByLabelText("Open menu"));
     expect(screen.getByText("Help")).toBeTruthy();
-    expect(screen.getByText("Switch to dark mode")).toBeTruthy();
+    expect(screen.getByText("Appearance")).toBeTruthy();
     expect(screen.getByText("Language")).toBeTruthy();
     expect(screen.getByText("Keyboard shortcuts")).toBeTruthy();
   });
 
-  it("calls toggle when the dark-mode row is pressed", () => {
+  it("opens the theme choices, and closes them once one is picked", () => {
     render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
     fireEvent.press(screen.getByLabelText("Open menu"));
-    fireEvent.press(screen.getByLabelText("Switch to dark mode"));
-    expect(mockToggle).toHaveBeenCalled();
+    fireEvent.press(screen.getByLabelText("Appearance"));
+    expect(screen.queryByTestId("overflow-menu")).toBeNull();
+    expect(screen.getByLabelText("System").props.accessibilityState.checked).toBe(true);
+
+    fireEvent.press(screen.getByLabelText("Dark"));
+
+    expect(mockSetPreference).toHaveBeenCalledWith("dark");
+    expect(screen.queryByTestId("theme-radiogroup")).toBeNull();
   });
 
   it("calls onOpenShortcuts when the shortcuts row is pressed", () => {

@@ -366,8 +366,6 @@
       "language": "Idioma",
       "moreOptions": "Más opciones",
       "openMenu": "Abrir menú",
-      "switchToDarkMode": "Cambiar a modo oscuro",
-      "switchToLightMode": "Cambiar a modo claro",
       "viewKeyboardShortcuts": "Ver atajos de teclado",
       "visitWebsite": "Visitar nuestro sitio web"
     },
@@ -2423,12 +2421,6 @@
       "managingLocations_other": "Gestionando {{count}} locales",
       "adminPanel": "Panel de administración",
       "backToSite": "Volver al sitio",
-      "themeToggle": {
-        "switchToLight": "Cambiar a modo claro",
-        "switchToDark": "Cambiar a modo oscuro",
-        "lightMode": "Modo claro",
-        "darkMode": "Modo oscuro"
-      },
       "logOut": "Cerrar sesión"
     },
     "tonight": {

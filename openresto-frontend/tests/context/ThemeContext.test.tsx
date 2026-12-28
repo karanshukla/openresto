@@ -2,7 +2,7 @@
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
 import React from "react";
-import { render, fireEvent } from "@testing-library/react-native";
+import { act, render, fireEvent } from "@testing-library/react-native";
 import { AppThemeProvider, useTheme } from "@/context/ThemeContext";
 import { Platform, Text, TouchableOpacity } from "react-native";
 
@@ -18,17 +18,39 @@ Object.defineProperty(Platform, "OS", {
 });
 
 const TestComponent = () => {
-  const { colorScheme, preference, setPreference, toggle } = useTheme();
+  const { colorScheme, preference, setPreference } = useTheme();
   return (
     <>
       <Text testID="scheme">{colorScheme}</Text>
       <Text testID="pref">{preference}</Text>
       <TouchableOpacity testID="btn-light" onPress={() => setPreference("light")} />
       <TouchableOpacity testID="btn-system" onPress={() => setPreference("system")} />
-      <TouchableOpacity testID="btn-toggle" onPress={() => toggle()} />
     </>
   );
 };
+
+let systemListeners: (() => void)[] = [];
+let systemIsDark = true;
+
+const mockSystem = (dark: boolean) => {
+  systemIsDark = dark;
+  systemListeners = [];
+  window.matchMedia = jest.fn(() => ({
+    get matches() {
+      return systemIsDark;
+    },
+    addEventListener: (_type: string, listener: () => void) => systemListeners.push(listener),
+    removeEventListener: (_type: string, listener: () => void) => {
+      systemListeners = systemListeners.filter((l) => l !== listener);
+    },
+  })) as unknown as typeof window.matchMedia;
+};
+
+const switchSystem = (dark: boolean) =>
+  act(() => {
+    systemIsDark = dark;
+    systemListeners.forEach((listener) => listener());
+  });
 
 describe("ThemeContext", () => {
   beforeEach(() => {
@@ -37,7 +59,7 @@ describe("ThemeContext", () => {
     mockPrimary.current = "#c2562b";
     document.documentElement.className = "";
     document.body.className = "";
-    (window.matchMedia as jest.Mock) = jest.fn().mockReturnValue({ matches: true });
+    mockSystem(true);
     jest.spyOn(window, "requestAnimationFrame").mockImplementation((cb: FrameRequestCallback) => {
       cb(0);
       return 0;
@@ -68,19 +90,6 @@ describe("ThemeContext", () => {
     expect(localStorage.getItem("openresto-theme")).toBe("light");
   });
 
-  it("toggles theme correctly", () => {
-    const { getByTestId } = render(
-      <AppThemeProvider>
-        <TestComponent />
-      </AppThemeProvider>
-    );
-
-    // Initial is dark (system)
-    fireEvent.press(getByTestId("btn-toggle"));
-
-    expect(getByTestId("scheme").props.children).toBe("light");
-  });
-
   it("applies theme to document element on web", () => {
     render(
       <AppThemeProvider>
@@ -102,37 +111,65 @@ describe("ThemeContext", () => {
     expect(localStorage.getItem("openresto-theme")).toBeNull();
   });
 
-  it("toggles from light to dark", () => {
-    localStorage.setItem("openresto-theme", "light");
+  it("reads system scheme as light when prefers-dark media query is false", () => {
+    mockSystem(false);
     const { getByTestId } = render(
       <AppThemeProvider>
         <TestComponent />
       </AppThemeProvider>
     );
     expect(getByTestId("scheme").props.children).toBe("light");
-    fireEvent.press(getByTestId("btn-toggle"));
+  });
+
+  it("moves an open page with the system when it switches", () => {
+    mockSystem(false);
+    const { getByTestId } = render(
+      <AppThemeProvider>
+        <TestComponent />
+      </AppThemeProvider>
+    );
+
+    switchSystem(true);
+
+    expect(getByTestId("scheme").props.children).toBe("dark");
+    expect(document.documentElement.className).toBe("dark");
+  });
+
+  it("ignores the system under an explicit pick, and catches up on 'system'", () => {
+    mockSystem(false);
+    const { getByTestId } = render(
+      <AppThemeProvider>
+        <TestComponent />
+      </AppThemeProvider>
+    );
+
+    fireEvent.press(getByTestId("btn-light"));
+    switchSystem(true);
+    expect(getByTestId("scheme").props.children).toBe("light");
+
+    fireEvent.press(getByTestId("btn-system"));
     expect(getByTestId("scheme").props.children).toBe("dark");
   });
 
-  it("reads system scheme as light when prefers-dark media query is false", () => {
-    (window.matchMedia as jest.Mock) = jest.fn().mockReturnValue({ matches: false });
-    const { getByTestId } = render(
+  it("renders light, without failing, in a browser that has no matchMedia", () => {
+    window.matchMedia = undefined as unknown as typeof window.matchMedia;
+    const { getByTestId, unmount } = render(
       <AppThemeProvider>
         <TestComponent />
       </AppThemeProvider>
     );
     expect(getByTestId("scheme").props.children).toBe("light");
+    unmount();
   });
 
-  it("stub functions in default context are no-ops when used outside provider", () => {
+  it("the default context setter is a no-op when used outside provider", () => {
     function Outside() {
-      const { setPreference, toggle } = useTheme();
+      const { setPreference } = useTheme();
       setPreference("light");
-      toggle();
       return null;
     }
     render(<Outside />);
-    // Verifies default context stub functions don't throw
+    // Verifies default context setter doesn't throw
   });
 
   it("early-returns for non-web platform (covers Platform.OS guards)", () => {
