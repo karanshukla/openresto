@@ -12,17 +12,16 @@ interface ThemeContextValue {
   colorScheme: ColorScheme;
   preference: ThemePreference;
   setPreference: (pref: ThemePreference) => void;
-  toggle: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
   colorScheme: "dark",
   preference: "system",
   setPreference: () => {},
-  toggle: () => {},
 });
 
 const STORAGE_KEY = "openresto-theme";
+const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 function readStorage(): ThemePreference {
   return (StorageService.getItem(STORAGE_KEY) as ThemePreference) ?? "system";
@@ -51,7 +50,21 @@ function getSystemScheme(): ColorScheme {
   if (Platform.OS !== "web") return fromDevice(Appearance.getColorScheme());
   /* istanbul ignore next -- the static web export prerenders on Node, which has no window; every test runs under jsdom */
   if (typeof window === "undefined") return "dark";
-  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  return window.matchMedia?.(DARK_QUERY).matches ? "dark" : "light";
+}
+
+/** Calls back whenever the system scheme changes, and returns the unsubscribe. */
+function onSystemSchemeChange(callback: (scheme: ColorScheme) => void) {
+  if (Platform.OS !== "web") {
+    const subscription = Appearance.addChangeListener(({ colorScheme }) =>
+      callback(fromDevice(colorScheme))
+    );
+    return () => subscription.remove();
+  }
+  const query = window.matchMedia?.(DARK_QUERY);
+  const listener = () => callback(getSystemScheme());
+  query?.addEventListener("change", listener);
+  return () => query?.removeEventListener("change", listener);
 }
 
 function applyTheme(scheme: ColorScheme, tone: NeutralTone, primaryColor: string) {
@@ -76,12 +89,9 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
   // the app with it, and an explicit light/dark pick keeps overriding it. Re-reading on
   // subscribe catches a switch that happened while the app was following an explicit pick.
   useEffect(() => {
-    if (Platform.OS === "web" || preference !== "system") return;
+    if (preference !== "system") return;
     setSystemScheme(getSystemScheme());
-    const subscription = Appearance.addChangeListener(({ colorScheme: next }) =>
-      setSystemScheme(fromDevice(next))
-    );
-    return () => subscription.remove();
+    return onSystemSchemeChange(setSystemScheme);
   }, [preference]);
 
   // useLayoutEffect fires BEFORE paint — no flash
@@ -102,10 +112,8 @@ export function AppThemeProvider({ children }: { children: ReactNode }) {
     writeStorage(pref);
   };
 
-  const toggle = () => setPreference(colorScheme === "dark" ? "light" : "dark");
-
   return (
-    <ThemeContext.Provider value={{ colorScheme, preference, setPreference, toggle }}>
+    <ThemeContext.Provider value={{ colorScheme, preference, setPreference }}>
       {children}
     </ThemeContext.Provider>
   );

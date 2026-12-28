@@ -6,6 +6,7 @@
    ThemeContext (and public/theme-init.js before it) put on <html> as `dark` and
    `neutral-cool`. The values mirror getThemeColors() in theme/theme.ts. */
 :root {
+  color-scheme: light;
   --or-page: #f4f1ec;
   --or-text: #1b1815;
   --or-thumb: #a8a095;
@@ -14,6 +15,7 @@
 }
 
 html.dark {
+  color-scheme: dark;
   --or-page: #16130f;
   --or-text: #f6f2ec;
   --or-thumb: #4e473e;

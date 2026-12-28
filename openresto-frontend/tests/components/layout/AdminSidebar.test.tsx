@@ -28,7 +28,7 @@ jest.mock("@/context/BrandContext", () => ({
 }));
 
 jest.mock("@/context/ThemeContext", () => ({
-  useTheme: () => ({ toggle: jest.fn() }),
+  useTheme: () => ({ preference: "system", setPreference: jest.fn() }),
 }));
 
 jest.mock("@/api/auth", () => ({
@@ -237,13 +237,13 @@ describe("AdminSidebar", () => {
     expect(mockPush).toHaveBeenCalledWith("/");
   });
 
-  it("shows dark mode toggle text", async () => {
+  it("shows the theme pick", async () => {
     render(
       <AuthProvider>
         <AdminSidebar />
       </AuthProvider>
     );
-    await waitFor(() => expect(screen.getByText("Dark mode")).toBeTruthy());
+    await waitFor(() => expect(screen.getByLabelText("Appearance, System")).toBeTruthy());
   });
 
   it("shows single location text for 1 restaurant", async () => {

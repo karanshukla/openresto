@@ -3,11 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-
 import AdminMoreScreen from "@/app/admin/more";
 import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAuth } from "@/context/AuthContext";
-import { useColorScheme } from "@/hooks/use-color-scheme";
 
 const mockPush = jest.fn();
 const mockReplace = jest.fn();
-const mockToggle = jest.fn();
 const mockSignOut = jest.fn().mockResolvedValue(undefined);
 
 jest.mock("expo-router", () => {
@@ -20,11 +18,14 @@ jest.mock("expo-router", () => {
 });
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("@/hooks/use-admin-phone", () => ({ useAdminPhone: jest.fn() }));
-jest.mock("@/hooks/use-color-scheme", () => ({ useColorScheme: jest.fn() }));
+jest.mock("@/hooks/use-color-scheme", () => ({ useColorScheme: () => "light" }));
 jest.mock("@/context/BrandContext", () => ({ useBrand: () => ({ primaryColor: "#0a7ea4" }) }));
-jest.mock("@/context/ThemeContext", () => ({ useTheme: () => ({ toggle: mockToggle }) }));
 jest.mock("@/context/AuthContext", () => ({ useAuth: jest.fn() }));
 jest.mock("@/components/common/LanguageSwitcher", () => () => null);
+jest.mock("@/components/common/ThemeSwitcher", () => {
+  const { Text } = require("react-native");
+  return () => <Text>theme switcher</Text>;
+});
 jest.mock("@/api/notifications", () => ({ getUnreadCount: jest.fn().mockResolvedValue(2) }));
 
 const signedInAs = (displayName: string | null) =>
@@ -42,7 +43,6 @@ describe("AdminMoreScreen", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     (useAdminPhone as jest.Mock).mockReturnValue(true);
-    (useColorScheme as jest.Mock).mockReturnValue("light");
     signedInAs("Dee");
   });
 
@@ -53,10 +53,9 @@ describe("AdminMoreScreen", () => {
     expect(mockPush).toHaveBeenCalledWith("/admin/notifications");
   });
 
-  it("switches theme, goes back to the site and logs out", async () => {
+  it("offers the theme, goes back to the site and logs out", async () => {
     await renderScreen();
-    fireEvent.press(screen.getByText("Dark mode"));
-    expect(mockToggle).toHaveBeenCalled();
+    expect(screen.getByText("theme switcher")).toBeTruthy();
     fireEvent.press(screen.getByText("Back to site"));
     expect(mockPush).toHaveBeenCalledWith("/");
     fireEvent.press(screen.getByText("Log out"));
@@ -64,11 +63,9 @@ describe("AdminMoreScreen", () => {
     expect(mockSignOut).toHaveBeenCalled();
   });
 
-  it("offers light mode in the dark, and an email for an account with no name", async () => {
-    (useColorScheme as jest.Mock).mockReturnValue("dark");
+  it("shows the email of an account with no name", async () => {
     signedInAs(null);
     await renderScreen();
-    expect(screen.getByText("Light mode")).toBeTruthy();
     expect(screen.getByText("dee@test.com")).toBeTruthy();
   });
 

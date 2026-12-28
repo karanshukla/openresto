@@ -13,7 +13,7 @@ How each feature behaves, its API fields and its error codes are in
 ### Added
 
 - A day can be split into named service periods, such as Lunch and Dinner, each with its own open, close and last booking time. Guests are only offered times inside them. The booking tabs, time filter, hours table and staff timetable follow the names. Set them under Opening Hours in a location's settings, with `periods` on `openHours` in the API, or with `openresto locations hours set`. Locations without periods work as before. ([#667](https://github.com/karanshukla/openresto/issues/667), [#518](https://github.com/karanshukla/openresto/issues/518))
-- The admin works on a phone. Below 600px wide a bottom bar replaces the sidebar, with **Overview**, **Bookings**, **Tonight**, **Waitlist** and **More** (notifications, theme, language and log out). Bookings lists one day at a time in place of the timetable. The "Screen too small" page is gone; locations and settings pages still open from a link.
+- The admin works on a phone. Below 600px wide a bottom bar replaces the sidebar, with **Overview**, **Bookings**, **Tonight**, **Waitlist** and **More** (notifications, language, theme and log out). Bookings lists one day at a time in place of the timetable. The "Screen too small" page is gone; locations and settings pages still open from a link.
 
 ### Changed
 
@@ -26,6 +26,7 @@ How each feature behaves, its API fields and its error codes are in
 - A booking can't be extended past 24 hours in total; `POST /api/admin/bookings/{id}/extend` returns 400 `booking.too_long`. Extending a whole location skips the bookings that would go over and extends the rest. ([#670](https://github.com/karanshukla/openresto/issues/670))
 - The admin **Activity** page groups entries by day and folds repeated sign-ins by one person into a single row that opens to each of them. Rows show **Refused** or **Failed** when a request did not go through, instead of an HTTP code on every row; the code is in the expanded detail.
 - Confirmations when a party is bigger than its table, and when charging, waiving or refunding a payment, use an in-app dialog instead of the browser's own prompt. ([#648](https://github.com/karanshukla/openresto/issues/648))
+- The light/dark switch on the web is now a choice of **System**, **Light** or **Dark**, in the admin sidebar, the phone **More** page and the guest menu's **Appearance**. The switch could not go back to following the system.
 - Each store readiness check on the admin **Native app** page shows one line saying what was found. The steps to fix it or set it up open from a button on the row.
 - `PUT /api/restaurants/{id}` leaves a setting alone when the request omits it or sends `null`. The address, `maxTableOversizeSeats`, `maxCoversPerSlot` and the four online booking limits used to be cleared. **API clients that cleared one by sending `null`** now need `address: ""`, or `clearMaxTableOversizeSeats`, `clearMaxCoversPerSlot`, `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize` set to `true`. ([#657](https://github.com/karanshukla/openresto/issues/657))
 
@@ -33,6 +34,7 @@ How each feature behaves, its API fields and its error codes are in
 
 - Extending a whole location now sends `booking.updated` to plugins and webhooks for every booking it extends, as extending one booking already did.
 - **Total Covers** on the admin Overview counted future bookings as guests already served. It is replaced by **Guests Today**. **Today's Bookings** no longer calls its booking count "covers", and shows how many are still to come.
+- An open page follows the system when it switches between light and dark, instead of waiting for a reload. Form controls and other parts drawn by the browser now match the theme.
 - Updating a location with a blank or invalid `openTime` or `closeTime`, or a blank `timezone`, returns 400. They used to be saved as sent. ([#657](https://github.com/karanshukla/openresto/issues/657))
 
 ## [2.9.0] - 2026-12-21

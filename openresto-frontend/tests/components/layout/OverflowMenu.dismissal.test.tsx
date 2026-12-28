@@ -1,7 +1,7 @@
 /**
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  *
- * Dismissal paths and the dark-mode variant of the overflow menu. The main panel's backdrop and
+ * Dismissal paths of the overflow menu. The main panel's backdrop and
  * both modals' `onRequestClose` (Android back / Esc on web) are the only ways out of the menu
  * besides picking a row — a regression there traps the user behind a transparent overlay.
  */
@@ -11,17 +11,16 @@ import { Modal } from "react-native";
 import OverflowMenu from "@/components/layout/OverflowMenu";
 import { fetchSocialLinks } from "@/api/restaurants";
 
-const mockToggle = jest.fn();
-let mockIsDark = false;
-
 jest.mock("@/hooks/use-app-theme", () => ({
   useAppTheme: () => ({
     colors: { border: "#ccc", muted: "#666", card: "#fff", input: "#eee", text: "#111" },
-    isDark: mockIsDark,
+    isDark: false,
   }),
 }));
 
-jest.mock("@/context/ThemeContext", () => ({ useTheme: () => ({ toggle: mockToggle }) }));
+jest.mock("@/context/ThemeContext", () => ({
+  useTheme: () => ({ preference: "system", setPreference: jest.fn() }),
+}));
 jest.mock("@/context/BrandContext", () => ({ useBrand: () => ({ appName: "Test App" }) }));
 jest.mock("@/context/LocaleContext", () => ({
   useLocale: () => ({ locale: "en", setLocale: jest.fn() }),
@@ -31,38 +30,16 @@ jest.mock("@/api/restaurants", () => ({ fetchSocialLinks: jest.fn() }));
 
 const openMenu = () => fireEvent.press(screen.getByLabelText("Open menu"));
 
-describe("OverflowMenu in dark mode", () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    mockIsDark = true;
-    (fetchSocialLinks as jest.Mock).mockResolvedValue([]);
-  });
-
-  it("offers the light-mode switch instead of the dark one", () => {
-    render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
-    openMenu();
-    expect(screen.getByText("Switch to light mode")).toBeTruthy();
-    expect(screen.queryByText("Switch to dark mode")).toBeNull();
-  });
-
-  it("still toggles the theme from the light-mode row", () => {
-    render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
-    openMenu();
-    fireEvent.press(screen.getByLabelText("Switch to light mode"));
-    expect(mockToggle).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe("OverflowMenu dismissal", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockIsDark = false;
     (fetchSocialLinks as jest.Mock).mockResolvedValue([]);
   });
 
   const panelModal = () => screen.UNSAFE_getAllByType(Modal)[0];
   const helpModal = () => screen.UNSAFE_getAllByType(Modal)[1];
   const languageModal = () => screen.UNSAFE_getAllByType(Modal)[2];
+  const appearanceModal = () => screen.UNSAFE_getAllByType(Modal)[3];
 
   it("opens the panel on the trigger press", () => {
     render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
@@ -140,5 +117,16 @@ describe("OverflowMenu dismissal", () => {
     fireEvent(languageModal(), "requestClose");
 
     expect(languageModal().props.visible).toBe(false);
+  });
+
+  it("closes the appearance modal on a hardware/Esc request", () => {
+    render(<OverflowMenu onOpenShortcuts={jest.fn()} />);
+    openMenu();
+    fireEvent.press(screen.getByLabelText("Appearance"));
+    expect(appearanceModal().props.visible).toBe(true);
+
+    fireEvent(appearanceModal(), "requestClose");
+
+    expect(appearanceModal().props.visible).toBe(false);
   });
 });

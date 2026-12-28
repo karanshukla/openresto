@@ -115,7 +115,8 @@ export const styles = StyleSheet.create({
   footerText: {
     fontSize: 13,
   },
-  languageSwitcher: {
+  switchers: {
+    gap: 8,
     paddingHorizontal: 4,
     paddingVertical: 4,
   },

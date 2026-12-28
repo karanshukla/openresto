@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Linking, Pressable, View, type ViewInstance } from "react-native";
 import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
-import { useTheme } from "@/context/ThemeContext";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useBrand } from "@/context/BrandContext";
 import { fetchSocialLinks, SocialLinkDto } from "@/api/restaurants";
@@ -11,6 +10,7 @@ import Button from "@/components/common/Button";
 import ButtonRow from "@/components/common/ButtonRow";
 import { ModalCard } from "@/components/common/ModalCard";
 import { LocaleRadioList } from "@/components/common/LocaleRadioList";
+import { ThemeRadioList } from "@/components/common/ThemeRadioList";
 import { useAnchorTracking } from "@/hooks/use-anchor-tracking";
 import { openIndexFor, resolveListboxKey } from "@/utils/listboxKeys";
 import { webProps, type WebKeyEvent } from "@/utils/webProps";
@@ -39,12 +39,13 @@ interface MenuItem {
  * comes from the shared primitive.
  *
  * @see [OverflowMenu.test.tsx](../../tests/components/layout/OverflowMenu.test.tsx) — pins the
- * rows and the keyboard navigation; the dismissal paths are in `OverflowMenu.dark.test.tsx`.
+ * rows and the keyboard navigation; the dismissal paths are in `OverflowMenu.dismissal.test.tsx`.
  */
 export default function OverflowMenu({ onOpenShortcuts }: { onOpenShortcuts: () => void }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
+  const [showAppearance, setShowAppearance] = useState(false);
   const [showLanguage, setShowLanguage] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
   const [socialLinks, setSocialLinks] = useState<SocialLinkDto[]>([]);
@@ -53,8 +54,7 @@ export default function OverflowMenu({ onOpenShortcuts }: { onOpenShortcuts: () 
     align: "end",
     width: PANEL_WIDTH,
   });
-  const { toggle } = useTheme();
-  const { colors, isDark } = useAppTheme();
+  const { colors } = useAppTheme();
   const brand = useBrand();
   const menuId = useId();
   const itemId = (index: number) => `${menuId}-item-${index}`;
@@ -80,14 +80,10 @@ export default function OverflowMenu({ onOpenShortcuts }: { onOpenShortcuts: () 
     },
     {
       key: "theme",
-      text: isDark
-        ? t("common.overflowMenu.switchToLightMode")
-        : t("common.overflowMenu.switchToDarkMode"),
-      label: isDark
-        ? t("common.overflowMenu.switchToLightMode")
-        : t("common.overflowMenu.switchToDarkMode"),
-      icon: isDark ? "sunny-outline" : "moon-outline",
-      onPress: runAndClose(toggle),
+      text: t("common.guestSettings.appearance"),
+      label: t("common.guestSettings.appearance"),
+      icon: "contrast-outline",
+      onPress: runAndClose(() => setShowAppearance(true)),
     },
     {
       key: "language",
@@ -271,6 +267,16 @@ export default function OverflowMenu({ onOpenShortcuts }: { onOpenShortcuts: () 
         testID="language-backdrop"
       >
         <LocaleRadioList onSelect={() => setShowLanguage(false)} />
+      </ModalCard>
+
+      <ModalCard
+        visible={showAppearance}
+        title={t("common.guestSettings.appearance")}
+        onDismiss={() => setShowAppearance(false)}
+        dismissLabel={t("common.actions.close")}
+        testID="appearance-backdrop"
+      >
+        <ThemeRadioList onSelect={() => setShowAppearance(false)} />
       </ModalCard>
     </>
   );

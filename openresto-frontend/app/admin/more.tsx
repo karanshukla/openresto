@@ -4,10 +4,10 @@ import { useTranslation } from "react-i18next";
 import { ThemedText } from "@/components/themed-text";
 import { Icon, type IconName } from "@/components/common/Icon";
 import LanguageSwitcher from "@/components/common/LanguageSwitcher";
+import ThemeSwitcher from "@/components/common/ThemeSwitcher";
 import { phoneNavItems } from "@/components/layout/adminNav";
 import { roleDisplayLabel } from "@/constants/roles";
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
 import { useAdminPhone } from "@/hooks/use-admin-phone";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
@@ -22,8 +22,7 @@ export default function AdminMoreScreen() {
   const { t } = useTranslation();
   const router = useRouter();
   const isPhone = useAdminPhone();
-  const { colors, isDark, primaryColor } = useAppTheme();
-  const { toggle } = useTheme();
+  const { colors, primaryColor } = useAppTheme();
   const { user, signOut } = useAuth();
   const unread = useUnreadNotifications();
 
@@ -78,14 +77,6 @@ export default function AdminMoreScreen() {
             count: id === "notifications" ? unread : 0,
           })
         )}
-        {row(
-          "theme",
-          isDark ? "sunny-outline" : "moon-outline",
-          isDark
-            ? t("admin.sidebar.themeToggle.lightMode")
-            : t("admin.sidebar.themeToggle.darkMode"),
-          toggle
-        )}
         {row("site", "arrow-back-outline", t("admin.sidebar.backToSite"), () => router.push("/"), {
           role: "link",
         })}
@@ -93,6 +84,7 @@ export default function AdminMoreScreen() {
       </View>
 
       <LanguageSwitcher />
+      <ThemeSwitcher />
     </ScrollView>
   );
 }

@@ -7,8 +7,8 @@ import ButtonRow from "@/components/common/ButtonRow";
 import { Icon, type IconName } from "@/components/common/Icon";
 import { ModalCard } from "@/components/common/ModalCard";
 import { LocaleRadioList } from "@/components/common/LocaleRadioList";
+import { ThemeRadioList } from "@/components/common/ThemeRadioList";
 import { useAppTheme } from "@/hooks/use-app-theme";
-import { useTheme, type ThemePreference } from "@/context/ThemeContext";
 import { fetchSocialLinks, type SocialLinkDto } from "@/api/restaurants";
 import { openExternal } from "@/utils/openExternal";
 import { currentAppVersion } from "@/utils/appVersion";
@@ -35,7 +35,6 @@ export default function GuestSettingsDialog({
 }) {
   const { t } = useTranslation();
   const { brand, colors } = useAppTheme();
-  const { preference, setPreference } = useTheme();
   const [socialLinks, setSocialLinks] = useState<SocialLinkDto[]>([]);
   const appVersion = currentAppVersion();
 
@@ -44,12 +43,6 @@ export default function GuestSettingsDialog({
     if (pane !== "about") return;
     fetchSocialLinks().then(setSocialLinks);
   }, [pane]);
-
-  const themeOptions: { value: ThemePreference; label: string }[] = [
-    { value: "system", label: t("common.guestSettings.themeSystem") },
-    { value: "light", label: t("common.guestSettings.themeLight") },
-    { value: "dark", label: t("common.guestSettings.themeDark") },
-  ];
 
   const titles: Record<GuestSettingsPane, string> = {
     language: t("common.overflowMenu.language"),
@@ -90,34 +83,7 @@ export default function GuestSettingsDialog({
     >
       {pane === "language" && <LocaleRadioList />}
 
-      {pane === "appearance" && (
-        <View
-          style={styles.list}
-          role="radiogroup"
-          accessibilityLabel={t("common.guestSettings.appearance")}
-          testID="theme-radiogroup"
-        >
-          {themeOptions.map((option) => {
-            const checked = option.value === preference;
-            return (
-              <Pressable
-                key={option.value}
-                onPress={() => setPreference(option.value)}
-                accessibilityRole="radio"
-                accessibilityLabel={option.label}
-                accessibilityState={{ checked }}
-                style={({ pressed }: { pressed: boolean }) => [
-                  styles.row,
-                  pressed && { backgroundColor: colors.input },
-                ]}
-              >
-                <ThemedText style={styles.rowText}>{option.label}</ThemedText>
-                {checked && <Icon name="checkmark" size="md" color={colors.muted} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      )}
+      {pane === "appearance" && <ThemeRadioList />}
 
       {pane === "about" && (
         <View style={styles.list} testID="guest-settings-about">

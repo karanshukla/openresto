@@ -366,8 +366,6 @@
       "language": "Langue",
       "moreOptions": "Plus d'options",
       "openMenu": "Ouvrir le menu",
-      "switchToDarkMode": "Passer au mode sombre",
-      "switchToLightMode": "Passer au mode clair",
       "viewKeyboardShortcuts": "Afficher les raccourcis clavier",
       "visitWebsite": "Visiter notre site web"
     },
@@ -2423,12 +2421,6 @@
       "managingLocations_other": "Gestion de {{count}} établissements",
       "adminPanel": "Panneau d'administration",
       "backToSite": "Retour au site",
-      "themeToggle": {
-        "switchToLight": "Passer en mode clair",
-        "switchToDark": "Passer en mode sombre",
-        "lightMode": "Mode clair",
-        "darkMode": "Mode sombre"
-      },
       "logOut": "Se déconnecter"
     },
     "tonight": {
