@@ -50,6 +50,7 @@ export function BrandProvider({ children }: { children: React.ReactNode }) {
               : undefined,
             webPushPublicKey: data.webPushPublicKey || undefined,
             paymentsEnabled: Boolean(data.paymentsEnabled),
+            bookingCaptchaEnabled: Boolean(data.bookingCaptchaEnabled),
           });
         }
         return data?.defaultLocale;

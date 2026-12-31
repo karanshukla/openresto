@@ -54,6 +54,7 @@ public class BrandController(
             Wallet = wallet.Availability(),
             WebPushPublicKey = vapidOptions.Value.IsConfigured ? vapidOptions.Value.PublicKey : null,
             PaymentsEnabled = stripeOptions.Value.IsConfigured,
+            BookingCaptchaEnabled = brand.BookingCaptchaEnabled,
         });
     }
 
@@ -167,7 +168,8 @@ public class BrandController(
             req.HighlightsSubheading,
             req.HeaderImageFit,
             req.PrivacyPolicyUrl,
-            req.MinimumAppVersion);
+            req.MinimumAppVersion,
+            req.BookingCaptchaEnabled);
         return Ok(new { message = "Brand settings saved." });
     }
 }
@@ -211,6 +213,9 @@ public class BrandRequest
     /// <summary>Strict <c>major.minor.patch</c>. Empty string clears it; null leaves the stored value unchanged.</summary>
     [StringLength(NativeAppVersion.MaxLength, ErrorMessage = "Minimum app version cannot exceed 32 characters.")]
     public string? MinimumAppVersion { get; set; }
+
+    /// <summary>Whether public table bookings require a solved Cap proof-of-work challenge. Null leaves unchanged.</summary>
+    public bool? BookingCaptchaEnabled { get; set; }
 }
 
 public class BrandResponse
@@ -257,4 +262,7 @@ public class BrandResponse
 
     /// <summary>True when Stripe is configured, so a location's card-hold or deposit policy is enforced.</summary>
     public bool PaymentsEnabled { get; set; }
+
+    /// <summary>True when admins have enabled Cap proof-of-work verification for public bookings.</summary>
+    public bool BookingCaptchaEnabled { get; set; }
 }

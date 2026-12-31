@@ -356,6 +356,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<ISystemClock, SystemClock>();
         int maxHoldsPerClient = env.IsEnvironment("Testing") ? TestingLimit : HoldService.MaxHoldsPerClient;
         services.AddSingleton<IHoldService>(sp => new HoldService(sp.GetRequiredService<ISystemClock>(), maxHoldsPerClient));
+        services.AddSingleton<ICapService>(sp => new Infrastructure.Cap.CapService(sp.GetRequiredService<ISystemClock>()));
         services.AddScoped<IHoldPolicyService, HoldPolicyService>();
         services.AddScoped<TableAutoAssigner>();
 

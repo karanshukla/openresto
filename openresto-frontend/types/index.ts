@@ -58,6 +58,8 @@ export interface Brand {
   webPushPublicKey?: string;
   /** True when the server has Stripe configured, so a location's card-hold or deposit policy applies. */
   paymentsEnabled?: boolean;
+  /** True when admins have enabled Cap proof-of-work verification for public bookings. */
+  bookingCaptchaEnabled?: boolean;
   /**
    * The self-hoster's configured UI language (`Locale:Default` / `OPENRESTO_DEFAULT_LOCALE`),
    * one of `constants/locales.ts`'s `SUPPORTED_LOCALES`. Always populated by the API —

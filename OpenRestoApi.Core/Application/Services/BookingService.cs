@@ -20,7 +20,9 @@ public class BookingService(
     INotificationQueue? notificationQueue = null,
     ICurrentUserService? currentUser = null,
     IPluginEventPublisher? pluginEvents = null,
-    BookingPaymentService? payments = null)
+    BookingPaymentService? payments = null,
+    IBrandSettingsRepository? brandSettingsRepository = null,
+    ICapService? capService = null)
 {
     public BookingService(
         IBookingRepository bookingRepository,
@@ -51,6 +53,8 @@ public class BookingService(
     private readonly ICurrentUserService _currentUser = currentUser ?? NullCurrentUserService.Instance;
     private readonly IPluginEventPublisher _pluginEvents = pluginEvents ?? NullPluginEventPublisher.Instance;
     private readonly BookingPaymentService? _payments = payments;
+    private readonly IBrandSettingsRepository? _brandSettingsRepository = brandSettingsRepository;
+    private readonly ICapService? _capService = capService;
 
     public virtual async Task<BookingDto> CreateBookingAsync(BookingDto bookingDto)
     {
@@ -58,6 +62,8 @@ public class BookingService(
         {
             throw new ValidationException("That email address doesn't look right.") { Code = ErrorCodes.BookingEmailInvalid };
         }
+
+        await RejectIfCaptchaRequiredAndInvalidAsync(bookingDto.CapToken);
 
         Restaurant restaurant = await _restaurantRepository.GetByIdAsync(bookingDto.RestaurantId)
             ?? throw new NotFoundException("Restaurant not found.") { Code = ErrorCodes.RestaurantNotFound };
@@ -92,6 +98,36 @@ public class BookingService(
         }
 
         return _mapper.ToDtoWithGroup(newBooking);
+    }
+
+    private async Task RejectIfCaptchaRequiredAndInvalidAsync(string? capToken)
+    {
+        if (_brandSettingsRepository == null || _capService == null)
+        {
+            return;
+        }
+
+        BrandSettings? brand = await _brandSettingsRepository.GetAsync();
+        if (brand?.BookingCaptchaEnabled != true)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(capToken))
+        {
+            throw new ValidationException("Please complete the human verification before booking.")
+            {
+                Code = ErrorCodes.BookingCaptchaRequired
+            };
+        }
+
+        if (!_capService.TryConsumeToken(capToken))
+        {
+            throw new ValidationException("Human verification expired or invalid. Please try again.")
+            {
+                Code = ErrorCodes.BookingCaptchaInvalid
+            };
+        }
     }
 
     /// <summary>

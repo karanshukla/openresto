@@ -31,6 +31,7 @@
     "@expo/vector-icons": "^15.1.1",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@react-native-community/datetimepicker": "9.2.2",
+    "cap-widget": "^0.1.71",
     "expo": "~59.0.7",
     "expo-asset": "~59.0.0",
     "expo-blur": "~59.0.1",
@@ -95,6 +96,7 @@
       "^@/services/holdExpiryNotice$": "<rootDir>/services/holdExpiryNotice.ts",
       "^@/services/quickActions$": "<rootDir>/services/quickActions.ts",
       "^@/components/booking/BookingSheetHost$": "<rootDir>/components/booking/BookingSheetHost.tsx",
+      "^@/components/booking/BookingCaptcha$": "<rootDir>/components/booking/BookingCaptcha.tsx",
       "^@/(.*)$": "<rootDir>/$1"
     },
     "collectCoverageFrom": [

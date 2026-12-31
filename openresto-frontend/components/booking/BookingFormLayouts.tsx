@@ -32,6 +32,8 @@ export interface BookingFormParts {
   holdRequiredHint: ReactNode;
   /** The card hold or deposit this party owes, said before the guest confirms. */
   paymentNotice: ReactNode;
+  /** Optional Cap human verification widget when enabled by an admin. */
+  captchaField?: ReactNode;
   confirmButton: ReactNode;
   gdprText: string;
 }
@@ -164,6 +166,7 @@ export function BookingFormDrawerLayout({
       <View style={styles.drawerFooter}>
         {parts.paymentNotice}
         <ThemedText style={[styles.gdpr, { color: mutedColor }]}>{parts.gdprText}</ThemedText>
+        {parts.captchaField}
         {parts.confirmButton}
         {parts.holdRequiredHint}
       </View>
@@ -238,6 +241,7 @@ export function BookingFormInlineLayout({
 
       {parts.paymentNotice}
       <ThemedText style={[styles.gdpr, { color: mutedColor }]}>{parts.gdprText}</ThemedText>
+      {parts.captchaField}
 
       {parts.confirmButton}
       {parts.holdRequiredHint}

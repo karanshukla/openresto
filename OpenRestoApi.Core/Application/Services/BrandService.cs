@@ -155,7 +155,8 @@ public class BrandService(
         string? highlightsSubheading = null,
         string? headerImageFit = null,
         string? privacyPolicyUrl = null,
-        string? minimumAppVersion = null)
+        string? minimumAppVersion = null,
+        bool? bookingCaptchaEnabled = null)
     {
         if (appName != null && appName.Length > 32)
         {
@@ -312,6 +313,11 @@ public class BrandService(
             }
         }
 
+        if (bookingCaptchaEnabled.HasValue)
+        {
+            brand.BookingCaptchaEnabled = bookingCaptchaEnabled.Value;
+        }
+
         if (isNew)
         {
             await _brandRepository.AddAsync(brand);
@@ -341,12 +347,14 @@ public class BrandService(
         string? HighlightsSubheading,
         string? HeaderImageFit,
         string? PrivacyPolicyUrl,
-        string? MinimumAppVersion)
+        string? MinimumAppVersion,
+        bool BookingCaptchaEnabled)
     {
         public static BrandFields From(BrandSettings b) => new(
             b.AppName, b.PrimaryColor, b.AccentColor, b.FaviconIcon, b.WebsiteUrl, b.PhoneNumber,
             b.EmailAddress, b.CopyrightText, b.Subtitle, b.HighlightsHeading,
-            b.HighlightsSubheading, b.HeaderImageFit, b.PrivacyPolicyUrl, b.MinimumAppVersion);
+            b.HighlightsSubheading, b.HeaderImageFit, b.PrivacyPolicyUrl, b.MinimumAppVersion,
+            b.BookingCaptchaEnabled);
     }
 
     private void RecordBrandChanges(BrandFields before, BrandFields after)
@@ -365,5 +373,6 @@ public class BrandService(
         _audit.RecordChange("headerImageFit", before.HeaderImageFit, after.HeaderImageFit);
         _audit.RecordChange("privacyPolicyUrl", before.PrivacyPolicyUrl, after.PrivacyPolicyUrl);
         _audit.RecordChange("minimumAppVersion", before.MinimumAppVersion, after.MinimumAppVersion);
+        _audit.RecordChange("bookingCaptchaEnabled", before.BookingCaptchaEnabled, after.BookingCaptchaEnabled);
     }
 }

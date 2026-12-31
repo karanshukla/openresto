@@ -31,6 +31,7 @@ export async function submitBooking(
     sectionId: resolvedSectionId,
     date: dateTime,
     specialRequests: data.specialRequests || null,
+    ...(data.capToken ? { capToken: data.capToken } : {}),
   });
 
   if (booking?.bookingRef) {

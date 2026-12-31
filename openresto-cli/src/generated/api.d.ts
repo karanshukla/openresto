@@ -2066,6 +2066,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/cap/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: never;
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CapChallengeResponse"];
+                        "application/json": components["schemas"]["CapChallengeResponse"];
+                        "text/json": components["schemas"]["CapChallengeResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/cap/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody?: {
+                content: {
+                    "application/json": null | components["schemas"]["CapRedeemRequest"];
+                    "text/json": null | components["schemas"]["CapRedeemRequest"];
+                    "application/*+json": null | components["schemas"]["CapRedeemRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "text/plain": components["schemas"]["CapRedeemResponse"];
+                        "application/json": components["schemas"]["CapRedeemResponse"];
+                        "text/json": components["schemas"]["CapRedeemResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/email-settings": {
         parameters: {
             query?: never;
@@ -5299,6 +5379,12 @@ export interface components {
              *     Not returned in responses.
              */
             holdId?: null | string;
+            /**
+             * @description Optional single-use Cap verification token obtained from POST /api/cap/redeem.
+             *     Required on public booking creation when `BrandSettings.BookingCaptchaEnabled` is true.
+             *     Not persisted or returned in responses.
+             */
+            capToken?: null | string;
             payment?: null | components["schemas"]["BookingPaymentDto"];
         };
         BookingPaymentDto: {
@@ -5344,9 +5430,41 @@ export interface components {
             privacyPolicyUrl?: null | string;
             /** @description Strict `major.minor.patch`. Empty string clears it; null leaves the stored value unchanged. */
             minimumAppVersion?: null | string;
+            /** @description Whether public table bookings require a solved Cap proof-of-work challenge. Null leaves unchanged. */
+            bookingCaptchaEnabled?: null | boolean;
         };
         CancelBookingByRefRequest: {
             email?: string;
+        };
+        /** @description Response returned by `POST /api/cap/challenge` matching the `cap-widget` wire protocol. */
+        CapChallengeResponse: {
+            challenge: components["schemas"]["CapChallengeSpec"];
+            token: string;
+            /** Format: int64 */
+            expires: number | string;
+        };
+        /** @description Format-1 SHA-256 proof-of-work parameters for `cap-widget`. */
+        CapChallengeSpec: {
+            /** Format: int32 */
+            c: number | string;
+            /** Format: int32 */
+            s: number | string;
+            /** Format: int32 */
+            d: number | string;
+        };
+        /** @description Request body accepted by `POST /api/cap/redeem` from `cap-widget`. */
+        CapRedeemRequest: {
+            token?: string;
+            solutions?: (number | string)[];
+        };
+        /** @description Response returned by `POST /api/cap/redeem` matching the `cap-widget` wire protocol. */
+        CapRedeemResponse: {
+            success?: boolean;
+            token?: null | string;
+            /** Format: int64 */
+            expires?: null | number | string;
+            reason?: null | string;
+            error?: null | string;
         };
         ChangeEmailRequest: {
             currentPassword?: string;

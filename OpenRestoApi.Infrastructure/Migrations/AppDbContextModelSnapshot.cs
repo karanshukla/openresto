@@ -488,6 +488,9 @@ namespace OpenRestoApi.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("TEXT");
 
+                    b.Property<bool>("BookingCaptchaEnabled")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("CopyrightText")
                         .HasMaxLength(200)
                         .HasColumnType("TEXT");

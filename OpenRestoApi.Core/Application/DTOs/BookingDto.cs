@@ -58,6 +58,13 @@ public class BookingDto
     public string? HoldId { get; set; }
 
     /// <summary>
+    /// Optional single-use Cap verification token obtained from POST /api/cap/redeem.
+    /// Required on public booking creation when <c>BrandSettings.BookingCaptchaEnabled</c> is true.
+    /// Not persisted or returned in responses.
+    /// </summary>
+    public string? CapToken { get; set; }
+
+    /// <summary>
     /// The card hold or deposit the location asked for. While its state is <c>Pending</c> the
     /// booking is not confirmed: send the guest to <see cref="BookingPaymentDto.CheckoutUrl"/>.
     /// Not read from requests.

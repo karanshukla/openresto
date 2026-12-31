@@ -272,6 +272,12 @@
       "refunded": "Je aanbetaling van {{amount}} is terugbetaald.",
       "released": "De kaartgarantie is vrijgegeven. Er is niets afgeschreven.",
       "charged": "Er is {{amount}} van je kaart afgeschreven."
+    },
+    "captcha": {
+      "verifyLabel": "Bevestig dat je een mens bent",
+      "verifyingLabel": "Verifiëren...",
+      "verifiedLabel": "Geverifieerd",
+      "errorLabel": "Verificatie mislukt. Tik om opnieuw te proberen."
     }
   },
   "common": {
@@ -444,7 +450,9 @@
       "party_below_online_min": "Online reserveren kan vanaf {{min}} gasten.",
       "party_above_online_max": "Online reserveren kan voor maximaal {{max}} gasten. Neem voor een grotere groep contact met ons op.",
       "off_slot_interval": "Reserveringen op deze locatie beginnen elke {{minutes}} minuten. Kies een beschikbaar tijdslot.",
-      "not_found": "Reservering niet gevonden."
+      "not_found": "Reservering niet gevonden.",
+      "captcha_required": "Voltooi de verificatie voordat je reserveert.",
+      "captcha_invalid": "De verificatie is verlopen of ongeldig. Probeer het opnieuw."
     },
     "brand": {
       "accent_color_invalid": "Ongeldige hexadecimale accentkleur.",
@@ -2102,7 +2110,8 @@
           "label": "Huisstijlinstellingen",
           "look": "Uiterlijk",
           "content": "Pagina-inhoud",
-          "contact": "Contact"
+          "contact": "Contact",
+          "protection": "Bescherming"
         }
       },
       "emailRoute": {
@@ -2389,6 +2398,14 @@
         "amountBlocked": "Niet opgeslagen: stel een bedrag per gast in, een vast bedrag, of beide.",
         "cutoffBlocked": "Niet opgeslagen: de termijn moet een heel aantal uren zijn, tot 720.",
         "minPartyBlocked": "Niet opgeslagen: de groepsgrootte moet tussen 1 en 50 liggen."
+      },
+      "bookingProtection": {
+        "title": "Reserveringsbescherming",
+        "enabledSummary": "Verificatie ingeschakeld",
+        "disabledSummary": "Uit",
+        "toggleLabel": "Menselijke verificatie vereisen voor reserveringen",
+        "toggleTitle": "Menselijke verificatie vereisen (Cap)",
+        "toggleDescription": "Vraag gasten een korte, privacyvriendelijke proof-of-work-controle te voltooien voordat een reservering wordt bevestigd. Standaard uit — schakel in bij spam of nepreserveringen."
       }
     },
     "sidebar": {

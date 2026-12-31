@@ -64,6 +64,7 @@ export interface BookingCreationDto {
   date: string;
   holdId?: string | null;
   specialRequests?: string | null;
+  capToken?: string | null;
 }
 
 /** Normalize PascalCase API responses to camelCase BookingDto */
@@ -96,6 +97,11 @@ export async function createBooking(booking: BookingCreationDto): Promise<Bookin
   if (res.status === 409) {
     const body = await res.json().catch(() => ({}));
     throw new Error(apiErrorMessage(body, "This table is no longer available."));
+  }
+
+  if (res.status === 400) {
+    const body = await res.json().catch(() => ({}));
+    throw new Error(apiErrorMessage(body, "Failed to create booking"));
   }
 
   if (!res.ok) throw new Error("Failed to create booking");

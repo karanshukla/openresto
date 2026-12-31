@@ -272,6 +272,12 @@
       "refunded": "Se ha reembolsado tu depósito de {{amount}}.",
       "released": "Se ha liberado la garantía de la tarjeta. No se ha cobrado nada.",
       "charged": "Se ha cobrado un cargo de {{amount}} a tu tarjeta."
+    },
+    "captcha": {
+      "verifyLabel": "Verifica que eres humano",
+      "verifyingLabel": "Verificando...",
+      "verifiedLabel": "Verificado",
+      "errorLabel": "Error de verificación. Toca para reintentar."
     }
   },
   "common": {
@@ -444,7 +450,9 @@
       "party_below_online_min": "Las reservas en línea son para grupos de {{min}} o más personas.",
       "party_above_online_max": "Las reservas en línea son para grupos de hasta {{max}} personas. Contáctanos para un grupo mayor.",
       "off_slot_interval": "Las reservas en este local comienzan cada {{minutes}} minutos. Elija un horario disponible.",
-      "not_found": "No se encontró la reserva."
+      "not_found": "No se encontró la reserva.",
+      "captcha_required": "Completa la verificación humana antes de reservar.",
+      "captcha_invalid": "La verificación humana ha caducado o no es válida. Inténtalo de nuevo."
     },
     "brand": {
       "accent_color_invalid": "Código hexadecimal de color de acento no válido.",
@@ -2102,7 +2110,8 @@
           "label": "Ajustes de marca",
           "look": "Aspecto",
           "content": "Contenido de las páginas",
-          "contact": "Contacto"
+          "contact": "Contacto",
+          "protection": "Protección"
         }
       },
       "emailRoute": {
@@ -2389,6 +2398,14 @@
         "amountBlocked": "No guardado: indica un importe por persona, un importe fijo o ambos.",
         "cutoffBlocked": "No guardado: el plazo debe ser un número entero de horas, hasta 720.",
         "minPartyBlocked": "No guardado: el número de personas debe estar entre 1 y 50."
+      },
+      "bookingProtection": {
+        "title": "Protección de reservas",
+        "enabledSummary": "Verificación activada",
+        "disabledSummary": "Desactivada",
+        "toggleLabel": "Exigir verificación humana para reservar",
+        "toggleTitle": "Exigir verificación humana (Cap)",
+        "toggleDescription": "Pide a los clientes completar una rápida prueba de trabajo respetuosa con la privacidad antes de confirmar una reserva. Desactivada por defecto: actívala si recibes spam o reservas falsas."
       }
     },
     "sidebar": {

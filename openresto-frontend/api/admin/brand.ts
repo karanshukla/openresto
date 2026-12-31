@@ -19,6 +19,8 @@ export interface BrandSettingsDto {
   privacyPolicyUrl?: string;
   /** `major.minor.patch`, or `""` to lift the floor. */
   minimumAppVersion?: string;
+  /** Whether public table bookings require a solved Cap proof-of-work challenge. */
+  bookingCaptchaEnabled?: boolean;
 }
 
 /**
