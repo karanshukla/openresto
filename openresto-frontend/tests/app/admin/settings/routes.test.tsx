@@ -54,6 +54,9 @@ jest.mock("@/components/admin/settings/HeaderImageCard", () => ({
 jest.mock("@/components/admin/settings/ContactSettingsCard", () => ({
   ContactSettingsCard: stub("ContactSettingsCard"),
 }));
+jest.mock("@/components/admin/settings/BookingProtectionCard", () => ({
+  BookingProtectionCard: stub("BookingProtectionCard"),
+}));
 jest.mock("@/components/admin/settings/BrandPreview", () => ({
   BrandPreview: stub("BrandPreview"),
 }));

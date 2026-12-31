@@ -52,6 +52,7 @@ import {
   BookingFormInlineLayout,
   type BookingFormParts,
 } from "./BookingFormLayouts";
+import BookingCaptcha from "./BookingCaptcha";
 import { styles } from "./BookingForm.styles";
 
 const isWeb = Platform.OS === "web";
@@ -73,6 +74,8 @@ export interface BookingFormData {
   time: string;
   holdId: string | null;
   specialRequests: string;
+  /** Single-use Cap verification token when booking CAPTCHA is enabled; null otherwise. */
+  capToken?: string | null;
 }
 
 /** Booking form used inline on a location page or as the body of the booking drawer. */
@@ -119,7 +122,9 @@ export default function BookingForm({
   // opens on a party size the server would turn away.
   const [seatsState, setSeats] = useState(() => clampPartySize(restaurant, initialSeats ?? 2));
   const seats = controlledSeats ?? seatsState;
-  const { paymentsEnabled } = useBrand();
+  const { paymentsEnabled, bookingCaptchaEnabled } = useBrand();
+  const [capToken, setCapToken] = useState<string | null>(null);
+  const [capResetKey, setCapResetKey] = useState(0);
   const payment = paymentRequirementFor(restaurant, seats, paymentsEnabled);
   const changeSeats = (value: number) => (onSeatsChange ? onSeatsChange(value) : setSeats(value));
   const [submitting, setSubmitting] = useState(false);
@@ -273,6 +278,8 @@ export default function BookingForm({
   const hidePastBeforeMinutes =
     selectedDate === nowInTz.dateStr ? nowInTz.hours * 60 + nowInTz.minutes : undefined;
 
+  const captchaSatisfied = !bookingCaptchaEnabled || Boolean(capToken);
+
   const isValid =
     !partyTooLarge &&
     !partyOutsideOnlineRange &&
@@ -282,7 +289,8 @@ export default function BookingForm({
     customerName.trim().length > 0 &&
     isValidEmail(customerEmail) &&
     holdStatus === "held" &&
-    !bookingBlocked;
+    !bookingBlocked &&
+    captchaSatisfied;
 
   /**
    * Which seating unit the booking reserves. A null table id routes the create call into
@@ -331,9 +339,14 @@ export default function BookingForm({
         time: slotDateTime?.time ?? time,
         holdId,
         specialRequests,
+        capToken: bookingCaptchaEnabled ? capToken : null,
       });
     } finally {
       setSubmitting(false);
+      if (bookingCaptchaEnabled) {
+        setCapToken(null);
+        setCapResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -607,6 +620,9 @@ export default function BookingForm({
     holdBanner: docked ? null : holdBanner,
     holdRequiredHint: docked ? null : holdRequiredHint,
     paymentNotice,
+    captchaField: bookingCaptchaEnabled ? (
+      <BookingCaptcha onTokenChange={setCapToken} resetKey={capResetKey} />
+    ) : null,
     confirmButton: docked ? null : confirmButton,
     gdprText,
   };

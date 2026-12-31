@@ -84,4 +84,10 @@ public class BrandSettings
     /// </summary>
     [StringLength(10)]
     public string? HeaderImageFit { get; set; }
+
+    /// <summary>
+    /// When true, public table bookings require a solved Cap proof-of-work token before the
+    /// reservation is accepted. Off by default; admins can toggle it on if they receive spam.
+    /// </summary>
+    public bool BookingCaptchaEnabled { get; set; }
 }

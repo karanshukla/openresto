@@ -1844,6 +1844,104 @@
         }
       }
     },
+    "/api/cap/challenge": {
+      "post": {
+        "tags": [
+          "Cap"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapChallengeResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapChallengeResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapChallengeResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cap/redeem": {
+      "post": {
+        "tags": [
+          "Cap"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CapRedeemRequest"
+                  }
+                ]
+              }
+            },
+            "text/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CapRedeemRequest"
+                  }
+                ]
+              }
+            },
+            "application/*\u002Bjson": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CapRedeemRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapRedeemResponse"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapRedeemResponse"
+                }
+              },
+              "text/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapRedeemResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/email-settings": {
       "get": {
         "tags": [
@@ -5236,6 +5334,13 @@
             ],
             "description": "Optional hold ID obtained from POST /api/holds.\nProvide this when creating a booking to validate and consume the hold.\nNot returned in responses."
           },
+          "capToken": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Optional single-use Cap verification token obtained from POST /api/cap/redeem.\nRequired on public booking creation when \u0060BrandSettings.BookingCaptchaEnabled\u0060 is true.\nNot persisted or returned in responses."
+          },
           "payment": {
             "oneOf": [
               {
@@ -5416,6 +5521,13 @@
               "string"
             ],
             "description": "Strict \u0060major.minor.patch\u0060. Empty string clears it; null leaves the stored value unchanged."
+          },
+          "bookingCaptchaEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ],
+            "description": "Whether public table bookings require a solved Cap proof-of-work challenge. Null leaves unchanged."
           }
         }
       },
@@ -5426,6 +5538,122 @@
             "type": "string"
           }
         }
+      },
+      "CapChallengeResponse": {
+        "required": [
+          "challenge",
+          "token",
+          "expires"
+        ],
+        "type": "object",
+        "properties": {
+          "challenge": {
+            "$ref": "#/components/schemas/CapChallengeSpec"
+          },
+          "token": {
+            "type": "string"
+          },
+          "expires": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        },
+        "description": "Response returned by \u0060POST /api/cap/challenge\u0060 matching the \u0060cap-widget\u0060 wire protocol."
+      },
+      "CapChallengeSpec": {
+        "required": [
+          "c",
+          "s",
+          "d"
+        ],
+        "type": "object",
+        "properties": {
+          "c": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "s": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "d": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "description": "Format-1 SHA-256 proof-of-work parameters for \u0060cap-widget\u0060."
+      },
+      "CapRedeemRequest": {
+        "type": "object",
+        "properties": {
+          "token": {
+            "type": "string"
+          },
+          "solutions": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int64"
+            }
+          }
+        },
+        "description": "Request body accepted by \u0060POST /api/cap/redeem\u0060 from \u0060cap-widget\u0060."
+      },
+      "CapRedeemResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean"
+          },
+          "token": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expires": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "description": "Response returned by \u0060POST /api/cap/redeem\u0060 matching the \u0060cap-widget\u0060 wire protocol."
       },
       "ChangeEmailRequest": {
         "type": "object",
@@ -7818,6 +8046,9 @@
     },
     {
       "name": "Brand"
+    },
+    {
+      "name": "Cap"
     },
     {
       "name": "EmailSettings"

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { useTranslation } from "react-i18next";
+import { BookingProtectionCard } from "@/components/admin/settings/BookingProtectionCard";
 import { BrandDraftProvider } from "@/components/admin/settings/BrandDraftContext";
 import { BrandPreview } from "@/components/admin/settings/BrandPreview";
 import { BrandSettingsCard } from "@/components/admin/settings/BrandSettingsCard";
@@ -16,7 +17,7 @@ import {
 } from "@/components/admin/settings/SettingsTabs";
 import { useSettingsTab } from "@/hooks/use-settings-tab";
 
-const BRAND_TABS = ["look", "content", "contact"] as const;
+const BRAND_TABS = ["look", "content", "contact", "protection"] as const;
 type BrandTab = (typeof BRAND_TABS)[number];
 
 export default function BrandSettingsScreen() {
@@ -33,6 +34,11 @@ export default function BrandSettingsScreen() {
       icon: "document-text-outline",
     },
     { id: "contact", label: t("admin.settings.brandRoute.tabs.contact"), icon: "call-outline" },
+    {
+      id: "protection",
+      label: t("admin.settings.brandRoute.tabs.protection"),
+      icon: "shield-checkmark-outline",
+    },
   ];
   const cards: Record<BrandTab, ReactNode> = {
     look: (
@@ -48,6 +54,7 @@ export default function BrandSettingsScreen() {
       </>
     ),
     contact: <ContactSettingsCard {...palette} />,
+    protection: <BookingProtectionCard {...palette} />,
   };
 
   return (

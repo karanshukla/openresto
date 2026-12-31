@@ -272,6 +272,12 @@
       "refunded": "Your {{amount}} deposit has been refunded.",
       "released": "The card hold was released. Nothing was charged.",
       "charged": "A {{amount}} fee was charged to your card."
+    },
+    "captcha": {
+      "verifyLabel": "Verify you’re human",
+      "verifyingLabel": "Verifying...",
+      "verifiedLabel": "Verified",
+      "errorLabel": "Verification failed. Tap to retry."
     }
   },
   "common": {
@@ -444,7 +450,9 @@
       "party_below_online_min": "Online bookings are for parties of {{min}} or more.",
       "party_above_online_max": "Online bookings are for parties of up to {{max}}. Please contact us for a larger group.",
       "off_slot_interval": "Bookings at this location start every {{minutes}} minutes. Please choose an available time slot.",
-      "not_found": "Booking not found."
+      "not_found": "Booking not found.",
+      "captcha_required": "Please complete the human verification before booking.",
+      "captcha_invalid": "Human verification expired or invalid. Please try again."
     },
     "brand": {
       "accent_color_invalid": "Invalid accent color hex code.",
@@ -2102,7 +2110,8 @@
           "label": "Brand settings",
           "look": "Look",
           "content": "Page content",
-          "contact": "Contact"
+          "contact": "Contact",
+          "protection": "Protection"
         }
       },
       "emailRoute": {
@@ -2389,6 +2398,14 @@
         "amountBlocked": "Not saved: set an amount per guest, a flat amount, or both.",
         "cutoffBlocked": "Not saved: the cutoff must be a whole number of hours, up to 720.",
         "minPartyBlocked": "Not saved: the party size must be between 1 and 50."
+      },
+      "bookingProtection": {
+        "title": "Booking protection",
+        "enabledSummary": "Human verification on",
+        "disabledSummary": "Off",
+        "toggleLabel": "Require human verification for bookings",
+        "toggleTitle": "Require human verification (Cap)",
+        "toggleDescription": "Ask guests to complete a quick, privacy-friendly proof-of-work check before confirming a booking. Off by default — turn on if you are receiving spam or bogus bookings."
       }
     },
     "sidebar": {

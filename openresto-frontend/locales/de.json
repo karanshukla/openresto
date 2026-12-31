@@ -272,6 +272,12 @@
       "refunded": "Ihre Anzahlung von {{amount}} wurde erstattet.",
       "released": "Die Kartensicherung wurde aufgehoben. Es wurde nichts belastet.",
       "charged": "Eine Gebühr von {{amount}} wurde Ihrer Karte belastet."
+    },
+    "captcha": {
+      "verifyLabel": "Bestätigen, dass du ein Mensch bist",
+      "verifyingLabel": "Wird geprüft...",
+      "verifiedLabel": "Bestätigt",
+      "errorLabel": "Prüfung fehlgeschlagen. Zum Wiederholen tippen."
     }
   },
   "common": {
@@ -444,7 +450,9 @@
       "party_below_online_min": "Online-Buchungen sind für Gruppen ab {{min}} Personen.",
       "party_above_online_max": "Online-Buchungen sind für Gruppen bis zu {{max}} Personen. Bitte kontaktieren Sie uns für eine größere Gruppe.",
       "off_slot_interval": "Buchungen an diesem Standort beginnen alle {{minutes}} Minuten. Bitte wählen Sie ein verfügbares Zeitfenster.",
-      "not_found": "Reservierung nicht gefunden."
+      "not_found": "Reservierung nicht gefunden.",
+      "captcha_required": "Bitte schließe die Sicherheitsprüfung vor der Buchung ab.",
+      "captcha_invalid": "Sicherheitsprüfung abgelaufen oder ungültig. Bitte erneut versuchen."
     },
     "brand": {
       "accent_color_invalid": "Ungültiger Hexcode für die Akzentfarbe.",
@@ -2102,7 +2110,8 @@
           "label": "Markeneinstellungen",
           "look": "Aussehen",
           "content": "Seiteninhalte",
-          "contact": "Kontakt"
+          "contact": "Kontakt",
+          "protection": "Schutz"
         }
       },
       "emailRoute": {
@@ -2389,6 +2398,14 @@
         "amountBlocked": "Nicht gespeichert: Legen Sie einen Betrag pro Gast, einen Pauschalbetrag oder beides fest.",
         "cutoffBlocked": "Nicht gespeichert: Die Frist muss eine ganze Stundenzahl bis 720 sein.",
         "minPartyBlocked": "Nicht gespeichert: Die Gruppengröße muss zwischen 1 und 50 liegen."
+      },
+      "bookingProtection": {
+        "title": "Buchungsschutz",
+        "enabledSummary": "Bestätigung aktiviert",
+        "disabledSummary": "Aus",
+        "toggleLabel": "Menschliche Bestätigung für Buchungen verlangen",
+        "toggleTitle": "Menschliche Bestätigung verlangen (Cap)",
+        "toggleDescription": "Gäste lösen vor der Reservierung eine kurze, datenschutzfreundliche Proof-of-Work-Prüfung. Standardmäßig aus — bei Spam oder Scheinbuchungen aktivieren."
       }
     },
     "sidebar": {

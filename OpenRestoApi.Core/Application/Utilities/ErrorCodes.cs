@@ -61,6 +61,8 @@ public static class ErrorCodes
     public const string BookingPartyBelowOnlineMin = "booking.party_below_online_min";
     public const string BookingPartyAboveOnlineMax = "booking.party_above_online_max";
     public const string BookingOffSlotInterval = "booking.off_slot_interval";
+    public const string BookingCaptchaRequired = "booking.captcha_required";
+    public const string BookingCaptchaInvalid = "booking.captcha_invalid";
 
     public const string TableSeatsExceeded = "table.seats_exceeded";
     public const string TableOversizeCap = "table.oversize_cap";

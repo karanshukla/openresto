@@ -86,6 +86,7 @@ BRAND = {
     # "every build accepted" state rather than a version nobody can install.
     "PrivacyPolicyUrl": "https://openres.to/privacy",
     "MinimumAppVersion": None,
+    "BookingCaptchaEnabled": 0,
 }
 
 # ─── Locations ───────────────────────────────────────────────────────────────
