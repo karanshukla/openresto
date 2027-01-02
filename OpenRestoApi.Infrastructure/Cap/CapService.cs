@@ -24,7 +24,14 @@ internal class CapService(
 {
     public const int DefaultChallengeCount = 50;
     public const int DefaultChallengeSize = 32;
-    public const int DefaultChallengeDifficulty = 4;
+
+    /// <summary>
+    /// Each step is 16 times more hashing. The native app hashes in plain JS on Hermes, where 4
+    /// took minutes and outlasted the table hold.
+    /// </summary>
+    /// <seealso>CapServiceTests.DefaultChallenge_StaysCheapEnoughForTheNativeApp</seealso>
+    public const int DefaultChallengeDifficulty = 3;
+
 
     public static readonly TimeSpan ChallengeTtl = TimeSpan.FromMinutes(10);
     public static readonly TimeSpan TokenTtl = TimeSpan.FromMinutes(20);

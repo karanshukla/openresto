@@ -132,6 +132,17 @@ Four optional restaurant fields restrict online guest bookings. Each defaults to
 - **API (`PUT /api/restaurants/{id}`):** A field left out or `null` stays unchanged. To remove a limit, send its clear flag: `clearMaxBookingDaysAhead`, `clearMinBookingNoticeMinutes`, `clearMinOnlinePartySize` or `clearMaxOnlinePartySize`. Out-of-range values return `restaurant.booking_horizon_invalid`, `restaurant.booking_notice_invalid`, or `restaurant.online_party_size_invalid`.
 - **CLI:** `openresto locations update <id> --max-days-ahead 30 --min-notice 120 --min-party 2 --max-party 8` (pass `none` to clear a limit; the command reads the location first so other settings stay unchanged).
 
+## Booking protection
+
+If you receive spam or fake bookings, you can require guests to pass a human check before they book. It uses [Cap](https://trycap.dev), a proof-of-work CAPTCHA that runs on your own server and contacts no other service. It is off by default and applies to every location.
+
+- **Where:** the **Protection** tab under **Settings → Brand**.
+- Guests press a checkbox on the booking form and wait while their device solves a puzzle. That usually takes under a second in a browser and several seconds or more in the native app, depending on the phone.
+- Staff bookings are exempt.
+- **Native app:** versions before 3.0.0 have no check, so their bookings are refused while this is on. Publish a 3.0.0 or later build and raise the minimum app version before you turn it on.
+- **API fields:** `bookingCaptchaEnabled` on `GET` and `PATCH /api/brand`. A public booking then needs a `capToken`, which works once: get a puzzle from `POST /api/cap/challenge` and send the solutions to `POST /api/cap/redeem`.
+- **Error codes:** `booking.captcha_required`, `booking.captcha_invalid`.
+
 ## Pausing bookings
 
 Pausing closes sittings that **start** inside the pause window (stopping new arrivals temporarily rather than closing future days). Reservations for later in the evening or future dates remain open, and guests see the local time when the pause ends.

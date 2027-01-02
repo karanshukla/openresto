@@ -1,10 +1,12 @@
 /**
  * @jest-environment ./jest-mocks/jsdomEnvironment.js
  */
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import React from "react";
 import { Platform } from "react-native";
 import { render, waitFor } from "@testing-library/react-native";
-import BookingCaptcha, { mountCapWidget } from "@/components/booking/BookingCaptcha";
+import BookingCaptcha, { CAP_WASM_URL, mountCapWidget } from "@/components/booking/BookingCaptcha";
 
 jest.mock("cap-widget", () => ({}));
 
@@ -56,6 +58,15 @@ describe("BookingCaptcha (web)", () => {
 
     cleanup();
     expect(host.childElementCount).toBe(0);
+  });
+
+  it("ships the solver version the installed widget expects", () => {
+    const root = join(__dirname, "../../..");
+    const widget = readFileSync(join(root, "node_modules/cap-widget/src/cap.js"), "utf8");
+    const version = /WASM_VERSION = "([^"]+)"/.exec(widget)?.[1];
+
+    expect(CAP_WASM_URL).toBe(`/cap/cap_wasm-${version}.wasm`);
+    expect(existsSync(join(root, "public", CAP_WASM_URL))).toBe(true);
   });
 
   it("clears the token when resetKey increments", async () => {

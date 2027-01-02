@@ -14,6 +14,7 @@ How each feature behaves, its API fields and its error codes are in
 
 - A day can be split into named service periods, such as Lunch and Dinner, each with its own open, close and last booking time. Guests are only offered times inside them. The booking tabs, time filter, hours table and staff timetable follow the names. Set them under Opening Hours in a location's settings, with `periods` on `openHours` in the API, or with `openresto locations hours set`. Locations without periods work as before. ([#667](https://github.com/karanshukla/openresto/issues/667), [#518](https://github.com/karanshukla/openresto/issues/518))
 - The admin works on a phone. Below 600px wide a bottom bar replaces the sidebar, with **Overview**, **Bookings**, **Tonight**, **Waitlist** and **More** (notifications, language, theme and log out). Bookings lists one day at a time in place of the timetable. The "Screen too small" page is gone; locations and settings pages still open from a link.
+- Optional human check on guest bookings, for restaurants that receive spam or fake bookings. Turn it on in the **Protection** tab under **Settings → Brand**; it is off by default. It uses Cap, a proof-of-work CAPTCHA that runs on your own server. **Native apps older than 3.0.0 can't book while it is on**, so publish a new build and raise the minimum app version first. API clients that create public bookings need a `capToken`. ([#700](https://github.com/karanshukla/openresto/pull/700))
 
 ### Changed
 

@@ -56,6 +56,17 @@ public class CapServiceTests
     }
 
     [Fact]
+    public void DefaultChallenge_StaysCheapEnoughForTheNativeApp()
+    {
+        const int hashesPerSecondOnHermes = 20_000;
+        CapChallengeSpec spec = new CapService(_clock).CreateChallenge().Challenge;
+
+        double expectedSeconds = spec.C * Math.Pow(16, spec.D) / hashesPerSecondOnHermes;
+
+        Assert.InRange(expectedSeconds, 1, 15);
+    }
+
+    [Fact]
     public void RedeemChallenge_ValidSolutions_ReturnsSingleUseToken()
     {
         CapChallengeResponse challenge = _svc.CreateChallenge();

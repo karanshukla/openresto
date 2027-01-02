@@ -5,6 +5,15 @@ import { buildUrl } from "@/api/client";
 import { useAppTheme } from "@/hooks/use-app-theme";
 import { styles } from "./BookingCaptcha.styles";
 
+/**
+ * Our copy of the solver `cap-widget` would otherwise fetch from a public CDN, so a guest's browser
+ * only ever talks to this site.
+ *
+ * @see [BookingCaptcha.test.tsx](../../tests/components/booking/BookingCaptcha.test.tsx) — pins
+ * that the copy is the version the installed widget expects.
+ */
+export const CAP_WASM_URL = "/cap/cap_wasm-0.0.8.wasm";
+
 export interface BookingCaptchaProps {
   /** Called with the single-use Cap verification token on solve, or null on reset/error. */
   onTokenChange: (token: string | null) => void;
@@ -91,6 +100,7 @@ export default function BookingCaptcha({ onTokenChange, resetKey }: BookingCaptc
     });
     widgetRef.current = widget;
 
+    (window as Window & { CAP_CUSTOM_WASM_URL?: string }).CAP_CUSTOM_WASM_URL = CAP_WASM_URL;
     void import("cap-widget").catch(() => {
       if (!cancelled) {
         onTokenChangeRef.current(null);
